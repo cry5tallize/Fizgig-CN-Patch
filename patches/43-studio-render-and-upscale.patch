@@ -1,8 +1,8 @@
 diff --git a/src/fizgig/web/static/app.js b/src/fizgig/web/static/app.js
-index ec55b97..5b5cc1a 100644
+index ec55b97..b4d025c 100644
 --- a/src/fizgig/web/static/app.js
 +++ b/src/fizgig/web/static/app.js
-@@ -9317,19 +9298,19 @@ function studioOptionsDraw(L) {
+@@ -9317,19 +9286,19 @@ function studioOptionsDraw(L) {
  
  function studioPending() {
    if (!S.st.ready) return;
@@ -27,7 +27,7 @@ index ec55b97..5b5cc1a 100644
      return;
    }
    clearTimeout(S.st.timer);
-@@ -9337,7 +9318,7 @@ function studioSchedule(live) {
+@@ -9337,7 +9306,7 @@ function studioSchedule(live) {
  }
  
  async function studioRender() {
@@ -36,7 +36,7 @@ index ec55b97..5b5cc1a 100644
    if (S.st.foreign && !(S.stq && S.stq.job)) {       // a Studio queue job loaded another model or LoRA: yours again
      await studioAdopt();
      return studioStart();
-@@ -9354,7 +9335,7 @@ async function studioRender() {
+@@ -9354,7 +9323,7 @@ async function studioRender() {
    const setup = S.st.layout && S.st.layout.kind === "stills" ? {setup: studioSetupData()} : {};
    try {
      const r = await api("/api/studio/render", {state, ...studioExtra(), ...studioMixExtra(), ...setup});
@@ -45,7 +45,7 @@ index ec55b97..5b5cc1a 100644
      if (r.reload) { await studioAdopt(); return studioStart(); }   // a job's LoRA is loaded
      studioPoll();
    }
-@@ -9423,8 +9404,7 @@ async function studioStart() {
+@@ -9423,8 +9392,7 @@ async function studioStart() {
        if (await studioSwapPrimary(key, st.primary_seq || 0)) return;
      }
      if (st.state === "loading" || st.rendering || st.worker_busy) {   // never a new model under a render going
@@ -55,7 +55,7 @@ index ec55b97..5b5cc1a 100644
        return;
      }
      S.st.ready = false;
-@@ -9443,14 +9423,14 @@ async function studioStart() {
+@@ -9443,14 +9411,14 @@ async function studioStart() {
  async function studioSwapPrimary(key, seq) {
    const p = $("stPrimary").value.trim(), L = S.st.layout;
    if (S.st.eq && S.st.eq.primary) studioEq("primary", false);
@@ -72,7 +72,7 @@ index ec55b97..5b5cc1a 100644
        // the primary's epochs / LoRA mix went with it; the donor's epoch blend stays (as Unload primary)
        S.st.mix = {mode: "off", epochs: [], rows: []};
        document.querySelector('input[name="stMixMode"][value="off"]').checked = true;
-@@ -9490,7 +9470,7 @@ function studioPaneBusy(st, going) {
+@@ -9490,7 +9458,7 @@ function studioPaneBusy(st, going) {
      const b = $("stBusy" + k);
      if (!b) continue;
      b.hidden = !on;
@@ -81,7 +81,7 @@ index ec55b97..5b5cc1a 100644
    }
  }
  
-@@ -9517,8 +9497,7 @@ async function studioPollOnce() {
+@@ -9517,8 +9485,7 @@ async function studioPollOnce() {
    for (const id of ["stContinue", "stLoopBack", "stUpGo", "stUpPrev", "stKeepBtn"]) {
      $(id).disabled = going || (S.st.split === "base" && !S.st.noLora) || !!S.st.noTweak;
    }
@@ -91,7 +91,7 @@ index ec55b97..5b5cc1a 100644
    // another Studio tab (or window) loaded over this one's model or LoRA: Studio holds one at a time, so say so and
    // keep this tab's own pictures, sliders and Cancel out of it - its loads and renders are that tab's (#395). This
    // tab's model picker still shows its own setup, which Render loads again
-@@ -9529,11 +9508,11 @@ async function studioPollOnce() {
+@@ -9529,11 +9496,11 @@ async function studioPollOnce() {
      $("stStatus").textContent = "Another Studio tab or window has loaded its own model or LoRA over this one's " +
        "(Studio holds one at a time)" + (st.status ? ": " + st.status : ".") +
        " Render here loads this tab's setup again" + (going ? " once it's done." : ".");
@@ -105,7 +105,7 @@ index ec55b97..5b5cc1a 100644
      $("stCancel").disabled = true;
      return going || qActive;
    }
-@@ -9568,7 +9547,7 @@ async function studioPollOnce() {
+@@ -9568,7 +9535,7 @@ async function studioPollOnce() {
    const p = st.progress;
    $("stBar").style.width = p && p[1] ? `${Math.round(100 * p[0] / p[1])}%` : st.rendering || st.state === "loading" ? "100%" : "0";
    $("stBar").parentElement.classList.toggle("indeterminate", !(p && p[1]) && (st.rendering || st.state === "loading"));
@@ -114,7 +114,7 @@ index ec55b97..5b5cc1a 100644
    $("stCancel").disabled = !(st.rendering || st.pending);
    if (S.st.ready && !wasReady) {
      studioActivity();
-@@ -9629,15 +9608,15 @@ async function studioPollOnce() {
+@@ -9629,15 +9596,15 @@ async function studioPollOnce() {
      studioMapsAfterRender(S.st.same);
      studioDownloads(st, q);
      const ps = Number($("stPScale").value) || 1;
@@ -136,7 +136,7 @@ index ec55b97..5b5cc1a 100644
    }
    studioNoLoraPane(st);
    studioAceNotes(st.notes);
-@@ -9645,7 +9624,7 @@ async function studioPollOnce() {
+@@ -9645,7 +9612,7 @@ async function studioPollOnce() {
    const pr = st.profile;
    $("stProfile").style.display = pr ? "" : "none";
    if (pr) {
@@ -145,7 +145,7 @@ index ec55b97..5b5cc1a 100644
      const col = {"Style+Comp": "blue", "Style/ID": "teal", Identity: "green", "ID/Detail": "olive", Details: "orange",
        style_composition: "blue", style_ident_overlap: "teal", identity: "green", ident_details_overlap: "olive",
        details: "orange"};
-@@ -9659,12 +9638,12 @@ async function studioPollOnce() {
+@@ -9659,12 +9626,12 @@ async function studioPollOnce() {
    const se = st.save_error;                    // a save that failed says so in its card, not "Saving…" for ever (#413)
    if (se && se.n !== S.st.saveErrShown) {
      S.st.saveErrShown = se.n;
@@ -160,7 +160,7 @@ index ec55b97..5b5cc1a 100644
    }
    return st.state === "loading" || st.rendering || !!st.pending || qActive;
  }
-@@ -9696,9 +9675,9 @@ function studioNoLoraPane(st) {
+@@ -9696,9 +9663,9 @@ function studioNoLoraPane(st) {
    const on = kind === "audio";                        // No LoRA: ACE-Step's song only (H3's clip was too slow)
    $("stNolPane").style.display = on && kind === "video" ? "" : "none";     // a song's No LoRA is heard in the player
    $("stPreview").classList.toggle("three", on && kind === "video");
@@ -172,7 +172,7 @@ index ec55b97..5b5cc1a 100644
    if (st.nolora_gen && st.nolora_gen !== S.st.nolShown && st.media && st.media.nolora != null) {
      S.st.nolShown = st.nolora_gen;
      const q = (w) => `/api/studio/image?which=${w}&gen=${st.nolora_gen}&t=${encodeURIComponent(TOKEN)}`;
-@@ -9731,11 +9710,11 @@ async function studioSave(overwrite) {
+@@ -9731,11 +9698,11 @@ async function studioSave(overwrite) {
    try {
      const r = await api("/api/studio/save", {out: $("stOut").value.trim(), state: st, include_donor: includeDonor, overwrite: !!overwrite});
      if (r.exists) {
@@ -187,7 +187,7 @@ index ec55b97..5b5cc1a 100644
      studioPoll();
    } catch (e) { $("stSaveMsg").replaceChildren(el("div", {class: "problems", text: e.message})); }
  }
-@@ -9758,9 +9737,9 @@ function studioDockClamp(dock) {                   // a floating panel stays on
+@@ -9758,9 +9725,9 @@ function studioDockClamp(dock) {                   // a floating panel stays on
  function studioDockMode(pinned) {
    const dock = $("stDock"), sv = stDockSaved();
    dock.classList.toggle("pinned", pinned); dock.classList.toggle("floating", !pinned);
@@ -200,7 +200,7 @@ index ec55b97..5b5cc1a 100644
    if (pinned) {                                    // in the tab's flow, stuck to the top as the page scrolls under it
      $("tab-studio").prepend(dock);
      Object.assign(dock.style, {left: "", top: "", width: "", height: (sv.pinH || 320) + "px"});
-@@ -9792,12 +9771,12 @@ function studioDock(open, remember = true) {
+@@ -9792,12 +9759,12 @@ function studioDock(open, remember = true) {
    if (!dock) {
      const btn = (id, text, title) => el("button", {class: "btn btn-sm", id, text, title});
      dock = el("div", {class: "st-dock", id: "stDock"},
@@ -215,7 +215,7 @@ index ec55b97..5b5cc1a 100644
      $("tab-studio").append(dock);                  // in the page first: its buttons are found by id below
      $("stDockClose").addEventListener("click", () => studioDock(false));
      $("stDockPin").addEventListener("click", () => studioDockMode(!dock.classList.contains("pinned")));
-@@ -9902,13 +9881,13 @@ function wireStudio() {
+@@ -9902,13 +9869,13 @@ function wireStudio() {
    for (const id of ["stH3W", "stH3H"]) $(id).addEventListener("change", () => Object.values(S.st.kfShows || {}).forEach((f) => f()));
    // Upscale's own video: its row (a path, Choose, Upload, Clear), its Size, Crop, and the From / to boxes and sliders
    {
@@ -232,7 +232,7 @@ index ec55b97..5b5cc1a 100644
      const changed = (thumbs) => { studioUpVideoDraw(thumbs); studioUpSummary(); studioH3Remember(); };
      $("stUpVideoSize").addEventListener("change", () => {
        const v = $("stUpVideoSize").value;
-@@ -10000,7 +9979,7 @@ function wireStudio() {
+@@ -10000,7 +9967,7 @@ function wireStudio() {
    $("stUpPresetSave").addEventListener("click", () => {
      const host = $("stUpPresetSaveRow");
      if (host.childNodes.length) { host.innerHTML = ""; return; }
@@ -241,7 +241,7 @@ index ec55b97..5b5cc1a 100644
      const msg = el("span", {class: "field-hint"});
      const save = async (overwrite) => {
        const u = studioUpscale(S.st.layout.video);
-@@ -10008,16 +9987,16 @@ function wireStudio() {
+@@ -10008,16 +9975,16 @@ function wireStudio() {
          low: u.low, first: u.first_guide, last: u.last_guide, guide: u.guide[0], guideL: u.guide[1]};
        try {
          const r = await api("/api/studio/preset_save", {family: studioUpPresetKey(), name: name.value, blocks: data, overwrite: !!overwrite});
@@ -262,7 +262,7 @@ index ec55b97..5b5cc1a 100644
      name.focus();
    });
    $("stUpPresetDel").addEventListener("click", async () => {
-@@ -10026,7 +10005,7 @@ function wireStudio() {
+@@ -10026,7 +9993,7 @@ function wireStudio() {
      try { await api("/api/studio/preset_delete", {family: studioUpPresetKey(), name: v.slice(2)}); }
      catch (e) { $("stStatus").textContent = e.message; return; }
      await studioUpPresets("");
@@ -271,7 +271,7 @@ index ec55b97..5b5cc1a 100644
    });
    // Advanced: the noise range bar. Dragging the section moves both ends, a handle moves one; the high end is Denoise
    const upRange = () => { $("stUpPreset").value = ""; $("stUpPresetDel").hidden = true; studioUpSummary(); studioH3Remember(); if ($("stUpAuto").checked) studioPending(); };
-@@ -10123,8 +10102,8 @@ function wireStudio() {
+@@ -10123,8 +10090,8 @@ function wireStudio() {
    // the note beside the length follows the two seconds boxes as they are typed in (the box itself moves to the
    // nearest length when it is left)
    for (const id of ["stH3LenS", "stH3PieceS"]) $(id).addEventListener("input", () => studioLenOther());
@@ -282,7 +282,7 @@ index ec55b97..5b5cc1a 100644
    playTogether($("stPlayBothBtn"), () => {
      const v = S.st.layout?.kind === "video";
      const ids = (v ? ["stBaseVid", "stTweakVid"] : ["stBaseAud", "stTweakAud"])     // only the panes on screen
-@@ -10147,11 +10126,11 @@ function wireStudio() {
+@@ -10147,11 +10114,11 @@ function wireStudio() {
        try { $(id).pause(); } catch (e) { /* nothing playing */ }
      $("stPreview").classList.toggle("only-tweak", mode === "tweak");
      $("stPreview").classList.toggle("only-base", mode === "base");
@@ -297,7 +297,7 @@ index ec55b97..5b5cc1a 100644
    };
    // both panes each time the page opens: a pane hidden last time isn't remembered (it hid renders without a word)
    try { localStorage.removeItem("fizgig_st_split"); } catch (e) { /* this browser keeps nothing */ }
-@@ -10210,7 +10189,7 @@ function wireStudio() {
+@@ -10210,7 +10177,7 @@ function wireStudio() {
      () => fileOf(S.st.frankOut) || ((S.st.layout || {}).name || "model").replace(/\s+/g, "_") + "_frankenstein.safetensors"));
    $("stFrankExport").addEventListener("click", async () => {
      // Frankenstein mode: the blend at the sliders as a new base model; a file already there needs a second press

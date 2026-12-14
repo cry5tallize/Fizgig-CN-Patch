@@ -1,8 +1,8 @@
 diff --git a/src/fizgig/web/static/app.js b/src/fizgig/web/static/app.js
-index ec55b97..5b5cc1a 100644
+index ec55b97..b4d025c 100644
 --- a/src/fizgig/web/static/app.js
 +++ b/src/fizgig/web/static/app.js
-@@ -11751,7 +11734,7 @@ async function pick(start, dirOnly, done) {
+@@ -11751,7 +11722,7 @@ async function pick(start, dirOnly, done) {
      } catch (e) { /* fall back */ }
    }
    pickDone = done; pickDir = dirOnly;
@@ -11,7 +11,7 @@ index ec55b97..5b5cc1a 100644
    $("pickerChoose").style.display = dirOnly ? "" : "none";
    $("pickerNew").style.display = dirOnly ? "" : "none";           // a folder can be made where one is chosen
    $("pickerNewRow").style.display = "none";
-@@ -11809,7 +11792,7 @@ function pickerRender() {
+@@ -11809,7 +11780,7 @@ function pickerRender() {
      h.classList.toggle("on", h.dataset.sort === k || (k === "ctime" && h.dataset.sort === "mtime"));
      h.classList.toggle("desc", pickSort.desc);
    }
@@ -20,7 +20,7 @@ index ec55b97..5b5cc1a 100644
  }
  function pickerSortBy(key, flip) {
    if (flip && pickSort.key === key) pickSort.desc = !pickSort.desc;
-@@ -13176,7 +13152,7 @@ function lbApply() {
+@@ -13176,7 +13140,7 @@ function lbApply() {
    $("lightbox").classList.toggle("zoomed", z.s > 1);
    const pct = Math.round(z.s * lbFit() * 100);
    $("lightboxZoom").style.display = z.s > 1 ? "" : "none";
@@ -29,7 +29,7 @@ index ec55b97..5b5cc1a 100644
  }
  function lbZoomTo(s, cx, cy) {                        // cx, cy: the screen point that stays put
    const img = $("lightboxImg"), z = S.lb.z, r = img.getBoundingClientRect();
-@@ -13193,7 +13169,7 @@ async function lightboxCapFlush() {
+@@ -13193,7 +13157,7 @@ async function lightboxCapFlush() {
    const pic = S.lb.list[S.lb.at], cap = pic && pic.cap;
    if (!cap || $("lightboxCap").style.display === "none" || $("lightboxCapText").value === cap.ta.value) return true;
    cap.ta.value = $("lightboxCapText").value;
@@ -38,7 +38,7 @@ index ec55b97..5b5cc1a 100644
    catch (e) { $("lightboxCapNote").textContent = e.message; return false; }
  }
  async function lightboxStep(i) {
-@@ -13211,7 +13187,7 @@ function lightboxShow(i) {
+@@ -13211,7 +13175,7 @@ function lightboxShow(i) {
      $("lightboxCapRecap").style.display = pic.cap.recap ? "" : "none";
      $("lightboxCapSpeech").style.display = pic.cap.speech ? "" : "none";
      $("lightboxCapText").value = pic.cap.ta.value;
@@ -47,7 +47,7 @@ index ec55b97..5b5cc1a 100644
    }
    $("lightboxImg").src = pic.src;
    $("lightboxName").textContent = pic.name;
-@@ -13321,7 +13297,7 @@ function wireLightbox() {
+@@ -13321,7 +13285,7 @@ function wireLightbox() {
      const pic = S.lb.list[S.lb.at];
      if (!pic || !pic.cap) return;
      pic.cap.ta.value = $("lightboxCapText").value;
@@ -56,7 +56,7 @@ index ec55b97..5b5cc1a 100644
      catch (e) { $("lightboxCapNote").textContent = e.message; }
    });
    $("lightboxCapRecap").addEventListener("click", async () => {
-@@ -13341,7 +13317,7 @@ function wireLightbox() {
+@@ -13341,7 +13305,7 @@ function wireLightbox() {
      S.lb.list.splice(S.lb.at, 1);              // gone from the set: the next picture takes its place
      if (!S.lb.list.length) { $("lightbox").style.display = "none"; $("lightboxImg").src = ""; return; }
      lightboxShow(Math.min(S.lb.at, S.lb.list.length - 1));

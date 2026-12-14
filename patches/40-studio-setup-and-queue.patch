@@ -1,8 +1,8 @@
 diff --git a/src/fizgig/web/static/app.js b/src/fizgig/web/static/app.js
-index ec55b97..5b5cc1a 100644
+index ec55b97..b4d025c 100644
 --- a/src/fizgig/web/static/app.js
 +++ b/src/fizgig/web/static/app.js
-@@ -2200,13 +2198,11 @@ function renderChoiceDraw(id, L) {
+@@ -2200,13 +2194,11 @@ function renderChoiceDraw(id, L) {
    };
    const opt = (v, text, title) => el("label", {class: "radio-label", title},
      el("input", {type: "radio", name: id, ...(rc.value === v ? {checked: true} : {}), onchange: pick(v)}), " " + text);
@@ -21,7 +21,7 @@ index ec55b97..5b5cc1a 100644
  }
  
  // every tab's box (and Studio's note) after a change, or a tab's model changing
-@@ -6940,8 +6927,7 @@ async function studioOpen() {
+@@ -6940,8 +6923,7 @@ async function studioOpen() {
      let r;
      try { r = await api("/api/studio/families"); }
      catch (e) {                                 // a server started before Studio existed: the page is newer than it
@@ -31,7 +31,7 @@ index ec55b97..5b5cc1a 100644
        return;
      }
      const sel = $("stFamily");
-@@ -6973,7 +6959,7 @@ async function studioOpen() {
+@@ -6973,7 +6955,7 @@ async function studioOpen() {
  async function studioQueueAdd() {
    const L = S.st.layout;
    if (!L) return;
@@ -40,7 +40,7 @@ index ec55b97..5b5cc1a 100644
    const state = studioState();
    if (state.seed === 0) state.seed = 1 + Math.floor(Math.random() * (2 ** 31 - 2));    // each job its own
    const extra = {...studioExtra(), ...studioMixExtra()};
-@@ -6988,7 +6974,7 @@ async function studioQueueAdd() {
+@@ -6988,7 +6970,7 @@ async function studioQueueAdd() {
    try {
      const r = await api("/api/studio/queue/add", {load: studioLoadBody(), render: {state, extra}, label, lora, model});
      studioQueueDraw(r.queue);
@@ -49,7 +49,7 @@ index ec55b97..5b5cc1a 100644
      studioPoll();
    } catch (e) { $("stStatus").textContent = e.message; }
  }
-@@ -6997,12 +6983,11 @@ function studioQueueDraw(q) {
+@@ -6997,12 +6979,11 @@ function studioQueueDraw(q) {
    S.stq = q;
    const card = $("stQueueCard");                      // always there: one slim line, opened from its head
    if (!q.items.length) {
@@ -65,7 +65,7 @@ index ec55b97..5b5cc1a 100644
      return false;
    }
    $("stQClear").disabled = !q.items.some((i) => ["done", "failed"].includes(i.status));
-@@ -7010,9 +6995,9 @@ function studioQueueDraw(q) {
+@@ -7010,9 +6991,9 @@ function studioQueueDraw(q) {
    $("stQBadge").textContent = [q.job ? "Rendering a job" : q.paused && q.left ? "Paused" : q.left ? "Waiting" : "",
      q.left ? `${q.left} waiting` : "", done ? `${done} saved` : "", bad ? `${bad} failed` : ""].filter(Boolean).join(" · ");
    card.classList.toggle("busy", !!q.job);
@@ -77,7 +77,7 @@ index ec55b97..5b5cc1a 100644
    const word = {waiting: "Waiting", loading: "Loading model", swapping: "Loading LoRA", rendering: "Rendering", done: "Saved", failed: "Failed"};
    const act = (path, body) => async () => {
      try { studioQueueDraw(await api(path, body)); } catch (e) { $("stQSay").textContent = e.message; }
-@@ -7020,12 +7005,12 @@ function studioQueueDraw(q) {
+@@ -7020,12 +7001,12 @@ function studioQueueDraw(q) {
    $("stQList").replaceChildren(...q.items.map((it) => el("div", {class: "stq-row " + it.status},
      el("span", {class: "stq-state", text: word[it.status] || it.status}),
      el("span", {class: "stq-label", text: `${it.model ? it.model + " · " : ""}${it.lora ? it.lora + " · " : ""}${it.label}`}),
@@ -93,7 +93,7 @@ index ec55b97..5b5cc1a 100644
        onclick: act("/api/studio/queue/remove", {id: it.id})}),
      it.paths && it.paths.length ? el("div", {class: "stq-files"}, ...it.paths.flatMap((p, k) => [k ? "  ·  " : null,
        el("a", {href: `/api/studio/output?path=${encodeURIComponent(p)}&t=${encodeURIComponent(TOKEN)}`, target: "_blank",
-@@ -7038,7 +7023,7 @@ function studioQueueDraw(q) {
+@@ -7038,7 +7019,7 @@ function studioQueueDraw(q) {
  // model when the file can't tell), on the Studio tab. Nothing loads until Start.
  function studioButton(path, family) {
    if (training()) return null;                    // Studio's model would share the card with the run
@@ -102,7 +102,7 @@ index ec55b97..5b5cc1a 100644
      onclick: () => { S.st.openWith = {path, family}; showTab("studio"); }});
  }
  
-@@ -7055,11 +7040,11 @@ async function studioTake() {
+@@ -7055,11 +7036,11 @@ async function studioTake() {
    try { key = (await api("/api/studio/lorafamily?path=" + encodeURIComponent(path))).key; } catch (e) { /* the run's */ }
    const has = (k) => k && [...$("stFamily").options].some((o) => o.value === k);
    const fam = has(key) ? key : has(family) ? family : "";
@@ -116,7 +116,7 @@ index ec55b97..5b5cc1a 100644
  }
  
  async function studioFamily(res, w, h) {
-@@ -7142,8 +7127,8 @@ function studioKind(L, sv) {
+@@ -7142,8 +7123,8 @@ function studioKind(L, sv) {
    else studioDock(!!$("stDock"));
    $("stSizeRow").style.display = video || audio ? "none" : "";                          // a picture's width and height
    document.querySelectorAll(".st-pane").forEach((p) => p.classList.toggle("audio", audio));
@@ -127,7 +127,7 @@ index ec55b97..5b5cc1a 100644
    $("stPlayBoth").style.display = video ? "" : "none";
    // Hold structure: only for a model whose block map marks the bands (lucky_zones), and on there
    $("stLuckyHoldBox").style.display = (L.lucky_zones || []).length ? "" : "none";
-@@ -7227,13 +7212,11 @@ function studioKind(L, sv) {
+@@ -7227,13 +7208,11 @@ function studioKind(L, sv) {
  function studioSlots() {
    const ref = !!S.st.layout.video.references[$("stH3Model").value];
    const lastToo = (S.st.layout.video.frame_slots || ["first", "last"]).includes("last");
@@ -143,7 +143,7 @@ index ec55b97..5b5cc1a 100644
    const host = $("stFrameSlots");
    host.innerHTML = "";
    const fs = S.st.layout.video.frame_slots || ["first", "last"];
-@@ -7251,14 +7234,14 @@ function studioSlots() {
+@@ -7251,14 +7230,14 @@ function studioSlots() {
        tick, " Set aspect from photo")));
    }
    for (const [slot, label] of slots) {
@@ -160,7 +160,7 @@ index ec55b97..5b5cc1a 100644
        studioSlotThumb(thumb, p, r);
      };
      shows[slot] = show;
-@@ -7279,10 +7262,10 @@ function studioSlots() {
+@@ -7279,10 +7258,10 @@ function studioSlots() {
      const up = uploadButton({kind: "path", key: "STUDIO_" + slot}, input, set);
      host.append(el("div", {class: "st-slot"}, el("span", {class: "field-label", text: label + ":"}), thumb,
        el("div", {}, el("div", {class: "field-row"}, input,
@@ -174,7 +174,7 @@ index ec55b97..5b5cc1a 100644
      show();
    }
  }
-@@ -7342,7 +7325,7 @@ async function studioFrameShape(slot, path, shows) {
+@@ -7342,7 +7321,7 @@ async function studioFrameShape(slot, path, shows) {
    stShapeTo("stH3W", "stH3H", mine[0], mine[1], mine[1] > mine[0]);
    const W = Number($("stH3W").value), H = Number($("stH3H").value);
    if ([W, H].join() === was.join()) return null;
@@ -183,7 +183,7 @@ index ec55b97..5b5cc1a 100644
    if (theirs) {
      const [pw, ph] = theirs, a = W / H, bw = pw / ph >= a ? ph * a : pw, bh = bw / a;
      S.st.kfRect[other] = [(pw - bw) / 2, (ph - bh) / 2, (pw + bw) / 2, (ph + bh) / 2].map(Math.round);
-@@ -7410,15 +7393,14 @@ function studioCrop(path, initial, ok, cancel, opt) {
+@@ -7410,15 +7389,14 @@ function studioCrop(path, initial, ok, cancel, opt) {
    $("cropFreeBox").classList.toggle("disabled", locked);
    const fb = $("cropFreeBox");
    if (!fb.dataset.tip) fb.dataset.tip = fb.title;
@@ -203,7 +203,7 @@ index ec55b97..5b5cc1a 100644
    img.onload = () => {
      const sw = o.sw || img.naturalWidth, sh = o.sh || img.naturalHeight;
      const scale = Math.min((window.innerWidth * 0.9 - 40) / sw, (window.innerHeight * 0.85 - 200) / sh, 1);
-@@ -7444,7 +7426,7 @@ function studioCrop(path, initial, ok, cancel, opt) {
+@@ -7444,7 +7422,7 @@ function studioCrop(path, initial, ok, cancel, opt) {
        const r = src();
        const to = o.fit ? o.fit(r[2] - r[0], r[3] - r[1]) : freeOn() && o.freeKeep ? stRefCanvas(r[2] - r[0], r[3] - r[1], W, H) :
          freeOn() ? freeSize(r) : [W, H];

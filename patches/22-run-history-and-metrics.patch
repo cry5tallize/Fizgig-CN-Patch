@@ -1,8 +1,8 @@
 diff --git a/src/fizgig/web/static/app.js b/src/fizgig/web/static/app.js
-index ec55b97..5b5cc1a 100644
+index ec55b97..b4d025c 100644
 --- a/src/fizgig/web/static/app.js
 +++ b/src/fizgig/web/static/app.js
-@@ -3805,20 +3797,20 @@ async function loadRuns() {
+@@ -3805,20 +3793,20 @@ async function loadRuns() {
      const p = run.progress;
      const figs = p ? [p.epoch && `epoch ${p.epoch}/${p.total_epochs}`, p.loss && `loss ${p.loss}`].filter(Boolean).join(" · ") : "";
      const files = el("div", {class: "run-files", style: "display:none"});
@@ -28,7 +28,7 @@ index ec55b97..5b5cc1a 100644
          } catch (e) { alertRow.textContent = e.message; }
        }});
      // Continue: on from the run's newest save, with its own settings (only when that save is still there); a run that
-@@ -3837,8 +3829,8 @@ async function loadRuns() {
+@@ -3837,8 +3825,8 @@ async function loadRuns() {
          contBox.style.display = "none";
          if (x.form) await loadIntoForm(x.form);   // the tab shows the run going on, not the settings before it
          alertRow.textContent = x.queued ? (x.note ? x.note + " It continues then, by itself." :
@@ -39,7 +39,7 @@ index ec55b97..5b5cc1a 100644
          pollRun();
          if (!x.queued) {                    // to the run card itself, as the sidebar's run opens it
            showTab("training");
-@@ -3853,16 +3845,16 @@ async function loadRuns() {
+@@ -3853,16 +3841,16 @@ async function loadRuns() {
          `in this same run, nothing restarts, and the ${cp.unit}s and checkpoints it has already saved stay as ` +
          "they are. Train to:"}), box,
          el("span", {class: "field-hint", text: cp.unit + "s"}),
@@ -60,7 +60,7 @@ index ec55b97..5b5cc1a 100644
        title: `Trains on from its newest save (${cp.unit} ${cp.done}${cp.of ? " of " + cp.of : ""}), with this run's own ` +
          "settings, into this same run" + (cp.done >= cp.of ? `. It has trained all its ${cp.unit}s, so you choose how ` +
          "far to take it first" : ""),
-@@ -3873,13 +3865,13 @@ async function loadRuns() {
+@@ -3873,13 +3861,13 @@ async function loadRuns() {
          } else contGo("");
        }}) : null;
      const contHint = cp ? el("span", {class: "field-hint",
@@ -77,7 +77,7 @@ index ec55b97..5b5cc1a 100644
        try {
          const [w, k, ka] = await Promise.all([api("/api/runs/delete", {id: run.id}),
            api("/api/runs/delete", {id: run.id, keep: true}).catch(() => null),
-@@ -3891,7 +3883,7 @@ async function loadRuns() {
+@@ -3891,7 +3879,7 @@ async function loadRuns() {
          const plural = (x, w) => `${x} ${w}${x > 1 ? "s" : ""}`;
          const goes = !k ? [] : [k.checkpoints && plural(k.checkpoints, "older checkpoint"),
            k.states && plural(k.states, "saved state"), k.previews && plural(k.previews, "older preview")].filter(Boolean);
@@ -86,7 +86,7 @@ index ec55b97..5b5cc1a 100644
            title: !k ? "" : "Deletes the run from this list" + (goes.length ? `, and ${goes.join(", ")} ` +
              `(${gb(k.bytes)})` : "") + ". Keeps on disk " + (k.kept ? `its newest ${plural(k.kept, "epoch")}` +
              (k.epochs < n ? " (all it has)" : "") + "' LoRA files, " : "") + "the finished LoRA, any Save now " +
-@@ -3901,7 +3893,7 @@ async function loadRuns() {
+@@ -3901,7 +3889,7 @@ async function loadRuns() {
              catch (e) { delBox.replaceChildren(el("div", {class: "problems", text: e.message})); }
            }});
          // Delete, keep all epochs: the run goes off the list, every epoch's LoRA file (and its previews) stays
@@ -95,7 +95,7 @@ index ec55b97..5b5cc1a 100644
            title: !ka ? "" : "Deletes the run from this list" + (ka.states ? `, and ${plural(ka.states, "saved state")} ` +
              `(${gb(ka.bytes)})` : "") + ". Keeps on disk every epoch's LoRA file" + (ka.epochs ? ` (${ka.epochs})` : "") +
              ", the finished LoRA, any Save now checkpoints and the previews. Your training folder isn't touched.",
-@@ -3918,26 +3910,26 @@ async function loadRuns() {
+@@ -3918,26 +3906,26 @@ async function loadRuns() {
              "list." : "Nothing of this run is left on disk: this takes it off the list.") +
              " Your training folder and its captions are not touched."}),
            el("div", {class: "field-row"},
@@ -128,7 +128,7 @@ index ec55b97..5b5cc1a 100644
              .catch((e) => { said.textContent = e.message; }), 600);
            ta.addEventListener("input", () => { said.textContent = ""; save(); });
            notesBox.append(ta, said);
-@@ -3945,11 +3937,11 @@ async function loadRuns() {
+@@ -3945,11 +3933,11 @@ async function loadRuns() {
          notesBox.style.display = "";
        }});
      const lgBox = el("div", {style: "display:none"});
@@ -143,7 +143,7 @@ index ec55b97..5b5cc1a 100644
          try { lgBox.replaceChildren(lossGraph(await api("/api/runs/loss?id=" + encodeURIComponent(run.id)))); }
          catch (e) { lgBox.replaceChildren(el("div", {class: "problems", text: e.message})); }
        }}) : null;
-@@ -3957,28 +3949,28 @@ async function loadRuns() {
+@@ -3957,28 +3945,28 @@ async function loadRuns() {
      const ilBox = el("div", {class: "il-box", style: "display:none"});
      const ilFam = S.schema.families.find((f) => f.key === run.family);
      const ilBtn = !run.image_loss && ilFam && ilFam.loss_watch !== false ? el("button", {
@@ -178,7 +178,7 @@ index ec55b97..5b5cc1a 100644
          el("span", {class: "field-hint", text: famName(run.family) + (run.source === "desktop" ? " · the old desktop app" : "")})),
        el("div", {class: "field-hint", text: [run.image_folder && `Trained on ${run.image_folder}`,
          `${new Date(run.started_at * 1000).toLocaleString()} · ${dur(run.started_at, run.ended_at)}`, figs]
-@@ -3988,8 +3980,7 @@ async function loadRuns() {
+@@ -3988,8 +3976,7 @@ async function loadRuns() {
        alertRow, notesBox, files,
        lgBox, ilBox, tmBox));
    }
@@ -188,7 +188,7 @@ index ec55b97..5b5cc1a 100644
    if (toCurrent) runsScrollToCurrent(host);
  }
  // opened from its tab while a run trains: Runs & outputs goes to that run (the newest in Runs), not the queue above
-@@ -4006,7 +3997,7 @@ function runsScrollToCurrent(host) {
+@@ -4006,7 +3993,7 @@ function runsScrollToCurrent(host) {
  const purgeDays = () => { const n = parseInt($("purgeDays").value, 10); return n >= 1 && n <= 365 ? n : 14; };
  const purgeState = () => ({days: purgeDays(), data: $("purgeData").checked, paused: $("purgePaused").checked});
  const purgeWord = (n) => `${n} run${n === 1 ? "" : "s"}`;
@@ -197,7 +197,7 @@ index ec55b97..5b5cc1a 100644
  let purgeIds = [];                                             // the runs the preview showed: the purge takes only these
  const purgeHide = () => { const s = $("purgeSay"); s.style.display = "none"; s.innerHTML = ""; };
  
-@@ -4015,7 +4006,7 @@ const purgeHide = () => { const s = $("purgeSay"); s.style.display = "none"; s.i
+@@ -4015,7 +4002,7 @@ const purgeHide = () => { const s = $("purgeSay"); s.style.display = "none"; s.i
  async function purgePreview() {
    const st = purgeState(), say = $("purgeSay");
    say.style.display = "";
@@ -206,7 +206,7 @@ index ec55b97..5b5cc1a 100644
    let p;
    try { p = await api("/api/runs/purge", {...st, confirm: false}); }
    catch (e) { say.replaceChildren(el("div", {class: "problems", text: e.message})); return; }
-@@ -4026,15 +4017,15 @@ async function purgePreview() {
+@@ -4026,15 +4013,15 @@ async function purgePreview() {
        "previews, and takes it off this list. They can't be got back. Your training pictures are never touched."
      : "A purge takes these runs off this list only; their LoRAs and everything else they saved stay where they are.";
    const kids = [el("div", {class: "field-hint", text: p.count
@@ -226,7 +226,7 @@ index ec55b97..5b5cc1a 100644
    for (const r of p.runs) kids.push(el("div", {class: "field-hint", text: `${r.name} · ` +
      `${new Date(r.date * 1000).toLocaleString()}` +
      (r.epoch ? ` · epoch ${r.epoch}${r.total_epochs ? "/" + r.total_epochs : ""}` : "")}));
-@@ -4048,15 +4039,15 @@ function purgeAsk(st, p) {
+@@ -4048,15 +4035,15 @@ function purgeAsk(st, p) {
      : `take ${purgeWord(p.count)} off this list, leaving their LoRAs and everything else they saved where they are`;
    const which = st.paused ? "including paused runs" : "leaving paused runs out";
    $("purgeSay").replaceChildren(
@@ -246,7 +246,7 @@ index ec55b97..5b5cc1a 100644
    try {
      const d = await api("/api/runs/purge", {...purgeState(), confirm: true, ids: purgeIds});
      say.replaceChildren(el("div", {class: "field-hint", text: `${purgeWord(d.purged)} purged.` +
-@@ -4071,15 +4062,17 @@ async function purgeGo() {
+@@ -4071,15 +4058,17 @@ async function purgeGo() {
  // ---- per-image loss: each image's residual by epoch (its loss minus the dataset's mean at the same noise level, the
  // loss watch's own measure) with the watch's verdict - the desktop's Problem Images colours and words
  const IL_VERDICTS = {
@@ -273,7 +273,7 @@ index ec55b97..5b5cc1a 100644
  const IL_ORDER = ["excluded", "stuck", "suspect", "watch", "warmup", "exhausted", "learning", "mid", "easy"];
  const IL_PROBLEMS = new Set(["excluded", "stuck", "suspect", "watch"]);
  const IL_PAGE = 48;
-@@ -4102,8 +4095,7 @@ const TM_KINDS = [["loss", "Not learned yet", "Training covers your picture in n
+@@ -4102,8 +4091,7 @@ const TM_KINDS = [["loss", "Not learned yet", "Training covers your picture in n
    ["attn", "Trigger word", "Where the picture listens to your trigger word: how much of each area's attention goes to " +
    "it inside the model. Red = most, yellow = some, blue = a little, no colour = barely. For a person it should " +
    "settle on the face and body; if it sits on a hat, a jacket or the background, the trigger is tied to those too."]];
@@ -283,7 +283,7 @@ index ec55b97..5b5cc1a 100644
  // the run's pictures and levels first; each picture + noise level's epochs fetched when shown (a ninth of the whole)
  const trainMapsLoad = (id) => (key, t) => api("/api/runs/train_maps?id=" + encodeURIComponent(id) +
    (key ? `&key=${encodeURIComponent(key)}&t=${encodeURIComponent(t)}` : ""));
-@@ -4146,7 +4138,7 @@ function trainMapsPanel(box, meta, run, load) {
+@@ -4146,7 +4134,7 @@ function trainMapsPanel(box, meta, run, load) {
    const say = el("div", {class: "field-hint"}), legend = el("span", {class: "tm-legend"});
    const legendLo = el("span", {class: "tm-legend-end"}), legendHi = el("span", {class: "tm-legend-end"});
    const kindSay = el("div", {class: "tm-kind-say"});        // what the chosen map shows, above the picture
@@ -292,7 +292,7 @@ index ec55b97..5b5cc1a 100644
    const rawAttn = (e, t) => {                  // the trigger map as stored: all triggers, or one subject's
      const g = (((d.epochs[e] || {}).maps || {})[st.key] || {})[tKey(t)];
      if (!g) return null;
-@@ -4264,8 +4256,8 @@ function trainMapsPanel(box, meta, run, load) {
+@@ -4264,8 +4252,8 @@ function trainMapsPanel(box, meta, run, load) {
      epochTag.textContent = (st.big && kind[1] ? `${kind[1]} · ` : "") +
        (d.epochs.length ? (d.epochs[st.i].epoch === 0 ? "Before training" : `Epoch ${d.epochs[st.i].epoch}`) : "");
      if (!g) { say.textContent = st.kind === "effect" && d.epochs[st.i] && d.epochs[st.i].epoch === 0 ?
@@ -303,7 +303,7 @@ index ec55b97..5b5cc1a 100644
      say.textContent = "";
      const mx = scale(), off = document.createElement("canvas");
      off.width = g.w; off.height = g.h;
-@@ -4295,13 +4287,13 @@ function trainMapsPanel(box, meta, run, load) {
+@@ -4295,13 +4283,13 @@ function trainMapsPanel(box, meta, run, load) {
          "linear-gradient(90deg, var(--pic-worse), transparent, var(--pic-better))") :
        (st.bands ? "linear-gradient(90deg, transparent 0 25%, var(--pic-heat-1) 25% 50%, var(--pic-heat-2) 50% 75%, " +
          "var(--pic-heat-3) 75% 100%)" : "linear-gradient(90deg, transparent, var(--pic-heat-1), var(--pic-heat-2), var(--pic-heat-3))");
@@ -320,7 +320,7 @@ index ec55b97..5b5cc1a 100644
      const im = new Image();
      im.onload = () => { st.img = im; draw(); };
      im.src = `/api/media?path=${encodeURIComponent(p)}&t=${encodeURIComponent(TOKEN)}`;
-@@ -4331,7 +4323,7 @@ function trainMapsPanel(box, meta, run, load) {
+@@ -4331,7 +4319,7 @@ function trainMapsPanel(box, meta, run, load) {
    // the map's opacity over the picture: 100% is the designed look; double-click puts it back
    const opVal = el("span", {class: "tm-legend-end"});
    const opacity = el("input", {type: "range", class: "tm-opacity", min: "0", max: "150", step: "5",
@@ -329,7 +329,7 @@ index ec55b97..5b5cc1a 100644
    const showOp = () => { opVal.textContent = `${Math.round(st.opacity * 100)}%`; };
    opacity.addEventListener("input", () => { st.opacity = Number(opacity.value) / 100; showOp(); draw(); });
    opacity.addEventListener("change", () => tmSetPref("opacity", String(st.opacity)));
-@@ -4339,7 +4331,7 @@ function trainMapsPanel(box, meta, run, load) {
+@@ -4339,7 +4327,7 @@ function trainMapsPanel(box, meta, run, load) {
    showOp();
    const opacityRow = el("label", {class: "tm-auto"}, "Map opacity ", opacity, opVal);
    // click the picture for a big view over the page; arrows step the epochs, a click or Esc closes it
@@ -338,7 +338,7 @@ index ec55b97..5b5cc1a 100644
    const step = (n) => { if (!d.epochs.length) return;
      st.i = Math.max(0, Math.min(d.epochs.length - 1, st.i + n)); scrub.value = String(st.i); draw(); };
    const onKey = (e) => {
-@@ -4351,27 +4343,27 @@ function trainMapsPanel(box, meta, run, load) {
+@@ -4351,27 +4339,27 @@ function trainMapsPanel(box, meta, run, load) {
    const setBig = (on) => {
      st.big = on;
      stage.classList.toggle("tm-big", on);
@@ -372,7 +372,7 @@ index ec55b97..5b5cc1a 100644
    let poll = null;
    const stopPoll = () => { if (poll) { clearInterval(poll); poll = null; } };
    const arm = () => {
-@@ -4409,7 +4401,7 @@ function trainMapsPanel(box, meta, run, load) {
+@@ -4409,7 +4397,7 @@ function trainMapsPanel(box, meta, run, load) {
        opacityRow),
      say);
    showPic();
@@ -381,7 +381,7 @@ index ec55b97..5b5cc1a 100644
      .catch((e) => { say.textContent = e.message; });
  }
  
-@@ -4435,8 +4427,8 @@ function imageLossPanel(box, d, run, load) {
+@@ -4435,8 +4423,8 @@ function imageLossPanel(box, d, run, load) {
    take(d);
    const sort = el("select", {class: "w-combo"}, ...[["hard", "Hardest now first"], ["easy", "Easiest now first"],
      ["verdict", "By verdict"], ["name", "By name"]].map(([v, t]) => el("option", {value: v, text: t})));
@@ -392,7 +392,7 @@ index ec55b97..5b5cc1a 100644
    const grid = el("div", {class: "il-grid"}), pager = el("div", {class: "field-row"});
    let page = 0;
    const draw = () => {
-@@ -4448,19 +4440,19 @@ function imageLossPanel(box, d, run, load) {
+@@ -4448,19 +4436,19 @@ function imageLossPanel(box, d, run, load) {
      const pages = Math.max(1, Math.ceil(list.length / IL_PAGE));
      page = Math.min(page, pages - 1);
      grid.replaceChildren(...list.slice(page * IL_PAGE, (page + 1) * IL_PAGE).map((im) => imageLossTile(im, ymax, run, d.live)));
@@ -419,7 +419,7 @@ index ec55b97..5b5cc1a 100644
      if (!keepPage) page = 0;
      draw();
    };
-@@ -4473,7 +4465,7 @@ function imageLossPanel(box, d, run, load) {
+@@ -4473,7 +4461,7 @@ function imageLossPanel(box, d, run, load) {
        "epoch by epoch. Above the dotted line it is harder than the rest; a line falling is the image being learned. " +
        "All tiles share one scale." + (d.live ? " Edit caption fixes one while the run goes: the trainer re-encodes it at " +
        "the next epoch and that image's history starts again - it should turn blue (learning) if the fix worked." : "")}),
@@ -428,7 +428,7 @@ index ec55b97..5b5cc1a 100644
    draw();
  }
  
-@@ -4497,14 +4489,14 @@ function imageLossTile(im, ymax, run, live) {
+@@ -4497,14 +4485,14 @@ function imageLossTile(im, ymax, run, live) {
    const sign = (v) => (v >= 0 ? "+" : "") + v.toFixed(4);
    return el("figure", {class: "gallery-item il-tile"},
      im.path ? el("img", {loading: "lazy", alt: im.key, src: `/api/thumb?path=${encodeURIComponent(im.path)}&t=${encodeURIComponent(TOKEN)}`}) :
@@ -447,7 +447,7 @@ index ec55b97..5b5cc1a 100644
      svg, run ? imageLossCaption(im, run, live) : null, im.path ? imageLossToCaptions(im) : null);
  }
  
-@@ -4512,16 +4504,15 @@ function imageLossTile(im, ymax, run, live) {
+@@ -4512,16 +4500,15 @@ function imageLossTile(im, ymax, run, live) {
  // box set to its name). The Captions tab works on the Start tab's training folder: a picture elsewhere says where
  function imageLossToCaptions(im) {
    const say = el("span", {class: "field-hint"});
@@ -467,7 +467,7 @@ index ec55b97..5b5cc1a 100644
          return;
        }
        $("capSearch").value = name.replace(/\.[^.]+$/, "");
-@@ -4535,33 +4526,33 @@ function imageLossToCaptions(im) {
+@@ -4535,33 +4522,33 @@ function imageLossToCaptions(im) {
  function imageLossCaption(im, run, live) {
    const box = el("div", {class: "il-cap", style: "display:none"});
    const done = el("div", {class: "field-hint il-cap-done"});      // what the last save did, once the editor closes
@@ -509,7 +509,7 @@ index ec55b97..5b5cc1a 100644
      box.replaceChildren(ta, el("div", {class: "field-row"}, save), say, before);
      ta.focus();
    }});
-@@ -5489,7 +5479,7 @@ function lossGraph(data) {
+@@ -5489,7 +5475,7 @@ function lossGraph(data) {
    const box = el("div", {class: "loss-graph"});
    const pts = (data && data.points || []).filter((p) => isFinite(p[2]));
    if (pts.length < 2) {
@@ -518,7 +518,7 @@ index ec55b97..5b5cc1a 100644
      return box;
    }
    const set = lgSet();
-@@ -5526,9 +5516,9 @@ function lossGraph(data) {
+@@ -5526,9 +5512,9 @@ function lossGraph(data) {
    legendFill();
    const tip = (node, text) => { node.title = text; return node; };
    box.append(el("div", {class: "field-row loss-graph-ctl"},
@@ -530,7 +530,7 @@ index ec55b97..5b5cc1a 100644
      tip(ctl("Epoch average", emOn), "One point an epoch: the mean loss of all its steps."),
      tip(ctl("Running avg (kohya-style)", raOn), "What kohya-based trainers (and Anima Standalone) show as avr_loss: " +
        "a mean from the start, then a window of one epoch. It drifts down even when nothing improves, so it's mostly for show.")),
-@@ -5628,7 +5618,7 @@ function lossGraph(data) {
+@@ -5628,7 +5614,7 @@ function lossGraph(data) {
      let bi = 0;
      sm.forEach((v, i) => { if (v < sm[bi]) bi = i; });
      const best = mk("circle", {cx: X(pts[bi][0]), cy: YS(sm[bi]), r: 4, class: "lg-best"});
@@ -539,7 +539,7 @@ index ec55b97..5b5cc1a 100644
      best.append(bt);
      steps.append(best);
      const axisT = (x, text, cls, anchor) => { const t = mk("text", {x, y: T + 2, class: "lg-axis " + cls, "text-anchor": anchor,
-@@ -5710,7 +5700,7 @@ const sampleLiveSoon = debounce(async () => {
+@@ -5710,7 +5696,7 @@ const sampleLiveSoon = debounce(async () => {
        every: v.SAMPLE_EVERY_N_EPOCHS,
        until: v.SAMPLE_LATER ? v.SAMPLE_UNTIL_EPOCH : 0, after: v.SAMPLE_LATER ? v.SAMPLE_EVERY_AFTER : 0,
        look: !!v.FAMILY_PREVIEW_LOOK, checkpoint: !!valueOrDefault("SAMPLE_CHECKPOINT")});
@@ -548,7 +548,7 @@ index ec55b97..5b5cc1a 100644
    } catch (e) {
      if (note) note.textContent = S.run && (S.run.running || S.run.state === "starting") ? e.message : liveIdleText();
    }
-@@ -5723,7 +5713,7 @@ function liveNote(live) {
+@@ -5723,7 +5709,7 @@ function liveNote(live) {
    if (!note || S._liveNoteFor === live) return;
    S._liveNoteFor = live;
    note.textContent = !S.values.__SAMPLE_LIVE ? "" : live ?
@@ -557,7 +557,7 @@ index ec55b97..5b5cc1a 100644
  }
  
  // a run's model, training folder and settings into the form (Start again, a queued run's Edit)
-@@ -5757,10 +5747,10 @@ function queueEditing(item) {
+@@ -5757,10 +5743,10 @@ function queueEditing(item) {
    S.editQueue = item;
    if (!item && ctxKind() === "queue" && !S.ctxBusy) ctxSwitch({kind: "draft"});   // Cancel edit, Save to queue
    jobPillShow();
@@ -570,7 +570,7 @@ index ec55b97..5b5cc1a 100644
      el("span", {text: (item.lora ? `: ${item.lora}. ` : ". ") + "Change what you like on the tabs, then Save to " +
        "queue puts it back in its place. Cancel edit leaves it as it was."})] : []));
  }
-@@ -5782,7 +5772,7 @@ async function runFiles(run) {
+@@ -5782,7 +5768,7 @@ async function runFiles(run) {
      ckptName(it),
      el("span", {class: "field-hint", text: `${it.kind === "finetune" ? "Fine-tune" : "LoRA"} · ${size(it.size)}`}),
      it.kind === "finetune" ? null : studioButton(it.path, run.family),

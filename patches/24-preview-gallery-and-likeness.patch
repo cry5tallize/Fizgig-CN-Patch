@@ -1,8 +1,8 @@
 diff --git a/src/fizgig/web/static/app.js b/src/fizgig/web/static/app.js
-index ec55b97..5b5cc1a 100644
+index ec55b97..b4d025c 100644
 --- a/src/fizgig/web/static/app.js
 +++ b/src/fizgig/web/static/app.js
-@@ -2732,7 +2725,7 @@ function starButton(it, fig) {
+@@ -2732,7 +2721,7 @@ function starButton(it, fig) {
    const b = el("button", {class: "star-btn", type: "button"});
    const show = () => {
      b.textContent = it.starred ? "★" : "☆";
@@ -11,7 +11,7 @@ index ec55b97..5b5cc1a 100644
      b.setAttribute("aria-pressed", it.starred ? "true" : "false");
      fig.classList.toggle("starred", !!it.starred);
    };
-@@ -2744,7 +2737,7 @@ function starButton(it, fig) {
+@@ -2744,7 +2733,7 @@ function starButton(it, fig) {
        it.starred = r.starred;
        show();
        if ($("checkpoints")) loadCheckpoints();
@@ -20,7 +20,7 @@ index ec55b97..5b5cc1a 100644
    });
    show();
    return b;
-@@ -2765,7 +2758,7 @@ function previewFigure(it, prompts, eager, byEpoch) {
+@@ -2765,7 +2754,7 @@ function previewFigure(it, prompts, eager, byEpoch) {
  // the family's line on how this preview was made (the run's record), shown over it in the lightbox
  function withMode(fig, it) {
    const L = S.galleryLabels;
@@ -29,7 +29,7 @@ index ec55b97..5b5cc1a 100644
    return fig;
  }
  
-@@ -2776,10 +2769,10 @@ function previewGrid(items, prompts, eager) {
+@@ -2776,10 +2765,10 @@ function previewGrid(items, prompts, eager) {
    const idxs = [...new Set(full.map((it) => it.idx))].sort((a, b) => a - b);
    const at = new Map(full.map((it) => [it.epoch + ":" + it.idx, it]));
    const table = el("table", {class: "prompt-grid"});
@@ -42,7 +42,7 @@ index ec55b97..5b5cc1a 100644
          prompts[i] ? el("span", {class: "preview-prompt", text: prompts[i], title: prompts[i]}) : null),
        ...epochs.map((e) => { const it = at.get(e + ":" + i);
          if (!it) return el("td", {});
-@@ -2812,7 +2805,7 @@ async function galleryRefresh() {
+@@ -2812,7 +2801,7 @@ async function galleryRefresh() {
      $("galleryError").textContent = "";
    } catch (e) {
      console.error("[gallery] refresh failed", e);
@@ -51,7 +51,7 @@ index ec55b97..5b5cc1a 100644
    }
  }
  
-@@ -2878,8 +2871,8 @@ async function loadGallery() {
+@@ -2878,8 +2867,8 @@ async function loadGallery() {
      `${g.items.length} preview${g.items.length === 1 ? "" : "s"} of ${run} in ${dir}` +
      (others ? ` · ${others} other run${others === 1 ? "" : "s"} have previews here too (pick one above)` : "") :
      vj ? `No previews of ${run} yet.` : "No previews yet. They appear here as the run makes them.";
@@ -62,7 +62,7 @@ index ec55b97..5b5cc1a 100644
  }
  
  // ---- the job the tabs show, and the pill that switches it --------------------------------------------------------
-@@ -3302,15 +3295,15 @@ async function styleShow(dir, items, run) {
+@@ -3302,15 +3291,15 @@ async function styleShow(dir, items, run) {
    catch (e) { return; }
    S.sty = {dir, on: d.on};
    $("styBtn").classList.toggle("active", d.on);
@@ -81,7 +81,7 @@ index ec55b97..5b5cc1a 100644
    }
  }
  
-@@ -3363,7 +3356,7 @@ async function likenessShow(dir, items, run, view) {
+@@ -3363,7 +3352,7 @@ async function likenessShow(dir, items, run, view) {
      const t = d.thresholds || {match: 0.42, borderline: 0.36};     // the embedder's own bands (AdaFace / DINOv2)
      const cls = s === undefined || s === null ? "na" : s >= t.match ? "good" : s >= t.borderline ? "mid" : "bad";
      fig.append(el("span", {class: `lik-badge ${cls}${it.epoch === bestEpoch && bestEpoch != null ? " best" : ""}`,
@@ -90,7 +90,7 @@ index ec55b97..5b5cc1a 100644
    }
    $("likPanel").style.display = epochs.length ? "" : "none";
    if (!epochs.length) return;
-@@ -3374,16 +3367,16 @@ async function likenessShow(dir, items, run, view) {
+@@ -3374,16 +3363,16 @@ async function likenessShow(dir, items, run, view) {
      `Your ${real.n} training photos score ${pc(real.median)} against the 3 reference photos (most between ` +
      `${pc(real.p25)} and ${pc(real.p75)}). A preview there looks as much like the person as a real photo does - ` +
      `nothing reaches 100%, real photos don't either.` : d.resumable ?
@@ -113,7 +113,7 @@ index ec55b97..5b5cc1a 100644
    const cv = $("likChart");
    const w = cv.clientWidth || 900;
    if (cv.width !== w) cv.width = w;
-@@ -3441,13 +3434,13 @@ async function likenessPicker() {
+@@ -3441,13 +3430,13 @@ async function likenessPicker() {
  async function likGridShow(folder, picked) {
    const royale = S.lik.mode !== "gallery";     // Royale's or the Profiler's subject photos: any folder, up to 3
    S.lik.folder = folder; S.lik.paths = {};
@@ -132,7 +132,7 @@ index ec55b97..5b5cc1a 100644
    S.lik.picked = [...picked];
    const grid = $("likGrid");
    grid.innerHTML = "";
-@@ -3465,7 +3458,7 @@ async function likGridShow(folder, picked) {
+@@ -3465,7 +3454,7 @@ async function likGridShow(folder, picked) {
      fig.dataset.name = it.name;
      grid.append(fig);
    }
@@ -141,7 +141,7 @@ index ec55b97..5b5cc1a 100644
    likenessMarks();
  }
  function likenessMarks() {
-@@ -3476,10 +3469,10 @@ function likenessMarks() {
+@@ -3476,10 +3465,10 @@ function likenessMarks() {
      if (i >= 0) f.append(el("span", {class: "lik-num", text: String(i + 1)}));
    }
    $("likStart").disabled = S.lik.mode !== "gallery" ? !S.lik.picked.length : S.lik.picked.length !== 3;
@@ -154,7 +154,7 @@ index ec55b97..5b5cc1a 100644
    try {
      await api("/api/likeness", {dir: S.lik.dir, run: S.lik.run || "", dataset: S.galDataset || "", baselines: names});
      $("likModal").classList.remove("active");
-@@ -3496,7 +3489,7 @@ function rvPictures() {
+@@ -3496,7 +3485,7 @@ function rvPictures() {
  }
  function rvOpen() {
    const pics = rvPictures();
@@ -163,7 +163,7 @@ index ec55b97..5b5cc1a 100644
    const slots = [...new Set(pics.map((it) => it.idx ?? 0))].sort((a, b) => a - b);
    const keep = $("rvSlot").value;
    $("rvSlot").replaceChildren(...slots.map((s) => el("option", {value: s, text: String(s + 1)})));
-@@ -3525,12 +3518,12 @@ function rvShow(i) {
+@@ -3525,12 +3514,12 @@ function rvShow(i) {
    $("rvSlider").value = S.rv.i;
    $("rvEpoch").textContent = `Epoch ${fr.epoch}` + (typeof fr.sim === "number" ? `  ·  likeness ${Math.round(fr.sim * 100)}%` : "");
  }
@@ -178,7 +178,7 @@ index ec55b97..5b5cc1a 100644
    const tick = () => {
      let next = S.rv.i + S.rv.dir;
      if ($("rvPing").checked) { if (next >= S.rv.frames.length || next < 0) { S.rv.dir = -S.rv.dir; next = S.rv.i + S.rv.dir; } }
-@@ -3571,11 +3564,11 @@ function rvDownload(blob, name) {
+@@ -3571,11 +3560,11 @@ function rvDownload(blob, name) {
    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
  }
  async function rvClip() {
@@ -193,7 +193,7 @@ index ec55b97..5b5cc1a 100644
    const seq = $("rvPing").checked ? loaded.concat([...loaded].reverse().slice(1, -1)) : loaded;
    const first = loaded[0].im, W = Math.min(1024, first.naturalWidth), H = Math.round(W * first.naturalHeight / first.naturalWidth);
    const cv = el("canvas", {width: W, height: H}), g = cv.getContext("2d");
-@@ -3589,14 +3582,14 @@ async function rvClip() {
+@@ -3589,14 +3578,14 @@ async function rvClip() {
    rec.start();
    for (let i = 0; i < seq.length; i++) {
      rvDraw(g, seq[i].im, seq[i].fr, W, H);
@@ -210,7 +210,7 @@ index ec55b97..5b5cc1a 100644
  }
  async function rvFrame() {
    const fr = S.rv.frames[S.rv.i];
-@@ -3610,8 +3603,8 @@ async function rvFrame() {
+@@ -3610,8 +3599,8 @@ async function rvFrame() {
  
  // a checkpoint's name, starred when its epoch's preview is (web/stars.starred_checkpoints)
  const ckptName = (it) => el("span", {class: "checkpoint-name" + (it.starred ? " starred" : ""), text: it.name,
@@ -221,7 +221,7 @@ index ec55b97..5b5cc1a 100644
  async function loadCheckpoints() {
    const out = S.run.output_dir || S.values.LORA_OUTPUT_DIR;
    const host = $("checkpoints");
-@@ -3631,15 +3624,15 @@ async function loadCheckpoints() {
+@@ -3631,15 +3620,15 @@ async function loadCheckpoints() {
        el("span", {class: "field-hint", text: `${it.kind === "finetune" ? "Fine-tune (whole model)" : "LoRA"} · ` +
          `${size(it.size)} · ${new Date(it.time * 1000).toLocaleString()}`}),
        it.kind === "finetune" ? null : studioButton(it.path, S.fam && S.fam.key),
@@ -240,7 +240,7 @@ index ec55b97..5b5cc1a 100644
        onclick: (e) => { e.preventDefault(); S.ckptAll = !S.ckptAll; loadCheckpoints(); }}) : document.createTextNode(""));
  }
  
-@@ -3655,16 +3648,16 @@ function previewMode(m) {
+@@ -3655,16 +3644,16 @@ function previewMode(m) {
        "For full-quality previews, set Turbo " +
        "LoRA strength to 0 above (Steps and CFG go back with it); tick Change the previews of the run going now " +
        "for it to apply from this run's next preview."

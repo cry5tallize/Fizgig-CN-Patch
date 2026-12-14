@@ -1,8 +1,8 @@
 diff --git a/src/fizgig/web/static/app.js b/src/fizgig/web/static/app.js
-index ec55b97..5b5cc1a 100644
+index ec55b97..b4d025c 100644
 --- a/src/fizgig/web/static/app.js
 +++ b/src/fizgig/web/static/app.js
-@@ -4633,8 +4624,7 @@ function rySourceChanged() {
+@@ -4633,8 +4620,7 @@ function rySourceChanged() {
    const ep = document.querySelector('#ryTabs .ry-tab[data-ry="epochs"]');
    ep.classList.toggle("ry-tab-off", single);
    ep.setAttribute("aria-disabled", single ? "true" : "false");
@@ -12,7 +12,7 @@ index ec55b97..5b5cc1a 100644
    ryShowTool(S.ry.tool || rySaved().tool || "epochs");
  }
  
-@@ -4676,7 +4666,7 @@ function ryPtRange() {
+@@ -4676,7 +4662,7 @@ function ryPtRange() {
  function ryPtWords() {
    const w = ryPtRange();
    $("ryPWords").textContent = w.length >= 2 ? "Waypoints:  " + w.join("  →  ") : w.length ?
@@ -21,7 +21,7 @@ index ec55b97..5b5cc1a 100644
    $("ryPDrift").disabled = $("ryPVary").checked;
  }
  
-@@ -4708,12 +4698,12 @@ async function rySheet(confirm) {
+@@ -4708,12 +4694,12 @@ async function rySheet(confirm) {
        width: Number($("ryCW").value), height: Number($("ryCH").value), row_labels: $("ryCRows").checked, brand: $("ryCTag").checked});
      if (r.confirm) {                  // a big sheet: say so first, as the desktop does
        $("ryCStatus").replaceChildren(document.createTextNode(r.confirm + " "),
@@ -36,7 +36,7 @@ index ec55b97..5b5cc1a 100644
      ryRemember(); ryTravelPoll();
    } catch (e) { $("ryCStatus").textContent = e.message; }
  }
-@@ -4758,19 +4748,19 @@ function ryScScrub(sc) {
+@@ -4758,19 +4744,19 @@ function ryScScrub(sc) {
    if (!f.length) return;
    const i = Math.max(0, Math.min(Number(sc.querySelector(".ry-scrub").value), f.length - 1));
    sc.querySelector("img").src = `/api/royale/travel/image?mode=${sc.dataset.mode}&i=${f[i].i}&g=${sc._gen}&t=${encodeURIComponent(TOKEN)}`;
@@ -60,7 +60,7 @@ index ec55b97..5b5cc1a 100644
    } catch (e) { msg.textContent = e.message; }
  }
  
-@@ -4781,7 +4771,7 @@ async function wireRoyaleTravel() {
+@@ -4781,7 +4767,7 @@ async function wireRoyaleTravel() {
    }));
    const setSingle = (p) => { $("rySingle").value = p; ryRemember(); };
    const up = uploadButton({kind: "path", key: "ROYALE_SINGLE", accept: ".safetensors"}, $("rySingle"), setSingle);
@@ -69,7 +69,7 @@ index ec55b97..5b5cc1a 100644
      up.btn, up.status);
    for (const [mode, p] of Object.entries(RY_MODES)) {
      $(p + "Go").addEventListener("click", () => ryTravel(mode));
-@@ -4802,7 +4792,7 @@ async function wireRoyaleTravel() {
+@@ -4802,7 +4788,7 @@ async function wireRoyaleTravel() {
    });
    $("ryCSave").addEventListener("click", async () => {
      try { const r = await api("/api/royale/travel/save", {mode: "sheet", out_dir: $("ryOut").value.trim()});
@@ -78,7 +78,7 @@ index ec55b97..5b5cc1a 100644
    });
    $("ryCImg").addEventListener("click", () => window.open($("ryCImg").src, "_blank"));
    $("rySDice").addEventListener("click", () => { $("rySA").value = Math.floor(Math.random() * 1e6); $("rySB").value = Math.floor(Math.random() * 1e6); });
-@@ -4860,7 +4850,7 @@ async function royaleScan() {
+@@ -4860,7 +4846,7 @@ async function royaleScan() {
    const r = await api("/api/royale/scan?folder=" + encodeURIComponent(f)).catch(() => ({summary: ""}));
    $("ryScan").textContent = r.summary || "";
    const n = (r.starred || []).length;              // #401: the epochs starred in the Samples gallery
@@ -87,7 +87,7 @@ index ec55b97..5b5cc1a 100644
  }
  
  async function royaleRender() {
-@@ -4871,7 +4861,7 @@ async function royaleRender() {
+@@ -4871,7 +4857,7 @@ async function royaleRender() {
        max: $("ryMax").value, from: $("ryFrom").value.trim(), to: $("ryTo").value.trim()});
      if (r.family !== $("ryFamily").value) {         // the checkpoints are another model's: follow them (as the desktop)
        await royaleFamily(r.family);
@@ -96,7 +96,7 @@ index ec55b97..5b5cc1a 100644
      }
      S.ry.items = []; S.ry.shown = -1; S.ry.scores = {}; S.ry.best = null;
      $("ryLikeStatus").textContent = ""; $("ryBest").disabled = true;
-@@ -4886,7 +4876,7 @@ async function royalePoll() {
+@@ -4886,7 +4872,7 @@ async function royalePoll() {
    try { st = await api("/api/royale/status"); } catch (e) { return; }
    const running = st.state === "rendering";
    $("ryRender").disabled = running; $("ryStop").disabled = !running;
@@ -105,7 +105,7 @@ index ec55b97..5b5cc1a 100644
    $("rySetupBadge").dataset.state = running ? "running" : "idle";
    const done = st.items.filter((x) => x.png).length;
    $("ryBar").style.width = running ? `${Math.round(100 * Math.max(done, 0.3) / Math.max(st.total, 1))}%` : "0";
-@@ -4935,13 +4925,13 @@ function royaleGrid() {
+@@ -4935,13 +4921,13 @@ function royaleGrid() {
  function royaleCurrent() { return Math.max(0, Math.min(Math.round(Number($("ryScrub").value)), S.ry.items.length - 1)); }
  
  async function royaleScore() {
@@ -121,7 +121,7 @@ index ec55b97..5b5cc1a 100644
      $("ryBest").disabled = false;
      $("ryLikeStatus").textContent = `Best: ${ryLabel(r.best).toLowerCase()} (${r.scores[r.best].toFixed(3)})` +
        (r.no_face ? `  (${r.no_face} no-face)` : "") +
-@@ -4956,7 +4946,7 @@ function ryLikeShow() {
+@@ -4956,7 +4942,7 @@ function ryLikeShow() {
    const refs = S.ry.likeRefs || [];
    $("ryLikeRefs").replaceChildren(...(refs.length ? refs.map((p) => el("img", {title: p, alt: "",
      src: `/api/thumb?path=${encodeURIComponent(p)}&t=${encodeURIComponent(TOKEN)}`}))
@@ -130,7 +130,7 @@ index ec55b97..5b5cc1a 100644
  }
  
  function royaleBest() {
-@@ -4966,12 +4956,12 @@ function royaleBest() {
+@@ -4966,12 +4952,12 @@ function royaleBest() {
  
  async function royaleExport(likeness) {
    const say = likeness ? $("ryLikeStatus") : $("ryExportStatus");
@@ -146,7 +146,7 @@ index ec55b97..5b5cc1a 100644
          href: `/api/media?path=${encodeURIComponent(r.path)}&t=${encodeURIComponent(TOKEN)}`}));
    } catch (e) { say.textContent = e.message + (/codec|writer/i.test(e.message) ? " Try the GIF format instead." : ""); }
  }
-@@ -4999,7 +4989,7 @@ function wireRoyale() {
+@@ -4999,7 +4985,7 @@ function wireRoyale() {
    $("tab-royale").addEventListener("click", (e) => { if (e.target.matches('[id$="Go"]')) setTimeout(ryTravelPoll, 400); });
    $("ryUnload").addEventListener("click", async () => {
      await api("/api/studio/reset", {});            // the shared GPU worker quits (Studio's Unload)
@@ -155,7 +155,7 @@ index ec55b97..5b5cc1a 100644
    });
    $("ryScrub").addEventListener("input", royaleScrub);
    $("ryScore").addEventListener("click", held($("ryScore"), royaleScore));
-@@ -5007,15 +4997,15 @@ function wireRoyale() {
+@@ -5007,15 +4993,15 @@ function wireRoyale() {
    $("ryExport").addEventListener("click", held($("ryExport"), () => royaleExport(false)));
    $("ryLikeExport").addEventListener("click", held($("ryLikeExport"), () => royaleExport(true)));
    $("ryStills").addEventListener("click", held($("ryStills"), async () => {

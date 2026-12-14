@@ -1,8 +1,8 @@
 diff --git a/src/fizgig/web/static/app.js b/src/fizgig/web/static/app.js
-index ec55b97..5b5cc1a 100644
+index ec55b97..b4d025c 100644
 --- a/src/fizgig/web/static/app.js
 +++ b/src/fizgig/web/static/app.js
-@@ -2005,15 +2002,15 @@ const runBody = () => ({family: S.family, values: S.values, image_folder: S.imag
+@@ -2005,15 +1998,15 @@ const runBody = () => ({family: S.family, values: S.values, image_folder: S.imag
  function showProblems(list, okText) {
    const box = $("problems"), bad = (list || []).length;
    box.classList.toggle("ok", !bad && !!okText);
@@ -22,7 +22,7 @@ index ec55b97..5b5cc1a 100644
    } catch (e) { showProblems([e.message]); }
  }
  
-@@ -2023,15 +2020,15 @@ function showWarnings(list, body) {
+@@ -2023,15 +2016,15 @@ function showWarnings(list, body) {
    box.classList.remove("ok");
    box.replaceChildren(el("div", {text: "Worth a look before you start:\n• " + list.join("\n• ")}),
      el("div", {class: "field-row"},
@@ -41,7 +41,7 @@ index ec55b97..5b5cc1a 100644
    try {
      const r = await api(path, path === "/api/start" ? {...runBody(), ...(body || {})} : (body || {}));
      if (r.warnings && r.warnings.length) { showWarnings(r.warnings, body || {}); return; }
-@@ -2043,7 +2040,7 @@ async function start(path, body) {
+@@ -2043,7 +2036,7 @@ async function start(path, body) {
      if (r.ok && S.viewJob && !S.editQueue) viewJob(null);   // a run started: the gallery follows it
      if (r.ok && S.editQueue) {
        queueEditing(null);
@@ -50,7 +50,7 @@ index ec55b97..5b5cc1a 100644
      }
    } catch (e) { showProblems([e.message]); }
    finally {
-@@ -2092,25 +2089,26 @@ async function resumeClick() {
+@@ -2092,25 +2085,26 @@ async function resumeClick() {
      pollRun();
    };
    box.replaceChildren(
@@ -85,7 +85,7 @@ index ec55b97..5b5cc1a 100644
  
  async function pollRun() {
    try { S.run = await api("/api/run"); } catch (e) { return; }
-@@ -2124,8 +2122,8 @@ async function pollRun() {
+@@ -2124,8 +2118,8 @@ async function pollRun() {
    }
    const ps = S.run.pod_stop || {};
    $("podStopBar").style.display = ps.counting || ps.note ? "" : "none";
@@ -96,7 +96,7 @@ index ec55b97..5b5cc1a 100644
    const r = S.run, live = r.running || r.state === "starting";
    liveNote(live && ctxIsLiveRun());
    $("runPodNote").style.display = S.onPod && live ? "" : "none";     // a pod's run doesn't need this page open
-@@ -2148,7 +2146,7 @@ async function pollRun() {
+@@ -2148,7 +2142,7 @@ async function pollRun() {
    $("btnStop").dataset.idle = heldPause ? "Stop paused run" : "Stop";
    $("btnStop").disabled = !live && !heldPause;
    if (!live && !heldPause) stopConfirmReset();      // run ended: Stop goes back to one plain button
@@ -105,7 +105,7 @@ index ec55b97..5b5cc1a 100644
    $("btnResume").style.display = !live && r.resume && !moveBusy ? "" : "none";
    renderWebQueue(r.web_queue || {items: []});
    queueSummary(r.web_queue || {items: []}, r);
-@@ -2253,26 +2249,25 @@ function moveDraw(mv) {
+@@ -2253,26 +2245,25 @@ function moveDraw(mv) {
      if (mv.home_text) say += ` Coming home as they're saved: ${mv.home_text}.`;
      if (S.moveDelete === undefined) S.moveDelete = true;
      const del = () => !!(mv.pod && S.moveDelete);
@@ -140,7 +140,7 @@ index ec55b97..5b5cc1a 100644
    }
    const bar = mv.progress != null ? el("div", {class: "run-bar"}, el("span", {style: `width:${Math.round(100 * mv.progress)}%`})) : null;
    box.replaceChildren(el("div", {class: "field-hint", text: say}), ...(bar ? [bar] : []),
-@@ -2283,16 +2278,16 @@ async function moveOpen() {
+@@ -2283,16 +2274,16 @@ async function moveOpen() {
    const box = $("runMove");
    S.moveOpen = true;
    box.style.display = "";
@@ -161,7 +161,7 @@ index ec55b97..5b5cc1a 100644
      return;
    }
    const pick = el("select", {class: "w-combo"}, ...ready.map((h) => el("option", {value: h.id,
-@@ -2315,20 +2310,19 @@ async function moveOpen() {
+@@ -2315,20 +2306,19 @@ async function moveOpen() {
      el("div", {class: "field-hint", text: "It pauses here, its saved state and training folder go to the other computer, " +
        "and it carries on there on the same model files (it downloads any it's missing and makes its own cache). " +
        "Bring it back from here when you want it."}),

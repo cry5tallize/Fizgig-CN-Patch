@@ -1,5 +1,5 @@
 diff --git a/src/fizgig/web/static/app.js b/src/fizgig/web/static/app.js
-index ec55b97..5b5cc1a 100644
+index ec55b97..b4d025c 100644
 --- a/src/fizgig/web/static/app.js
 +++ b/src/fizgig/web/static/app.js
 @@ -234,20 +235,20 @@ S.tc = {open: false, word: "", cls: "woman", others: ""};
@@ -27,9 +27,14 @@ index ec55b97..5b5cc1a 100644
      let r;
      try {
        r = await api("/api/captions/trigger_check", {family: S.family, trigger: S.tc.word, cls: cls.value,
-@@ -259,10 +260,10 @@ function triggerCheckBlock() {
-       text: (clean ? "✓ Good word. " : r.ok ? "Joins cleanly, with a note below. " : "✗ ") +
-             (clean || r.ok ? `${r.joined} reads as ${r.pieces.join(" | ")}` : r.notes[0])}));
+@@ -256,13 +257,13 @@ function triggerCheckBlock() {
+     result.innerHTML = "";
+     const clean = r.ok && !r.notes.length;
+     result.append(el("div", {class: "tc-verdict " + (clean ? "tc-good" : r.ok ? "tc-warn" : "tc-bad"),
+-      text: (clean ? "✓ Good word. " : r.ok ? "Joins cleanly, with a note below. " : "✗ ") +
+-            (clean || r.ok ? `${r.joined} reads as ${r.pieces.join(" | ")}` : r.notes[0])}));
++      text: (clean ? "✓ 触发词可用。" : r.ok ? "可正常拼接，请查看下方说明。" : "✗ ") +
++            (clean || r.ok ? `${r.joined} 的分词结果：${r.pieces.join(" | ")}` : r.notes[0])}));
      for (const n of (r.ok ? r.notes : r.notes.slice(1))) result.append(el("div", {class: "field-hint", text: "• " + n}));
 -    if (r.encoder) result.append(el("div", {class: "field-hint", text: `Checked with ${r.encoder}.`}));
 +    if (r.encoder) result.append(el("div", {class: "field-hint", text: `已用 ${r.encoder} 检查。`}));
@@ -40,29 +45,32 @@ index ec55b97..5b5cc1a 100644
        for (const s of r.suggestions)
          row.append(el("button", {class: "btn btn-sm", text: s, onclick: () => { word.value = s; run(); }}));
        result.append(row);
-@@ -270,27 +271,31 @@ function triggerCheckBlock() {
+@@ -270,27 +271,25 @@ function triggerCheckBlock() {
    };
    word.addEventListener("keydown", (e) => { if (e.key === "Enter") run(); });
    const d = el("details", {class: "tc-box"},
 -    el("summary", {text: "Check a trigger word (optional)"}),
 +    el("summary", {text: "检查触发词（可选）"}),
      el("div", {class: "field-hint", text:
-       `Checks how a trigger word reads to ${name}'s text encoder, the one this LoRA trains with, before you ` +
-       `caption. Fizgig LoRA Isolation joins it to what the subject is ("zwxem, a woman" trains as zwxemwoman), and ` +
-       `some words join badly: fyxo + woman reads as f | yx | ow | oman, and the LoRA learns that subject less cleanly.`}),
+-      `Checks how a trigger word reads to ${name}'s text encoder, the one this LoRA trains with, before you ` +
+-      `caption. Fizgig LoRA Isolation joins it to what the subject is ("zwxem, a woman" trains as zwxemwoman), and ` +
+-      `some words join badly: fyxo + woman reads as f | yx | ow | oman, and the LoRA learns that subject less cleanly.`}),
 -    el("div", {class: "field-row"}, el("span", {class: "field-label", text: "Trigger word to check:"}), word),
 -    el("div", {class: "field-row"}, el("span", {class: "field-label", text: "The subject is:"}), cls),
+-    el("div", {class: "field-hint", text: "The word Fizgig joins on: the same trigger can join cleanly with one " +
+-      "(dlor + woman) and break with another (dlor + man). A style or look is never joined, so only the word itself " +
+-      "is checked."}),
+-    el("div", {class: "field-row"}, el("span", {class: "field-label", text: "Other triggers:"}), others),
+-    el("div", {class: "field-hint", text: "Optional: the trigger words of your other subjects in this same LoRA, separated by commas. Two " +
+-      "subjects whose words start with the same letter, or share a piece, can blend into each other, so the check " +
+-      "looks for that too. Leave it empty for a one-subject LoRA."}),
+-    el("div", {class: "field-row"}, el("button", {class: "btn btn-primary", text: "Check", onclick: run})),
++      `在编写标注前，检查 ${name} 的文本编码器如何拆分触发词。Fizgig LoRA 隔离会把触发词和主体类型拼接（例如 zwxem, a woman → zwxemwoman）。如果拼接后切分不理想，例如 fyxo + woman → f | yx | ow | oman，LoRA 就更难区分该主体。`}),
 +    el("div", {class: "field-row"}, el("span", {class: "field-label", text: "要检查的触发词："}), word),
 +    el("div", {class: "field-row"}, el("span", {class: "field-label", text: "主体为："}), cls),
-     el("div", {class: "field-hint", text: "The word Fizgig joins on: the same trigger can join cleanly with one " +
-       "(dlor + woman) and break with another (dlor + man). A style or look is never joined, so only the word itself " +
-       "is checked."}),
--    el("div", {class: "field-row"}, el("span", {class: "field-label", text: "Other triggers:"}), others),
++    el("div", {class: "field-hint", text: "同一个触发词与不同类别拼接时，分词结果可能不同，例如 dlor + woman 与 dlor + man。风格不拼接，只检查触发词本身。"}),
 +    el("div", {class: "field-row"}, el("span", {class: "field-label", text: "其他触发词："}), others),
-     el("div", {class: "field-hint", text: "Optional: the trigger words of your other subjects in this same LoRA, separated by commas. Two " +
-       "subjects whose words start with the same letter, or share a piece, can blend into each other, so the check " +
-       "looks for that too. Leave it empty for a one-subject LoRA."}),
--    el("div", {class: "field-row"}, el("button", {class: "btn btn-primary", text: "Check", onclick: run})),
++    el("div", {class: "field-hint", text: "可选：用逗号分隔同一个 LoRA 中其他主体的触发词。开头相同或共享分词的触发词可能让主体互相混淆。单主体可留空。"}),
 +    el("div", {class: "field-row"}, el("button", {class: "btn btn-primary", text: "检查", onclick: run})),
      result);
    d.open = S.tc.open;
@@ -77,7 +85,7 @@ index ec55b97..5b5cc1a 100644
  function renderSections(tab, host) {
    host.innerHTML = "";
    if (!S.secShut) S.secShut = {};
-@@ -302,7 +307,7 @@ function renderSections(tab, host) {
+@@ -302,15 +301,15 @@ function renderSections(tab, host) {
      const head = el("div", {class: "card-title collapsible-header"}, label);
      const show = () => {
        const c = body.classList.contains("collapsed");
@@ -86,16 +94,17 @@ index ec55b97..5b5cc1a 100644
        card.classList.toggle("sec-open", !c);
      };
      head.onclick = () => { body.classList.toggle("collapsed"); S.secShut[key] = body.classList.contains("collapsed"); show(); };
-@@ -310,7 +315,7 @@ function renderSections(tab, host) {
+     if (sec.help) {         // the card's video, a link across the top of the card
        body.append(el("a", {class: "sec-video", href: sec.help.href, target: "_blank", rel: "noopener"},
          el("span", {class: "sec-video-play", text: "▶"}),
-         el("span", {class: "sec-video-text"}, el("b", {text: sec.help.text}),
+-        el("span", {class: "sec-video-text"}, el("b", {text: sec.help.text}),
 -          el("span", {class: "sec-video-sub", text: sec.help.sub || "Watch on YouTube"}))));
-+          el("span", {class: "sec-video-sub", text: sec.help.sub || "在 YouTube 上观看"}))));
++        el("span", {class: "sec-video-text"}, el("b", {text: zhLiteral(sec.help.text)}),
++          el("span", {class: "sec-video-sub", text: zhLiteral(sec.help.sub) || "在 YouTube 上观看"}))));
      }
      // a group's rows (form.py ROW_GROUPS) in one box where its first row is, side by side; their hints behind ?
      const groups = {}, folds = {};
-@@ -322,7 +327,7 @@ function renderSections(tab, host) {
+@@ -322,7 +321,7 @@ function renderSections(tab, host) {
          if (!f) {
            const inner = el("div", {class: "form-fold-rows"});
            const d = el("details", {class: "tc-box form-fold", "data-fold": r.fold},
@@ -104,7 +113,7 @@ index ec55b97..5b5cc1a 100644
            S.foldOpen = S.foldOpen || {};
            d.open = r.fold in S.foldOpen ? S.foldOpen[r.fold] : !!(r.fold_on && S.values[r.fold_on]);
            d.addEventListener("toggle", () => { S.foldOpen[r.fold] = d.open; });
-@@ -336,15 +341,15 @@ function renderSections(tab, host) {
+@@ -336,15 +335,15 @@ function renderSections(tab, host) {
        let g = groups[r.group];
        if (!g) {
          const inner = el("div", {class: "form-group-rows"}), help = el("div", {class: "form-group-help"});
@@ -123,7 +132,7 @@ index ec55b97..5b5cc1a 100644
      }
      for (const g of Object.values(groups)) if (!g.help.children.length) g.q.remove();
      // Check a trigger word: after the card's rows, above any fold of its own (the Regularisation dataset)
-@@ -354,7 +359,7 @@ function renderSections(tab, host) {
+@@ -354,7 +353,7 @@ function renderSections(tab, host) {
      }
      const card = el("div", {class: "section-card", id: "sec-" + sec.id, "data-section": sec.id}, head, body);
      show();
@@ -132,7 +141,7 @@ index ec55b97..5b5cc1a 100644
      if (sec.extras) card.classList.add("sec-extra");
      else if (host.querySelector(".extras-divider")) card.classList.add("sec-extra");
      host.append(card);
-@@ -396,20 +401,20 @@ function renderRow(r) {
+@@ -396,20 +395,20 @@ function renderRow(r) {
    const wrap = el("div", {class: "form-row kind-" + kind + (r.featured ? " row-featured" : "") +
      (r.boxed ? " row-boxed" : "") + (r.full ? " row-full" : "") + (r.child ? " row-child" : ""), "data-key": r.key});
    if (r.kind === "shown") {                       // a value from elsewhere (the Start tab's folder), read-only here
@@ -158,7 +167,7 @@ index ec55b97..5b5cc1a 100644
      const note = el("div", {class: "field-hint row-note" + (r.hint_labels ? " hint-lines note-lines" : ""),
        id: "note_" + r.key});
      if (r.note_info) note.dataset.info = "1";    // informs, in the neutral callout; a "⚠" text turns it to a warning
-@@ -427,16 +432,16 @@ function renderRow(r) {
+@@ -427,16 +426,16 @@ function renderRow(r) {
    if (r.kind === "check") {
      input = el("input", {type: "checkbox", id: "f_" + r.key, onchange: (e) => set(e.target.checked)});
      input.checked = !!v;
@@ -178,7 +187,7 @@ index ec55b97..5b5cc1a 100644
      input = box;
    } else {
      if (r.kind === "choice") {
-@@ -448,7 +453,7 @@ function renderRow(r) {
+@@ -448,7 +447,7 @@ function renderRow(r) {
        const val = same || cv;
        if (same && same !== v) S.values[r.key] = same;
        const opts = r.choices.includes(String(val)) || !val ? r.choices : [String(val), ...r.choices];
@@ -187,7 +196,7 @@ index ec55b97..5b5cc1a 100644
        input.value = String(val ?? "");
      } else if (r.kind === "text") {
        input = el("textarea", {id: "f_" + r.key, rows: 4, spellcheck: "false", oninput: (e) => set(e.target.value)});
-@@ -456,7 +461,7 @@ function renderRow(r) {
+@@ -456,7 +455,7 @@ function renderRow(r) {
      } else if (r.kind === "combo") {
        // a dropdown of the usual values, as the desktop's, with Other… for a value of your own (a browser's
        // suggestion list only shows what matches what's typed, so with 1.0 in the box it showed nothing)
@@ -196,7 +205,7 @@ index ec55b97..5b5cc1a 100644
          oninput: (e) => set(e.target.value)});
        input = el("select", {id: "f_" + r.key, onchange: (e) => {
          const custom = e.target.value === "__other";
-@@ -470,14 +475,14 @@ function renderRow(r) {
+@@ -470,14 +469,14 @@ function renderRow(r) {
        input = el("input", {type: "text", id: "f_" + r.key, oninput: (e) => set(e.target.value)});
        input.value = v ?? "";
      }
@@ -213,7 +222,7 @@ index ec55b97..5b5cc1a 100644
          pick(input.value || startAt, r.kind === "folder", (p) => { input.value = p; set(p); })}));
        if (r.upload) {
          const up = uploadButton(r, input, set);
-@@ -488,8 +493,8 @@ function renderRow(r) {
+@@ -488,8 +487,8 @@ function renderRow(r) {
      if (r.key === "LORA_OUTPUT_DIR") {
        // empty = the default from Preferences; a folder picked here is this model's own (kept per model)
        input.placeholder = "Default: " + (S.outputDefault || "output_loras inside Fizgig");
@@ -224,11 +233,13 @@ index ec55b97..5b5cc1a 100644
      }
      if (r.suffix) row.append(el("span", {class: "field-hint", text: r.suffix}));
      if (explain) row.append(explain.btn);
-@@ -507,24 +512,24 @@ function renderRow(r) {
+@@ -506,25 +505,25 @@ function renderRow(r) {
+   wrap.append(el("div", {class: "field-hint row-note" + (r.note_table ? " note-table" : "") +
      (r.note_info ? " note-info" : ""), id: "note_" + r.key}));
    const link = r.link ? el("a", {class: "inline-link", target: "_blank", rel: "noopener", href: r.link.href,
-     text: r.link.text + " →"}) : null;      // a row's guide on GitHub, under its hint
+-    text: r.link.text + " →"}) : null;      // a row's guide on GitHub, under its hint
 -  if (r.hint && r.hint_labels) {                  // one spaced line per choice, "Name: what it does" with the name bold
++    text: zhLiteral(r.link.text) + " →"}) : null;      // a row's guide on GitHub, under its hint
 +  if (zhRow(r, "hint") && r.hint_labels) {                  // one spaced line per choice, "Name: what it does" with the name bold
      const h = el("div", {class: "field-hint hint-lines"});
 -    for (const line of r.hint.split("\n")) {
@@ -255,7 +266,7 @@ index ec55b97..5b5cc1a 100644
    if (explain) wrap.append(explain.box);
    return wrap;
  }
-@@ -533,7 +538,7 @@ function renderRow(r) {
+@@ -533,7 +532,7 @@ function renderRow(r) {
  function explainParts(text) {
    const box = el("div", {class: "row-explain", hidden: true});
    for (const p of text.split("\n\n")) box.append(el("p", {text: p}));
@@ -264,7 +275,7 @@ index ec55b97..5b5cc1a 100644
      "aria-expanded": "false"}, el("i"));
    btn.addEventListener("click", () => { box.hidden = !box.hidden; btn.setAttribute("aria-expanded", String(!box.hidden)); });
    return {btn, box};
-@@ -563,14 +568,14 @@ function cadenceRow(r, wrap) {
+@@ -563,14 +562,14 @@ function cadenceRow(r, wrap) {
      onValue({key: later}, e.target.checked);
    }});
    tick.checked = !!S.values[later];
@@ -284,7 +295,7 @@ index ec55b97..5b5cc1a 100644
    return wrap;
  }
  
-@@ -625,22 +630,22 @@ function splitRow(r, wrap) {
+@@ -625,22 +624,22 @@ function splitRow(r, wrap) {
    const lineOne = el("div", {class: "cad-line"}, one, el("span", {text: r.suffix || ""}));
    const lineSplit = el("div", {class: "cad-line"},
      el("span", {class: "cad-pair"}, first, el("span", {text: unit + " for the first"})),
@@ -314,7 +325,7 @@ index ec55b97..5b5cc1a 100644
        e.preventDefault(); onValue(r, r.slide_alt[1]); show(); }}), ".)") : null;
    function show() {
      const m = modeOf();
-@@ -665,12 +670,12 @@ function splitRow(r, wrap) {
+@@ -665,12 +664,12 @@ function splitRow(r, wrap) {
    const sync = el("input", {type: "hidden", id: "f_" + r.key});    // syncInputs (a preset, Last Train) redraws it
    sync._sync = show;
    sTick.addEventListener("change", () => { mem.slideTick = sTick.checked; });
@@ -329,7 +340,7 @@ index ec55b97..5b5cc1a 100644
    show();
    return wrap;
  }
-@@ -686,15 +691,14 @@ function writeCaptions(getText) {
+@@ -686,15 +685,14 @@ function writeCaptions(getText) {
          ext: S.values.DATASET_CAPTION_EXT || ".txt", overwrite});
        if (res.exists) {
          msg.replaceChildren(document.createTextNode(`${res.exists} of the ${res.total} photos already have a ` +
@@ -349,7 +360,7 @@ index ec55b97..5b5cc1a 100644
  }
  
  function promptLines(r, wrap) {
-@@ -708,10 +712,10 @@ function promptLines(r, wrap) {
+@@ -708,10 +706,10 @@ function promptLines(r, wrap) {
    new ResizeObserver(() => boxes().forEach(grow)).observe(list);     // shown at last, or a wider window
    const renumber = () => list.querySelectorAll(".prompt-num").forEach((n, i) => { n.textContent = i + 1; });
    function line(text, after) {
@@ -362,7 +373,7 @@ index ec55b97..5b5cc1a 100644
          if (boxes().length > 1) item.remove(); else box.value = "";
          renumber(); save();
        }}));
-@@ -759,20 +763,20 @@ function promptLines(r, wrap) {
+@@ -759,20 +757,20 @@ function promptLines(r, wrap) {
    }
    const sync = el("input", {type: "hidden", id: "f_" + r.key});    // syncInputs (a preset, Last Train) redraws it
    sync._sync = draw;
@@ -386,7 +397,7 @@ index ec55b97..5b5cc1a 100644
    wrap.append(el("div", {class: "field-hint row-note", id: "note_" + r.key}));
    draw();
    return wrap;
-@@ -781,58 +785,58 @@ function promptLines(r, wrap) {
+@@ -781,58 +779,58 @@ function promptLines(r, wrap) {
  // the Samples tab's prompt sets (#267): saved prompts, shared by every model, loaded in place of the ones here (a
  // change goes to the run going now as any edit does, while Change the previews of the run going now is ticked)
  function promptSetsBar(r, draw) {
@@ -462,7 +473,7 @@ index ec55b97..5b5cc1a 100644
      load, saveAs, del, msg), ask);
  }
  
-@@ -842,11 +846,11 @@ function blockPicker(r, wrap) {
+@@ -842,11 +840,11 @@ function blockPicker(r, wrap) {
    const ticks = {};
    const put = (m) => { onValue(r, m); for (const [id, t] of Object.entries(ticks)) t.checked = !!m[id]; count(); };
    const n = el("span", {class: "field-hint"});
@@ -478,7 +489,7 @@ index ec55b97..5b5cc1a 100644
      ...Object.entries(r.areas || {}).map(([name, ids]) => el("button", {class: "btn btn-sm", text: name, onclick: () => {
        const m = {}; for (const g of r.groups) for (const b of g.blocks) m[b.id] = ids.includes(b.id); put(m); }})), n));
    for (const g of r.groups) {
-@@ -900,7 +904,7 @@ function startResumeNote(live) {
+@@ -900,7 +898,7 @@ function startResumeNote(live) {
        ", not begin a new run: the Resume Training box holds it. " :
        `The Resume Training box holds ${name}, which isn't a saved state: pick the state folder itself (named like ` +
        "my_lora-000012-state), or clear it. "}),
@@ -487,7 +498,7 @@ index ec55b97..5b5cc1a 100644
        S.values.RESUME_TRAINING = ""; syncInputs(["RESUME_TRAINING"]); saveStateSoon(); startResumeNote(false); }}));
  }
  
-@@ -941,7 +945,7 @@ function fillCombo(sel, choices, v, labels) {
+@@ -941,7 +939,7 @@ function fillCombo(sel, choices, v, labels) {
    const val = v == null ? "" : String(v);
    const opts = val && !choices.includes(val) ? [...choices, val] : choices;
    opts.forEach((c, i) => sel.append(el("option", {value: c, text: (labels && labels[i]) || c})));
@@ -496,7 +507,7 @@ index ec55b97..5b5cc1a 100644
    sel.value = val || (choices[0] ?? "");
  }
  
-@@ -983,7 +987,7 @@ async function refreshState() {
+@@ -983,7 +981,7 @@ async function refreshState() {
      // its own label (not one of the advanced rows inside it)
      const lab = row.querySelector(":scope > .field-row > .field-label"), rowDef = (S.fam.form.sections.flatMap((s) => s.rows)
        .find((r) => r && r.key === k));
@@ -505,7 +516,7 @@ index ec55b97..5b5cc1a 100644
      // a control of several values greys and hides each of its parts by its own key
      row.querySelectorAll("input,select,textarea,button").forEach((i) => { i.disabled = disabled.has(i.dataset.field || k); });
      row.querySelectorAll("[data-part]").forEach((p) => { p.style.display = hidden.has(p.dataset.part) ? "none" : ""; });
-@@ -993,7 +997,7 @@ async function refreshState() {
+@@ -993,7 +991,7 @@ async function refreshState() {
        if (rb.value in off) rb.disabled = true;
        const lab = rb.closest("label");
        lab.classList.toggle("choice-off", rb.disabled);
@@ -514,19 +525,31 @@ index ec55b97..5b5cc1a 100644
      });
      // a greyed box shows what that run will really use (the Distilled's steps / CFG), the form's own value kept
      const shown = (S.state.shown || {})[k], box = $("f_" + k);
-@@ -1024,8 +1028,9 @@ async function refreshState() {
-                         : el("div", {text: line});
+@@ -1020,15 +1018,18 @@ async function refreshState() {
+       } else if (n.classList.contains("note-lines")) {    // one line each, "Label: text" with the label bold (Subjects card)
+         n.replaceChildren(...String(S.state.notes[k] || "").split("\n").filter(Boolean).map((line) => {
+           const at = line.indexOf(": ");
+-          return at > 0 ? el("div", {}, el("b", {text: line.slice(0, at) + ": "}), line.slice(at + 2))
+-                        : el("div", {text: line});
++          const label = line.slice(0, at), raw = line.slice(at + 2);
++          const value = /^_subject[1-4]_as$/.test(k) ? (window.FizgigZh?.subjectNote(label, raw) ?? raw) : raw;
++          return at > 0 ? el("div", {}, el("b", {text: zhLiteral(label) + "："}), value)
++                        : el("div", {text: window.FizgigZh?.formNote(k, line) ?? line});
          }));
        } else {
 -        n.textContent = S.state.notes[k] || "";
 -        if (n.dataset.info) n.classList.toggle("note-info", !n.textContent.startsWith("⚠"));
 +        const note = S.state.notes[k] || "";
-+        n.textContent = k === "REFMOD_TOKENS" ? (window.FizgigZh?.refmodTokens(note) ?? note) : zhLiteral(note);
++        n.textContent = k === "REFMOD_TOKENS" ? (window.FizgigZh?.refmodTokens(note) ?? note) : (window.FizgigZh?.formNote(k, note) ?? zhLiteral(note));
 +        if (n.dataset.info) n.classList.toggle("note-info", !note.startsWith("⚠"));
        }
        const act = (S.state.actions || {})[k];      // a hint's one-click change (the desktop's: Use 1e-4)
-       if (act) n.append(" ", el("button", {class: "btn btn-sm", text: act.label, onclick: () => {
-@@ -1127,14 +1132,14 @@ async function renderPresets() {
+-      if (act) n.append(" ", el("button", {class: "btn btn-sm", text: act.label, onclick: () => {
++      if (act) n.append(" ", el("button", {class: "btn btn-sm", text: zhLiteral(act.label), onclick: () => {
+         Object.assign(S.values, act.values); syncInputs(Object.keys(act.values)); refreshStateSoon(); saveStateSoon(); }}));
+     }
+   });
+@@ -1127,14 +1128,14 @@ async function renderPresets() {
    if (fam !== S.family) return;
    sel.innerHTML = "";
    // the preset last picked shows (a first visit applies the first, as the desktop); "Choose a preset…" before any

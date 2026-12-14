@@ -1,9 +1,9 @@
 diff --git a/src/fizgig/web/static/schema_cn.js b/src/fizgig/web/static/schema_cn.js
 new file mode 100644
-index 0000000..cb7a63e
+index 0000000..c14c01f
 --- /dev/null
 +++ b/src/fizgig/web/static/schema_cn.js
-@@ -0,0 +1,405 @@
+@@ -0,0 +1,555 @@
 +// Display strings only; schema keys, choices and training data stay unchanged.
 +(() => {
 +  const sections = {
@@ -26,6 +26,19 @@ index 0000000..cb7a63e
 +    "schedule": "学习率调度",
 +  };
 +  const labels = {
++    "KREA2_PER_IMAGE_LR": "按图自适应学习率",
++    "FAMILY_DOP_TRIGGER": "主体 1 的触发词",
++    "FAMILY_DOP_CLASS": "主体 1 的类别",
++    "_subject1_as": "主体 1 的训练用语",
++    "FAMILY_DOP_TRIGGER2": "主体 2 的触发词",
++    "FAMILY_DOP_CLASS2": "主体 2 的类别",
++    "_subject2_as": "主体 2 的训练用语",
++    "FAMILY_DOP_TRIGGER3": "主体 3 的触发词",
++    "FAMILY_DOP_CLASS3": "主体 3 的类别",
++    "_subject3_as": "主体 3 的训练用语",
++    "FAMILY_DOP_TRIGGER4": "主体 4 的触发词",
++    "FAMILY_DOP_CLASS4": "主体 4 的类别",
++    "_subject4_as": "主体 4 的训练用语",
 +    "SWAP_RING_SIZE": "快速块交换：显存驻留块数",
 +    "BACKGROUND_KEPT": "减少送入模型的背景（加快训练）",
 +    "NATIVE_GQA": "注意力不填充（原生 GQA）",
@@ -172,6 +185,24 @@ index 0000000..cb7a63e
 +    "_when_read": "启动训练时读取设置。暂停时可修改标有「继续时生效」的设置；支持的模型也可在训练时更新预览提示词。",
 +  };
 +  const hints = {
++    "FAMILY_SUBJECT_KIND": "从标注推断：含 woman、man、girl 或 boy 时视为人物，否则视为动物或物体。\n人物：加入与陌生人并排的训练图，让其他人保留自己的面貌。\n动物或物体：合并触发词与类别，例如 rexodog，但不生成并排图。\n风格或外观：触发词保持原样，使用它时才应用该风格。",
++    "FAMILY_PEOPLE_MODE": "关闭：不写触发词时，主体或风格仍可能出现在生成结果里。\n保持模型其他输出不变：没有触发词时仍由基础模型生成，例如「派对上的男人」不会变成你的主体。单主体且必须隔离时选此项，否则选关闭。\nFizgig LoRA 隔离：让多个主体或主体与模型已熟悉的人同框，并各自保留面貌。至少需要两个主体，训练约需 1.5 倍时间。生成时请用下方显示的合并触发词，例如 zwxemwoman。",
++    "MASKED_TRAINING": "只重点训练画面中重要的区域，如人物、产品或宠物。\n\n在原图旁保存黑白遮罩，文件名加 -masklabel，例如 photo.jpg 对应 photo-masklabel.png。白色区域全权重训练，灰色区域部分训练，黑色区域按下方权重训练；模型仍处理整张图。\n\n没有遮罩的图片照常训练，也可直接使用 OneTrainer 制作的遮罩。",
++    "MASK_PRIOR": "关闭：遮罩外仍按上方的权重学习你的原图。\n0.5、1 或 2：让遮罩外尽量保留基础模型本来会生成的内容。数值越大，约束越强。\n速度：每步耗时最多约增加一半。",
++    "TRAIN_SUBFOLDERS": "一并训练每个子文件夹中的图片，使用各自的标注。图像预处理和标注一次只处理一个目录；如要处理子目录，请先在「开始」页将其选为训练目录。",
++    "TRAIN_SUBFOLDER_REPEATS": "以数字和下划线开头的子目录（如 3_blue）每轮重复相应次数。没有数字前缀时只训练一次；与 kohya、OneTrainer 的命名规则相同。",
++    "MULTI_CAPTION": "标注文件的每行是一条独立标注。每次训练该图时随机选一条。把最常用于生成的写法放在首行：自动重标注只改首行，训练热图和 DOP 也使用首行。",
++    "CAPTION_DROPOUT": "按此比例在训练步骤中省略标注，减轻 LoRA 对触发词和标注原文的依赖。通常选 0.05。",
++    "BATCH_SIZE": "每步同时训练的图片数。使用块交换或较小的模型（如 SDXL、Anima）时可能更快，但会增加显存占用；仅支持批大小 1 的设置会变灰。若提供「自动」，显存至少 40 GB 时采用实测最快的批大小，否则用 1。",
++    "STAGE_MP": "先用较小尺寸加快前期训练，再切回目标像素量。前 30% 用 0.25 MP 时，总耗时约少五分之一，但人物特征可能更晚成形，可适当增加轮次。仅用于普通 LoRA；缓存时也会准备小尺寸缓存。",
++    "FAMILY_DOP_TRIGGER": "填写标注中用于该主体的触发词，例如 zwxem。只有自动识别有误时才修改。",
++    "FAMILY_DOP_CLASS": "用一个英文类别词，如 woman、dog 或 car。DOP 用这个词替代保持原模型输出的标注中的触发词；留空则直接移除触发词。启用 Fizgig LoRA 隔离时，只在自动识别有误时修改。",
++    "FAMILY_DOP_TRIGGER2": "填写标注中用于该主体的触发词，例如 zwxem。只有自动识别有误时才修改。",
++    "FAMILY_DOP_CLASS2": "用一个英文类别词，如 woman、dog 或 car。DOP 用这个词替代保持原模型输出的标注中的触发词；留空则直接移除触发词。启用 Fizgig LoRA 隔离时，只在自动识别有误时修改。",
++    "FAMILY_DOP_TRIGGER3": "填写标注中用于该主体的触发词，例如 zwxem。只有自动识别有误时才修改。",
++    "FAMILY_DOP_CLASS3": "用一个英文类别词，如 woman、dog 或 car。DOP 用这个词替代保持原模型输出的标注中的触发词；留空则直接移除触发词。启用 Fizgig LoRA 隔离时，只在自动识别有误时修改。",
++    "FAMILY_DOP_TRIGGER4": "填写标注中用于该主体的触发词，例如 zwxem。只有自动识别有误时才修改。",
++    "FAMILY_DOP_CLASS4": "用一个英文类别词，如 woman、dog 或 car。DOP 用这个词替代保持原模型输出的标注中的触发词；留空则直接移除触发词。启用 Fizgig LoRA 隔离时，只在自动识别有误时修改。",
 +    "SWAP_RING_SIZE": "快速块交换从内存单向传输时，在显卡上保持就绪的块数。默认 2：提前预取 1 块。选 3：提前预取 2 块，多占 1 块显存（bf16 约 0.8 GB）；上游实测 RTX 5090 约快 4%，4080 约快 5%。选 4：比默认多驻留 2 块，5090 约快 6%。",
 +    "BACKGROUND_KEPT": "每步只让部分背景进入模型，以加快训练。主体及周围一小圈始终保留，其余背景每步随机取样，让模型仍能学到场景的光线和颜色。\n\n自动：按显卡选择已测得的最快比例，未测试的显卡默认关闭。\n关闭：每步使用整张图。\n保留一半 / 保留四分之一：每步处理的 token 更少，主体在画面中越小，提速越明显。仅支持批大小为 1。",
 +    "NATIVE_GQA": "让 PyTorch 的分组查询注意力直接处理每张图的实际 token 数，不做填充。预热后每步约快 6%–9%。启用「编译模型块」时，序列会在进入已编译的块前裁剪。不同长度的标注最多共用两张计算图，分别处理长度对齐到 8 和未对齐的序列。",
@@ -236,6 +267,79 @@ index 0000000..cb7a63e
 +    "STAGE_MP": {"Off": "关闭"},
 +  };
 +  const literals = {
++    "Not chosen yet - pick it on the Start tab": "尚未选择，请在「开始」页选择",
++    "Pick the training folder on the Start tab to see it here.": "在「开始」页选择训练目录后，这里会显示训练用语。",
++    "nothing - this caption has no trigger word": "无，这条标注没有触发词",
++    "none found - caption the folder first": "暂无标注，请先为该目录添加标注",
++    "none found in this folder's captions": "该目录标注中未找到触发词",
++    "Can't keep other people's faces with this folder": "此目录无法用于保留其他人的面貌",
++    "Check your captions": "请检查标注",
++    "And keeps as the model made it": "用于保持模型原输出的标注",
++    "Trains as": "训练用词",
++    "Trains on": "训练用标注",
++    "One of its captions": "标注示例",
++    "Trigger word": "触发词",
++    "Saves and previews a running average of the LoRA instead of its latest step: smoother, less overbaked. 0.98 averages over roughly the last 50 steps.": "保存和预览使用 LoRA 权重的移动平均值，而非最新一步。结果更平滑，也较不易过拟合。0.98 约相当于对最近 50 步求平均。",
++    "A smoothed average of the weights, leading to better and more reliable previews.": "平滑平均模型权重，让预览更稳定。",
++    "LoRA recommended for MiniMax": "MiniMax 推荐使用 LoRA。",
++    "LoKR: potentially higher quality · LoRA: ~20% faster training": "LoKR 可能有更好的质量；LoRA 的训练速度约快 20%。",
++    "1 subject": "1 个主体",
++    "2 subjects": "2 个主体",
++    "3 subjects": "3 个主体",
++    "4 subjects": "4 个主体",
++    "From its captions": "从标注推断",
++    "A person": "人物",
++    "An animal or thing": "动物或物体",
++    "A style or look": "风格或外观",
++    "Off - a normal LoRA": "关闭（普通 LoRA）",
++    "Leave the rest of the model alone": "保持模型其他输出不变",
++    "Fizgig LoRA Isolation": "Fizgig LoRA 隔离",
++    "How to set up Fizgig LoRA Isolation": "如何设置 Fizgig LoRA 隔离",
++    "A step-by-step video of this card · Watch on YouTube": "逐步讲解本卡片 · 在 YouTube 上观看",
++    "How to caption for this": "如何编写隔离标注",
++    "How to make masks": "如何制作遮罩",
++    "Match my training pictures": "与训练图片数量相同",
++    "Needs two or more subjects: add one under Who or what is this LoRA of?": "至少需要两个主体。请在「此 LoRA 的主体是谁或是什么？」中增加主体。",
++    "Moved to Leave the rest of the model alone: Fizgig LoRA Isolation needs two or more subjects.": "已切换为「保持模型其他输出不变」：Fizgig LoRA 隔离至少需要两个主体。",
++    "Fizgig LoRA Isolation is greyed out because it needs two or more subjects. Pick 2 subjects above to use it.": "Fizgig LoRA 隔离至少需要两个主体。请在上方选择 2 个或更多主体。",
++    "Greyed out: a regularisation dataset is on (at the bottom of this card). Untick it to use these.": "已启用卡片下方的正则化数据集。取消勾选后可使用这些选项。",
++    "Off with Fizgig LoRA Isolation (Subjects card).": "启用「训练主体」中的 Fizgig LoRA 隔离后，此项关闭。",
++    "Pick the folder to see how many that is.": "选择目录后会显示图片数量。",
++    "That folder has no pictures yet.": "该目录中没有图片。",
++    "No masks found in the training folder yet. Save one beside a picture as photo-masklabel.png (for photo.jpg). Start won't run with this ticked and no masks.": "训练目录未找到遮罩。请在图片旁保存遮罩（如 photo.jpg 对应 photo-masklabel.png）。启用遮罩训练后，至少需要一张遮罩才能启动。",
++    "0 - not at all": "0（不训练遮罩外）",
++    "0.1 (recommended)": "0.1（推荐）",
++    "0.10 (strong)": "0.10（较强）",
++    "Auto (detect from GPU)": "自动（按显卡检测）",
++    "Auto (fits your free VRAM)": "自动（按可用显存）",
++    "LoRA (standard)": "LoRA（标准）",
++    "LoKR (Kronecker)": "LoKR（克罗内克）",
++    "Standard LoRA": "普通 LoRA",
++    "Edit (original + edited photo pairs)": "编辑（原图与编辑图配对）",
++    "Slider (a dial between two looks)": "滑块（在两种效果间调整）",
++    "Fine-tune the whole model": "全量微调整个模型",
++    "0.98 (recommended)": "0.98（推荐）",
++    "0.99 (stronger)": "0.99（更强）",
++    "0.995 (long runs only)": "0.995（仅长时间训练）",
++    "Short run (window = ¼ of the run)": "短程训练（窗口为总步数的 ¼）",
++    "Face and hair": "人脸和头发",
++    "Face only": "仅人脸",
++    "The person (hair to clothes)": "整个人物（从头发到衣服）",
++    "The person, not their clothes": "人物（不含衣服）",
++    "The body and clothes, not the face or hair": "身体和衣服（不含人脸和头发）",
++    "The body's skin, not the face, hair or clothes": "身体皮肤（不含人脸、头发和衣服）",
++    "Just the clothes": "仅衣服",
++    "Everything but the faces": "除人脸外的所有区域",
++    "Just the background, not the people": "仅背景（不含人物）",
++    "Use 1e-4": "使用 1e-4",
++    "Use 1e-4 / 2e-4": "使用 1e-4 / 2e-4",
++    "Timesteps are whole numbers from 0 to 1000.": "时间步须为 0 到 1000 的整数。",
++    "Min must be below Max, both from 0 to 1000.": "最小值须小于最大值，两者都须在 0 到 1000 之间。",
++    "No caption file here has more than one line, so this changes nothing yet.": "没有标注文件包含多行，此选项暂不影响训练。",
++    "A normal LoRA: a person, a style or a concept, learned from your captioned pictures.": "普通 LoRA：从带标注的图片学习人物、风格或概念。",
++    "For a LoRA: a slider or a fine-tune trains without it.": "仅用于普通 LoRA；滑块训练或全量微调不使用此项。",
++    "Load a LoRA first.": "请先加载 LoRA。",
++    "Render something first.": "请先生成预览。",
 +    "✨ Krea 2 Fine-tune (1e-5)": "✨ Krea 2 全量微调（1e-5）",
 +    "Read the write-up": "阅读实测报告",
 +    "Model Paths (Ideogram 4.6)": "模型路径（Ideogram 4.6）",
@@ -392,6 +496,13 @@ index 0000000..cb7a63e
 +  const triggerHint = "Write {trigger} where the trigger word goes and each run puts its own in, so one set of prompts serves a whole queue.";
 +  function rowText(key, field, original) {
 +    const table = field === "hint" ? hints : labels;
++    if (key === "FAMILY_SUBJECTS" && field === "hint" && original) {
++      return original.replace(/Each subject is a folder of its own training (pictures|files), with its own trigger word in every caption - that is how the LoRA tells them apart\. Caption each folder first\./,
++        (_, media) => `每个主体有自己的训练${media === "pictures" ? "图片" : "文件"}目录。先为各目录编写标注，并在每条标注里写入该主体的触发词，让 LoRA 能分辨它们。`)
++        .replace("For people: up to 4 work well, with 2 or 3 of them in one picture. With a person the model already knows well in the picture too: 2 is reliable, 3 is hit and miss.",
++          "人物主体最多建议 4 个，同图放 2–3 个效果较好。若再加入一个模型已熟悉的人物，自训主体放 2 个较稳，放 3 个效果不稳定。")
++        .replace("See the MiniMax section of the README.", "详见 README 的 MiniMax 部分。");
++    }
 +    // Translate the shared suffix independently; model-specific help stays intact.
 +    if (key === "SAMPLE_PROMPT" && field === "hint" && original?.endsWith(" " + triggerHint)) {
 +      const intro = original.slice(0, -triggerHint.length - 1);
@@ -400,8 +511,47 @@ index 0000000..cb7a63e
 +    }
 +    return get(table, key) ?? get(literals, original) ?? original;
 +  }
++  // Translate message prose without touching file names, captions or trigger words.
++  function formNote(key, text) {
++    if (key === "MASKED_TRAINING") {
++      text = text.replace(/^Masks found for (\d+) of (\d+) pictures\. The rest train as normal\./,
++        "$2 张图片中有 $1 张找到遮罩，其余图片照常训练。")
++        .replace(/(\d+) mask\(s\) won't be used, so their pictures train without one:\n/,
++          "$1 张遮罩会被忽略，对应图片按无遮罩处理：\n")
++        .replace(/\n\.\.\. and (\d+) more$/, "\n… 另有 $1 张");
++    } else if (key === "FAMILY_REG_USE") {
++      text = text.replace(/^All (\d+) pictures, every epoch/, "每轮使用全部 $1 张图片")
++        .replace(/^(\d+) of (\d+) pictures, a different \d+ each epoch/, "共 $2 张图片，每轮换一组 $1 张")
++        .replace(" (as many as your training pictures)", "（与训练图数量相同）")
++        .replace(/\. Each epoch goes from (\d+) pictures to (\d+)\./, "。每轮训练图片由 $1 张增至 $2 张。");
++    } else if (key === "MAX_TIMESTEP") {
++      text = text.replace(/: the whole range, every noise level\.$/, "：完整范围，涵盖所有噪声级别。")
++        .replace(/: the clean end - style, texture and fine detail\.$/, "：低噪阶段，学习风格、纹理和细节。")
++        .replace(/: the noisy end - composition, layout and pose\.$/, "：高噪阶段，学习构图、布局和姿态。")
++        .replace(/: part of the range\.$/, "：部分时间步。");
++    } else if (/^_subject[1-4]_as$/.test(key)) {
++      text = text.replace(/^Pick subject (\d)'s folder above to see it here\.$/, "请在上方选择主体 $1 的文件夹。");
++    }
++    return get(literals, text) ?? text;
++  }
++  function subjectNote(label, value) {
++    if (label === "Trains as") {
++      return value.replace(/^(.+) - a style or look, its trigger word kept as written\. Use (.+) in your prompts; without it, pictures stay as the model made them\.$/,
++        "$1（风格或外观，触发词保持原样）。生成时使用 $2；不使用时保持基础模型的原有表现。")
++        .replace(/^(.+) - used as your captions write it \((.+)\)\. Use (.+) in your prompts\.$/,
++          "$1（按标注原样使用，类别：$2）。生成时使用 $3。")
++        .replace(/^(.+) - Fizgig joins the trigger word to what the subject is \("([^"]+)" becomes "([^"]+)"\), which keeps the subjects apart\. Your caption files aren't changed\. Use (.+) in your prompts\.$/,
++          "$1。Fizgig 将触发词与主体类别拼接（「$2」→「$3」），以区分不同主体，不改写标注文件。生成时使用 $4。");
++    }
++    if (label === "Trigger word" && value === "none found in this folder's captions") return "该目录标注中未找到触发词";
++    if (label === "One of its captions" && value === "none found - caption the folder first") return "暂无标注，请先为该目录添加标注";
++    if (label === "And keeps as the model made it" && value === "nothing - this caption has no trigger word") return "无，这条标注没有触发词";
++    return value;
++  }
 +  window.FizgigZh = Object.freeze({
 +    refmodTokens,
++    formNote,
++    subjectNote,
 +    literal: (original) => get(literals, original) ?? original,
 +    section: (id, original) => get(sections, id) ?? original,
 +    group: (id, original) => get(groups, id) ?? original,

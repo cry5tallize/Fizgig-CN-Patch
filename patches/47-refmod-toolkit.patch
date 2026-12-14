@@ -1,8 +1,8 @@
 diff --git a/src/fizgig/web/static/app.js b/src/fizgig/web/static/app.js
-index ec55b97..5b5cc1a 100644
+index ec55b97..b4d025c 100644
 --- a/src/fizgig/web/static/app.js
 +++ b/src/fizgig/web/static/app.js
-@@ -11251,9 +11234,9 @@ const rmCalcSoon = debounce(rmCalc, 300);
+@@ -11251,9 +11222,9 @@ const rmCalcSoon = debounce(rmCalc, 300);
  async function rmCalc() {
    try { S.rm.calc = await api("/api/refmod/calc", {state: rmState()}); } catch (e) { return; }
    const c = S.rm.calc, cap = S.rm.info.token_cap;
@@ -14,7 +14,7 @@ index ec55b97..5b5cc1a 100644
    if ($("rmReadout").style.display !== "none") $("rmReadout").textContent = c.readout;
  }
  
-@@ -11286,10 +11269,10 @@ function rmDrawRows() {
+@@ -11286,10 +11257,10 @@ function rmDrawRows() {
    box.innerHTML = "";
    S.rm.rows.forEach((r, i) => {
      const m = S.rm.mods[r.mod];
@@ -27,7 +27,7 @@ index ec55b97..5b5cc1a 100644
        oninput: () => { r.value = Number(rng.value); num.value = r.value.toFixed(2); rmChanged(); }});
      num.addEventListener("change", () => {
        const v = Number(num.value);
-@@ -11299,25 +11282,25 @@ function rmDrawRows() {
+@@ -11299,25 +11270,25 @@ function rmDrawRows() {
      // the list only offers names matching the box's text, so a click empties it to show every mod (#424);
      // leaving it empty puts the pick back
      const mod = el("input", {type: "text", class: "w-path rm-mod", list: "rmModList", value: r.mod,
@@ -60,7 +60,7 @@ index ec55b97..5b5cc1a 100644
            if (S.rm.rows.length > 1) S.rm.rows.splice(i, 1);
            else S.rm.rows[0] = {on: true, mod: S.rm.info.none, value: 1, copies: 1};   // the last row empties instead
            rmDrawRows(); rmChanged();
-@@ -11352,7 +11335,7 @@ async function rmLoraInfo(replaceRows) {
+@@ -11352,7 +11323,7 @@ async function rmLoraInfo(replaceRows) {
    if (replaceRows && r.refs && r.refs.length) {   // a ReFLoRA: its own RefMods become the rows
      S.rm.rows = r.refs.slice(0, S.rm.info.max_rows).map((n) => ({on: true, mod: n, value: 1, copies: 1}));
      rmDrawRows();
@@ -69,7 +69,7 @@ index ec55b97..5b5cc1a 100644
    }
    rmChanged();
  }
-@@ -11363,7 +11346,7 @@ function rmTitles() {
+@@ -11363,7 +11334,7 @@ function rmTitles() {
    const mode = lora ? $("rmCompare").selectedIndex : 0;
    $("rmBaseCap").textContent = [lora ? "LoRA alone (no mod, same seed)" : "No mod (base, same seed)",
      "Mods alone (no LoRA, same seed)", "Neither (base, same seed)"][mode];
@@ -78,7 +78,7 @@ index ec55b97..5b5cc1a 100644
  }
  
  // curves -----------------------------------------------------------------------------------------------------------
-@@ -11439,7 +11422,7 @@ async function rmGraphs() {
+@@ -11439,7 +11410,7 @@ async function rmGraphs() {
    S.rm.graphs = r.presets;
    rmFill("rmGraph", r.presets.map((p, i) => i), r.presets.map((p) => p.name));
    $("rmGraph").disabled = $("rmGraphUse").disabled = !r.presets.length;
@@ -87,7 +87,7 @@ index ec55b97..5b5cc1a 100644
  }
  
  // rendering --------------------------------------------------------------------------------------------------------
-@@ -11508,14 +11491,14 @@ async function rmGo(kind) {
+@@ -11508,14 +11479,14 @@ async function rmGo(kind) {
    rmRemember();
    try {
      const r = await api(`/api/refmod/${kind}`, {state: rmState(), sweep: $("rmSweepKind").value});
@@ -105,7 +105,7 @@ index ec55b97..5b5cc1a 100644
    try { const r = await api(path, body); $("rmActStatus").textContent = say(r); return r; }
    catch (e) { $("rmActStatus").textContent = e.message; return null; }
  }
-@@ -11529,7 +11512,7 @@ async function refmodOpen() {
+@@ -11529,7 +11500,7 @@ async function refmodOpen() {
      S.rm.wired = true;
      try { S.rm.info = await api("/api/refmod/info"); } catch (e) { $("rmStatus").textContent = e.message; return; }
      const I = S.rm.info;
@@ -114,7 +114,7 @@ index ec55b97..5b5cc1a 100644
      rmFill("rmFamily", I.families.map((f) => f.key), I.families.map((f) => f.name));
      $("rmFamRow").style.display = I.families.length > 1 ? "" : "none";
      rmFill("rmModel", I.models); rmFill("rmBase", I.bases);
-@@ -11581,14 +11564,14 @@ function rmWire() {
+@@ -11581,14 +11552,14 @@ function rmWire() {
    $("rmHints").addEventListener("click", async () => {
      await rmCalc();
      const h = S.rm.calc.hints, cur = $("rmPrompt").value.trim();
@@ -131,7 +131,7 @@ index ec55b97..5b5cc1a 100644
      const labels = lines.map((l) => l.split(" = ")[0]).join(", "), cur = $("rmPrompt").value.trim();
      if (!cur.includes(labels)) $("rmPrompt").value = cur ? `${cur}, ${labels}` : labels;
      rmChanged();
-@@ -11598,7 +11581,7 @@ function rmWire() {
+@@ -11598,7 +11569,7 @@ function rmWire() {
    $("rmCancel").addEventListener("click", () => api("/api/refmod/cancel", {}).then(rmPollStart).catch(() => {}));
    $("rmUnload").addEventListener("click", async () => {
      await api("/api/studio/reset", {}).catch(() => {});   // the shared GPU worker quits (Studio's Unload)
@@ -140,7 +140,7 @@ index ec55b97..5b5cc1a 100644
    });
    playTogether($("rmPlayBothBtn"), () => ["rmTweakVid", "rmBaseVid"]);
    // curve presets and the pack's graph presets
-@@ -11619,13 +11602,13 @@ function rmWire() {
+@@ -11619,13 +11590,13 @@ function rmWire() {
      let r;
      try {
        r = await api("/api/refmod/curve_save", {name, state: rmState()});
@@ -157,7 +157,7 @@ index ec55b97..5b5cc1a 100644
      const r = await api("/api/refmod/curve_delete", {name}).catch((e) => ({error: e.message}));
      if (r.presets) rmPresets(r.presets);
    });
-@@ -11633,7 +11616,7 @@ function rmWire() {
+@@ -11633,7 +11604,7 @@ function rmWire() {
      const p = (S.rm.graphs || [])[Number($("rmGraph").value)];
      if (!p) return;
      rmSetCurve("Fc", p.curve); rmChanged();
@@ -166,7 +166,7 @@ index ec55b97..5b5cc1a 100644
    });
    $("rmGraphImport").addEventListener("click", () => {     // a graph preset from anywhere (the desktop's Import…)
      const folder = $("rmFolder").value.trim();
-@@ -11641,7 +11624,7 @@ function rmWire() {
+@@ -11641,7 +11612,7 @@ function rmWire() {
        try {
          const r = await api("/api/refmod/graph", {path: p});
          rmSetCurve("Fc", r.curve); rmChanged();
@@ -175,7 +175,7 @@ index ec55b97..5b5cc1a 100644
        } catch (e) { $("rmStatus").textContent = e.message; }
      });
    });
-@@ -11660,13 +11643,13 @@ function rmWire() {
+@@ -11660,13 +11631,13 @@ function rmWire() {
      $("rmReadout").style.display = $("rmReadoutCopy").style.display = show ? "" : "none";
    });
    $("rmReadoutCopy").addEventListener("click", async () => {
@@ -192,7 +192,7 @@ index ec55b97..5b5cc1a 100644
      if (r && r.setups) { rmPresets(null, r.setups); $("rmSetup").value = r.name; }
    });
    $("rmSetupLoad").addEventListener("click", async () => {
-@@ -11680,7 +11663,7 @@ function rmWire() {
+@@ -11680,7 +11651,7 @@ function rmWire() {
    });
    $("rmBake").addEventListener("click", async () => {
      const row = $("rmBakeRow").value;
@@ -201,7 +201,7 @@ index ec55b97..5b5cc1a 100644
      const r = await rmAct("/api/refmod/bake", {state: rmState(), row: Number(row), name: $("rmBakeName").value.trim()}, (x) => x.message);
      if (r) rmRescan(true);
    });
-@@ -11723,7 +11706,7 @@ function clipLoopInit() {
+@@ -11723,7 +11694,7 @@ function clipLoopInit() {
  
  function playTogether(btn, ids) {
    const media = () => ids().map((id) => $(id)).filter((m) => m && m.getAttribute("src"));

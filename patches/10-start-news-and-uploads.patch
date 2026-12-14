@@ -1,8 +1,8 @@
 diff --git a/src/fizgig/web/static/app.js b/src/fizgig/web/static/app.js
-index ec55b97..5b5cc1a 100644
+index ec55b97..b4d025c 100644
 --- a/src/fizgig/web/static/app.js
 +++ b/src/fizgig/web/static/app.js
-@@ -3681,10 +3674,10 @@ function newsCard() {
+@@ -3681,10 +3670,10 @@ function newsCard() {
    body.innerHTML = "";
    for (const it of items) {
      const item = el("div", {class: "news-item"},
@@ -16,7 +16,7 @@ index ec55b97..5b5cc1a 100644
      body.append(item);
    }
  }
-@@ -3752,11 +3745,10 @@ function renderDatasets() {
+@@ -3752,11 +3741,10 @@ function renderDatasets() {
        (d.elsewhere ? " elsewhere" : ""), title: d.path, role: "button", tabindex: "0", onclick: choose,
        onkeydown: (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); choose(); } }}, mosaic,
        el("div", {class: "dataset-meta"}, el("b", {text: d.name}),
@@ -30,7 +30,7 @@ index ec55b97..5b5cc1a 100644
          total ? el("span", {class: d.captioned >= total ? "ok" : "warn", text: caps}) : null,
          el("span", {class: "dataset-when", text: d.time ? new Date(d.time * 1000).toLocaleDateString() : ""}),
          el("div", {class: "dataset-actions"},
-@@ -3766,10 +3758,10 @@ function renderDatasets() {
+@@ -3766,10 +3754,10 @@ function renderDatasets() {
              () => api("/api/datasets/forget", {path: d.path}).then(loadDatasets)) : null)));
      host.append(card);
    }
@@ -43,7 +43,7 @@ index ec55b97..5b5cc1a 100644
    // nothing in Fizgig's own training_data folder: your datasets may be in a folder of your own - one press points
    // Fizgig at it (Preferences' Training data folder), and its folders are listed here from then on
    if (!r.total && !S.onPod && !(S.uploadRoot && S.uploadRoot.set)) {
-@@ -3778,9 +3770,9 @@ function renderDatasets() {
+@@ -3778,9 +3766,9 @@ function renderDatasets() {
        catch (e) { host.append(el("div", {class: "field-hint warn", text: e.message})); }
      };
      host.append(el("div", {class: "datasets-elsewhere-hint"},
@@ -56,7 +56,7 @@ index ec55b97..5b5cc1a 100644
          onclick: () => pick("", true, use)})));
    }
  }
-@@ -12765,7 +12738,7 @@ function podFetchShow(s) {
+@@ -12765,7 +12726,7 @@ function podFetchShow(s) {
    $("podFetchStatus").textContent =
      run ? `Downloading into ${s.folder}: ${podFetchGB(s.bytes)}` + (s.total ? ` of ${podFetchGB(s.total)}` : "") +
            (s.speed ? `, ${podFetchGB(s.speed)}/s` : "") + left + "." :
@@ -65,7 +65,7 @@ index ec55b97..5b5cc1a 100644
      s.state === "failed" || s.state === "stopped" ? s.message : "";
  }
  async function podFetchPoll() {
-@@ -12779,7 +12752,7 @@ function podFetchInit() {
+@@ -12779,7 +12740,7 @@ function podFetchInit() {
    S._podFetchOn = true;
    $("podFetchCard").style.display = "";
    $("podFetchGo").onclick = async () => {
@@ -74,7 +74,7 @@ index ec55b97..5b5cc1a 100644
      const r = await api("/api/pod/dataset/fetch", {link: $("podFetchLink").value, name: $("podFetchName").value})
        .catch((e) => ({error: e.message}));
      if (r.error) { $("podFetchStatus").textContent = r.error; return; }
-@@ -12807,7 +12780,7 @@ async function podLocalInit() {
+@@ -12807,7 +12768,7 @@ async function podLocalInit() {
  async function podLocalLoad() {
    const btn = $("podLocalReload");
    btn.disabled = true;
@@ -83,7 +83,7 @@ index ec55b97..5b5cc1a 100644
    try {
      const r = await appBridge().local_datasets();
      S.podLocal.list = r.datasets || [];
-@@ -12827,8 +12800,8 @@ function podLocalDraw() {
+@@ -12827,8 +12788,8 @@ function podLocalDraw() {
      const what = [d.pictures && `${d.pictures} picture${d.pictures === 1 ? "" : "s"}`,
        d.clips && `${d.clips} clip${d.clips === 1 ? "" : "s"}`, d.songs && `${d.songs} song${d.songs === 1 ? "" : "s"}`]
        .filter(Boolean).join(" · ");
@@ -94,7 +94,7 @@ index ec55b97..5b5cc1a 100644
        onclick: () => podLocalSend(d)});
      return el("div", {class: "dataset-card", title: d.path},
        el("div", {class: "dataset-mosaic n" + Math.min(4, d.thumbs.length)},
-@@ -12837,13 +12810,13 @@ function podLocalDraw() {
+@@ -12837,13 +12798,13 @@ function podLocalDraw() {
        el("div", {class: "dataset-meta"}, el("b", {text: d.name}), el("span", {text: `${what} · ${mb(d.bytes)}`}),
          d.sub_items ? el("span", {class: "dataset-subs", text: `+ ${d.sub_items} in ${d.sub_folders} sub-folder` +
            (d.sub_folders === 1 ? "" : "s") + ((S.values || {}).TRAIN_SUBFOLDERS ? " (sent too)" : " (not sent)"),
@@ -111,7 +111,7 @@ index ec55b97..5b5cc1a 100644
  }
  
  async function podLocalSend(d) {
-@@ -12884,12 +12857,12 @@ function podBuildGuard() {
+@@ -12884,12 +12845,12 @@ function podBuildGuard() {
    if (!a || !pageIsElsewhere() || a.build || $("fizgigBuildBlock")) return;
    const o = el("div", {id: "fizgigBuildBlock", class: "build-block"},
      el("div", {class: "build-block-card"},
@@ -128,7 +128,7 @@ index ec55b97..5b5cc1a 100644
            onclick: () => o.remove()}))));
    document.body.append(o);
  }
-@@ -12923,30 +12896,33 @@ function dropIntoTraining(tabId, reload) {
+@@ -12923,30 +12884,33 @@ function dropIntoTraining(tabId, reload) {
      if (!files(e) || e.defaultPrevented) return;
      e.preventDefault();
      tab.classList.add("drop-over");
@@ -169,7 +169,7 @@ index ec55b97..5b5cc1a 100644
      if (added) reload();
    });
  }
-@@ -13083,7 +13059,7 @@ function uploadButton(r, input, set) {
+@@ -13083,7 +13047,7 @@ function uploadButton(r, input, set) {
      picker.value = "";
      if (files.length) take(files);
    });

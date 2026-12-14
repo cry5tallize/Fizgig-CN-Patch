@@ -1,8 +1,8 @@
 diff --git a/src/fizgig/web/static/app.js b/src/fizgig/web/static/app.js
-index ec55b97..5b5cc1a 100644
+index ec55b97..b4d025c 100644
 --- a/src/fizgig/web/static/app.js
 +++ b/src/fizgig/web/static/app.js
-@@ -1189,20 +1194,20 @@ function renderPrefs() {
+@@ -1189,20 +1190,20 @@ function renderPrefs() {
          captionModelsChanged();          // the Krea 2 text encoder: Captions' Qwen3-VL
        });
        const row = el("div", {class: "field-row"},
@@ -30,7 +30,7 @@ index ec55b97..5b5cc1a 100644
        body.append(el("div", {class: "pref-file"}, row, hint ? el("div", {class: "field-hint", text: hint}) : null,
          dl ? el("div", {class: "field-hint", text: dl}) : null));
      }
-@@ -1214,12 +1219,12 @@ function renderPrefs() {
+@@ -1214,12 +1215,12 @@ function renderPrefs() {
          body.classList.toggle("collapsed");
          S.prefsOpen[body.classList.contains("collapsed") ? "delete" : "add"](f.key);
        }},
@@ -47,7 +47,7 @@ index ec55b97..5b5cc1a 100644
          await api("/api/prefs", {reset: true});
          const pr = await api("/api/prefs");
          S.set = pr.settings || {}; S.setAbs = pr.abs || {}; S.sageAttentionOption = !!pr.sageattention_option; S.rocm = !!pr.rocm; S.sysmemOption = !!pr.sysmem_option;
-@@ -1227,8 +1232,7 @@ function renderPrefs() {
+@@ -1227,8 +1228,7 @@ function renderPrefs() {
          S.outputPref = pr.lora_output_dir || ""; S.outputDefault = pr.output_default;
          renderPrefs();
        }})),
@@ -57,7 +57,7 @@ index ec55b97..5b5cc1a 100644
    paintFetch();
  }
  
-@@ -1243,11 +1247,11 @@ function captionerCard() {
+@@ -1243,11 +1243,11 @@ function captionerCard() {
    const main = el("div", {class: "pref-file"}, ...sub("Main captioning model",
      "Krea 2's text encoder (Qwen3-VL 4B) writes captions on the Captions tab, and it's the model auto-recaption uses " +
      "while training."),
@@ -72,7 +72,7 @@ index ec55b97..5b5cc1a 100644
    const note = el("div", {class: "field-hint", text: c.note || ""});
    const save = async () => {
      try {
-@@ -1258,8 +1262,8 @@ function captionerCard() {
+@@ -1258,8 +1258,8 @@ function captionerCard() {
      } catch (e) { note.textContent = e.message; }
    };
    input.addEventListener("change", save);
@@ -83,7 +83,7 @@ index ec55b97..5b5cc1a 100644
        onclick: () => pick(input.value, false, (p) => { input.value = p; save(); })}),
      ...(c.links || []).map((l) => el("a", {class: "btn", target: "_blank", rel: "noopener", href: l.href,
        text: l.label.split(" (")[0], title: l.label})));
-@@ -1276,7 +1280,7 @@ function captionerCard() {
+@@ -1276,7 +1276,7 @@ function captionerCard() {
      "For the Captions tab only: auto-recaption doesn't use them. Each downloads itself the first time you caption " +
      "with it, or download it here first, to have it ready or to caption without internet."), list);
    captionerOthersDraw(list, g.others || []);
@@ -92,7 +92,7 @@ index ec55b97..5b5cc1a 100644
      el("div", {class: "card-content"}, main, bigger, others));
  }
  
-@@ -1284,9 +1288,9 @@ function captionerCard() {
+@@ -1284,9 +1284,9 @@ function captionerCard() {
  function captionerOthersDraw(list, others) {
    list.replaceChildren(...others.map((o) => {
      const state = o.state === "downloading" ? el("span", {class: "field-hint", text:
@@ -105,7 +105,7 @@ index ec55b97..5b5cc1a 100644
            onclick: async (ev) => {
              ev.target.disabled = true;
              try { await api("/api/captioners/download", {key: o.key}); captionerOthersPoll(list); }
-@@ -1297,7 +1301,7 @@ function captionerOthersDraw(list, others) {
+@@ -1297,7 +1297,7 @@ function captionerOthersDraw(list, others) {
        el("span", {class: "field-hint", text: `${o.blurb} · ${o.size_gb < 1 ? Math.round(o.size_gb * 1000) + " MB" :
          o.size_gb.toFixed(1) + " GB"}`}),
        state,
@@ -114,7 +114,7 @@ index ec55b97..5b5cc1a 100644
    }));
  }
  
-@@ -1325,12 +1329,12 @@ function settingRow(key, label, hint, placeholder) {
+@@ -1325,12 +1325,12 @@ function settingRow(key, label, hint, placeholder) {
    input.addEventListener("change", save);
    return el("div", {class: "pref-file"}, el("div", {class: "field-row"},
      el("span", {class: "field-label", text: label}), input,
@@ -129,7 +129,7 @@ index ec55b97..5b5cc1a 100644
      el("div", {class: "card-content"},
        settingRow("profiles_dir", "Profiles:", "Where the Profiler's reports go (Studio finds a LoRA's profile there).", "profiles inside Fizgig"),
        settingRow("cache_dir", "Cache:", "Cached latents and text encodings: each training folder gets its own folder in here.", "cache inside Fizgig"),
-@@ -1350,12 +1354,11 @@ function inferenceCard() {
+@@ -1350,12 +1350,11 @@ function inferenceCard() {
    swap.value = INFERENCE_SWAP.find((o) => lead && o.startsWith(lead + " ")) || INFERENCE_SWAP[0];
    swap.addEventListener("change", () => api("/api/prefs", {changes: {inference_blocks_to_swap: swap.value}})
      .then(() => { S.set.inference_blocks_to_swap = swap.value; }));
@@ -146,7 +146,7 @@ index ec55b97..5b5cc1a 100644
  }
  
  // Preferences > Speed-ups for your graphics card: settings that help on some cards and not others, grouped by the kind
-@@ -1387,7 +1390,7 @@ function cardSpeedupsCard() {
+@@ -1387,7 +1386,7 @@ function cardSpeedupsCard() {
      el("div", {class: "speedup-for", text: forWhat}),
      ...notes.map((n) => typeof n === "string" ? el("div", {class: "field-hint", text: n}) : n),
      el("div", {class: "speedup-more"}, el("a", {href: GUIDE + guide, target: "_blank", rel: "noopener",
@@ -155,7 +155,7 @@ index ec55b97..5b5cc1a 100644
    const rows = [];
    if (S.rocm) {
      rows.push(
-@@ -1437,12 +1440,12 @@ function cardSpeedupsCard() {
+@@ -1437,12 +1436,12 @@ function cardSpeedupsCard() {
          "When the card fills up, NVIDIA's driver can quietly move part of a run into system RAM, and training runs " +
          "several times slower. This is a setting in the NVIDIA Control Panel, not in Fizgig; driver and Windows " +
          "updates can switch it back on.",
@@ -170,7 +170,7 @@ index ec55b97..5b5cc1a 100644
      el("div", {class: "card-desc", text: intro + (rows.length
        ? `Settings that help on some cards and not others. These are the ones for ${S.rocm ? "AMD" : "NVIDIA"} cards.`
        : "Nothing here applies to this machine.")}),
-@@ -1470,7 +1473,7 @@ function fetchRow(f) {
+@@ -1470,7 +1469,7 @@ function fetchRow(f) {
      sel.value = cur && cur === m.alt_path.split("/").pop() ? "alt" : "main";
      return {key: m.pref_key, sel, label: m.label};
    });
@@ -179,7 +179,7 @@ index ec55b97..5b5cc1a 100644
      try {
        await api("/api/fetch", {family: f.key, token: token ? token.value.trim() : "", optional: opt ? opt.checked : false,
          choices: Object.fromEntries(picks.map((p) => [p.key, p.sel.value]))});
-@@ -1495,8 +1498,8 @@ function fetchRow(f) {
+@@ -1495,8 +1494,8 @@ function fetchRow(f) {
          "each page below, then paste a read token. It is used for this download only, never saved. " +
          "Leave it empty when the machine or pod has HF_TOKEN set."}),
        el("div", {class: "fetch-links"}, links,
@@ -190,7 +190,7 @@ index ec55b97..5b5cc1a 100644
    }
    box.append(el("div", {class: "field-hint", text: f.fetch_note ||
      `Fetches every file above (~${Math.round(total)} GB) and fills in these paths, plus the Qwen3-VL captioner ` +
-@@ -1530,18 +1533,17 @@ function paintFetch() {
+@@ -1530,18 +1529,17 @@ function paintFetch() {
      if (busy && st.then_start) {
        const pct = st.total ? Math.min(100, (100 * st.done) / st.total) : 0;
        box.replaceChildren(
@@ -214,7 +214,7 @@ index ec55b97..5b5cc1a 100644
      }
    }
    for (const [key, r] of Object.entries(S.fetchRows || {})) {
-@@ -1555,9 +1557,9 @@ function paintFetch() {
+@@ -1555,9 +1553,9 @@ function paintFetch() {
        const pct = st.total ? Math.min(100, (100 * st.done) / st.total) : 0;
        r.status.append(
          el("div", {class: "fetch-msg", text: st.file ? fetchLine(st) :
@@ -226,7 +226,7 @@ index ec55b97..5b5cc1a 100644
      } else {
        const text = {done: "Done: the paths above are filled in.", cancelled: "Cancelled. Downloading again resumes it.",
          failed: "Some files did not download; press the button again to retry just those."}[st.state] || "";
-@@ -1588,14 +1590,14 @@ function gpuPickCard() {
+@@ -1588,14 +1586,14 @@ function gpuPickCard() {
    const g = S.gpu || {list: []};
    if (g.list.length < 2) return null;
    const sel = el("select", {class: "w-combo-lg"},
@@ -244,7 +244,7 @@ index ec55b97..5b5cc1a 100644
    sel.addEventListener("change", async () => {
      try { await api("/api/prefs", {changes: {cuda_device: sel.value}}); g.chosen = sel.value; }
      catch (e) { hint.textContent = e.message; }
-@@ -1603,7 +1605,7 @@ function gpuPickCard() {
+@@ -1603,7 +1601,7 @@ function gpuPickCard() {
    return el("div", {class: "section-card"},
      el("div", {class: "card-title"}, el("span", {text: "GPU"})),
      el("div", {class: "card-content"},
@@ -253,7 +253,7 @@ index ec55b97..5b5cc1a 100644
  }
  
  // where uploads go: Preferences' training data folder (the desktop's Input Directories > Training images), else
-@@ -1626,7 +1628,7 @@ function showUploadRoot() {
+@@ -1626,7 +1624,7 @@ function showUploadRoot() {
  // the default LoRA output folder: where a model's LoRAs go until you pick its own on the Training tab
  function outputFolderCard() {
    const input = el("input", {type: "text", class: "w-path", value: S.outputPref || "",
@@ -262,7 +262,7 @@ index ec55b97..5b5cc1a 100644
    const hint = el("div", {class: "field-hint", text: "Where a model's LoRAs and checkpoints go until you pick a " +
      "folder for it on the Training tab (that one is kept for that model; Reset to default comes back here). Leave " +
      "it empty for output_loras inside Fizgig."});
-@@ -1642,10 +1644,10 @@ function outputFolderCard() {
+@@ -1642,10 +1640,10 @@ function outputFolderCard() {
    };
    input.addEventListener("change", save);
    return el("div", {class: "section-card"},
@@ -276,7 +276,7 @@ index ec55b97..5b5cc1a 100644
            pick(input.value || S.outputDefault, true, (p) => { input.value = p; save(); })})), hint));
  }
  
-@@ -1657,13 +1659,12 @@ function dataFolderCard() {
+@@ -1657,13 +1655,12 @@ function dataFolderCard() {
      catch (e) { hint.textContent = e.message; }
    };
    input.addEventListener("change", save);
@@ -294,7 +294,7 @@ index ec55b97..5b5cc1a 100644
            pick(input.value, true, (p) => { input.value = p; save(); })})), hint));
  }
  
-@@ -1674,10 +1675,10 @@ function podCard() {
+@@ -1674,10 +1671,10 @@ function podCard() {
    on.checked = P.stop_when_done;
    on.addEventListener("change", () => api("/api/prefs", {changes: {runpod_stop_when_done: on.checked}}).then(() => { P.stop_when_done = on.checked; }));
    const key = el("input", {type: "password", class: "w-path", autocomplete: "off",
@@ -308,7 +308,7 @@ index ec55b97..5b5cc1a 100644
    const saveKey = async (v) => { await api("/api/prefs", {changes: {runpod_api_key: v}}); P.key_saved = !!v; key.value = ""; sayKey(); };
    key.addEventListener("change", () => key.value.trim() && saveKey(key.value.trim()));
    sayKey();
-@@ -1687,7 +1688,7 @@ function podCard() {
+@@ -1687,7 +1684,7 @@ function podCard() {
      "at the end of the epoch), then stop it."});
    if (vast) return el("div", {class: "section-card"},
      el("div", {class: "card-title"}, el("span", {text: "Vast.ai"})),
@@ -317,7 +317,7 @@ index ec55b97..5b5cc1a 100644
      el("div", {class: "card-content"},
        P.https ? el("div", {class: "field-hint"}, "Its https address (new each time the instance starts): ",
          el("a", {href: P.https, target: "_blank", rel: "noopener", text: P.https}),
-@@ -1703,7 +1704,7 @@ function podCard() {
+@@ -1703,7 +1700,7 @@ function podCard() {
        el("div", {class: "field-hint prefs-note", text: "Your files: datasets in /workspace/datasets, models in " +
          "/workspace/models, finished LoRAs in /workspace/output_loras. They survive stopping and starting the " +
          "instance, and go when you destroy it. A stopped instance may not start again while someone else rents its GPU."}),
@@ -326,7 +326,7 @@ index ec55b97..5b5cc1a 100644
    return el("div", {class: "section-card"},
      el("div", {class: "card-title"}, el("span", {text: "RunPod"})),
      el("div", {class: "card-desc", text: "Fizgig is running on a rented GPU" + (P.pod_id ? ` (pod ${P.pod_id})` : "") + ". These settings only appear here."}),
-@@ -1713,16 +1714,15 @@ function podCard() {
+@@ -1713,16 +1710,15 @@ function podCard() {
          "and with a queue only after its last run. A two-minute countdown you can cancel comes first, on any page. It stops " +
          "the pod, never terminates it, so your files are still here when you start it again."}),
        midRun,
@@ -347,7 +347,7 @@ index ec55b97..5b5cc1a 100644
  }
  
  // Fizgig 8's welcome, on this computer's own Fizgig (not a pod's or another computer's page): once a launch until
-@@ -1793,8 +1793,8 @@ function qtGpuCard() {
+@@ -1793,8 +1789,8 @@ function qtGpuCard() {
    });
    paint();
    return el("div", {class: "section-card"},
@@ -358,7 +358,7 @@ index ec55b97..5b5cc1a 100644
      el("div", {class: "card-content"},
        el("div", {class: "field-row"},
          el("label", {class: "checkbox-label"}, on, " Disable GPU for the app window")),
-@@ -1803,11 +1803,10 @@ function qtGpuCard() {
+@@ -1803,11 +1799,10 @@ function qtGpuCard() {
  
  // the web UI's password (prefs web_password, the desktop's): empty = this machine only; set = other devices log in
  function webPasswordRows() {
@@ -372,7 +372,7 @@ index ec55b97..5b5cc1a 100644
    const show = el("input", {type: "checkbox", onchange: () => { input.type = show.checked ? "text" : "password"; }});
    const say = el("div", {class: "field-hint"});
    const base = () => (P.env ? "A password given when Fizgig was started (FIZGIG_PASSWORD or --password) is used instead of this one. " : "") +
-@@ -1815,9 +1814,9 @@ function webPasswordRows() {
+@@ -1815,9 +1810,9 @@ function webPasswordRows() {
      "logging in. Whoever has it can use Fizgig and open files on this machine, so treat it like a remote-desktop " +
      "password. Saved in prefs.json as plain text.";
    // the running web UI still has the old password (or none) until it restarts
@@ -385,7 +385,7 @@ index ec55b97..5b5cc1a 100644
        try { await api("/api/restart", {}); } catch (e) { say.textContent = e.message; restart.disabled = false; return; }
        await new Promise((ok) => setTimeout(ok, 1500));
        for (let i = 0; i < 120; i++) {                // back when its page answers again
-@@ -1829,26 +1828,26 @@ function webPasswordRows() {
+@@ -1829,26 +1824,26 @@ function webPasswordRows() {
      }});
    const stale = () => !P.env && P.saved !== !!S.passwordOn || P.changed;
    const links = el("div", {class: "field-hint"});
@@ -416,7 +416,7 @@ index ec55b97..5b5cc1a 100644
      el("label", {class: "checkbox-label"}, show, " Show"), remove, restart), say, links, firewallRow()];
  }
  
-@@ -1858,7 +1857,7 @@ function firewallRow() {
+@@ -1858,7 +1853,7 @@ function firewallRow() {
    const row = el("div", {class: "field-row", style: "display:none"});
    const say = el("div", {class: "field-hint", style: "display:none"});
    const box = el("div", {}, row, say);
@@ -425,7 +425,7 @@ index ec55b97..5b5cc1a 100644
    const show = (d) => {
      if (!d || d.windows === false || !S.pw.saved) { row.style.display = say.style.display = "none"; return; }
      row.style.display = say.style.display = "";
-@@ -1867,8 +1866,8 @@ function firewallRow() {
+@@ -1867,8 +1862,8 @@ function firewallRow() {
      const nets = all.some((n) => n.lan) ? all.filter((n) => n.lan) : all;   // the home network, not a VPN's adapter
      const pub = d.allowed ? [] : nets.filter((n) => n.category === "Public");   // allowed there too: nothing to change
      const ok = d.allowed && !d.blocked && nets.length;
@@ -436,7 +436,7 @@ index ec55b97..5b5cc1a 100644
      row.style.display = ok ? "none" : "";          // allowed: nothing to do (it comes back, with why, if that changes)
      const lines = [];
      if (pub.length) lines.push(`Windows calls ${pub.map((n) => `"${n.name}"`).join(", ")} a Public network and lets no ` +
-@@ -1882,7 +1881,7 @@ function firewallRow() {
+@@ -1882,7 +1877,7 @@ function firewallRow() {
      say.className = "field-hint" + (ok ? "" : " warn");
    };
    btn.onclick = async () => {
@@ -445,7 +445,7 @@ index ec55b97..5b5cc1a 100644
      try { show(await api("/api/lan/firewall", {})); } catch (e) { say.textContent = e.message; say.className = "field-hint warn"; }
      btn.disabled = false;
    };
-@@ -1898,8 +1897,8 @@ function fileWindowCard() {
+@@ -1898,8 +1893,8 @@ function fileWindowCard() {
    on.addEventListener("change", () => api("/api/prefs", {changes: {native_file_window: on.checked}})
      .then(() => { S.set.native_file_window = on.checked ? "1" : "0"; nativePickOff = false; })
      .catch((e) => { on.checked = !on.checked; showProblems([e.message]); }));
@@ -456,7 +456,7 @@ index ec55b97..5b5cc1a 100644
      el("div", {class: "card-content"},
        el("label", {class: "checkbox-label"}, on, " Use this computer's own Open window"),
        el("div", {class: "field-hint", text: "Off: Fizgig's chooser, with buttons that go straight to your training " +
-@@ -1918,17 +1917,15 @@ function networkCard() {
+@@ -1918,17 +1913,15 @@ function networkCard() {
        .then(() => { S.set[key] = on.checked ? "1" : "0"; }));
      return el("label", {class: "checkbox-label"}, on, " " + label);
    };
@@ -477,7 +477,7 @@ index ec55b97..5b5cc1a 100644
  }
  
  // the web UI's port: saved by the first launch (8081, or the next free port if 8081 was taken)
-@@ -1938,17 +1935,17 @@ function webPortCard() {
+@@ -1938,17 +1931,17 @@ function webPortCard() {
    if (S.onPod || S.portFixed) {
      input.disabled = true;
      input.value = S.portNow;
@@ -501,7 +501,7 @@ index ec55b97..5b5cc1a 100644
        `Fizgig moves to port ${p} next time it starts (this page is on ${S.portNow} until then). ` +
        "If that port is taken, it uses the next free one above it.";
    };
-@@ -1960,10 +1957,10 @@ function webPortCard() {
+@@ -1960,10 +1953,10 @@ function webPortCard() {
      say();
    });
    say();
@@ -515,7 +515,7 @@ index ec55b97..5b5cc1a 100644
        ...webPasswordRows(), logoutRow()));
  }
  
-@@ -1973,8 +1970,8 @@ function logoutRow() {
+@@ -1973,8 +1966,8 @@ function logoutRow() {
    const done = () => { showLogin(); };
    return el("div", {class: "logout-row"},
      el("div", {class: "field-row"},
@@ -526,7 +526,7 @@ index ec55b97..5b5cc1a 100644
          api("/api/logout_all", {}).then(done)})),
      el("div", {class: "field-hint", text: "Log out everywhere ends every device's login, this one too: a phone left " +
        "logged in, say. Each one asks for the password again. If someone else knows the password, change it too " +
-@@ -1985,7 +1982,7 @@ function checkModels() {
+@@ -1985,7 +1978,7 @@ function checkModels() {
    const missing = S.fam.model_files.filter((m) => m.required && !S.prefs[m.pref_key]).map((m) => m.label);
    $("modelWarning").style.display = missing.length ? "" : "none";
    $("modelWarningText").textContent = missing.length ?
