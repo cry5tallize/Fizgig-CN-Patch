@@ -1,0 +1,393 @@
+diff --git a/src/fizgig/web/static/app.js b/src/fizgig/web/static/app.js
+index ec55b97..5b5cc1a 100644
+--- a/src/fizgig/web/static/app.js
++++ b/src/fizgig/web/static/app.js
+@@ -8430,7 +8412,7 @@ async function studioSetupList(select) {
+   try {
+     const r = await api("/api/studio/setups");
+     const sel = $("stSetupList");
+-    sel.replaceChildren(el("option", {value: "", text: "Load a setup…"}),
++    sel.replaceChildren(el("option", {value: "", text: "加载方案…"}),
+       ...r.setups.map((x) => el("option", {value: x.name, text: x.family ? `${x.name}  (${x.family})` : x.name})));
+     if (select) sel.value = select;
+   } catch (e) { /* the list stays as it was */ }
+@@ -8441,11 +8423,11 @@ async function studioSetupSave(overwrite) {
+   try {
+     const r = await api("/api/studio/setup_save", {name, data: studioSetupData(), overwrite: !!overwrite});
+     if (r.exists) {
+-      $("stSetupMsg").replaceChildren(el("span", {text: `"${r.name}" is there already. `}),
+-        el("button", {class: "btn btn-sm btn-danger", text: "Replace it", onclick: () => studioSetupSave(true)}));
++      $("stSetupMsg").replaceChildren(el("span", {text: `“${r.name}”已存在。 `}),
++        el("button", {class: "btn btn-sm btn-danger", text: "覆盖", onclick: () => studioSetupSave(true)}));
+       return;
+     }
+-    $("stSetupMsg").textContent = `Setup saved: ${r.name}`;
++    $("stSetupMsg").textContent = `已保存方案：${r.name}`;
+     $("stSetupName").value = r.name;
+     studioSetupList();
+   } catch (e) { $("stSetupMsg").textContent = e.message; }
+@@ -8490,7 +8472,7 @@ async function studioSetupApply(d, name) {        // a saved setup, or one read
+   studioSync(); studioCommit();
+   studioMixReset();
+   S.st.pendingMix = w.mix || w.dmix ? w : null;          // the mix follows once its LoRAs are loaded
+-  $("stSetupMsg").textContent = `Setup loaded: ${name}`;
++  $("stSetupMsg").textContent = `已加载方案：${name}`;
+   $("stSetupName").value = name;
+   if ($("stPrimary").value.trim()) {
+     await studioStart();                                // a new LoRA / model loads; the same one just renders
+@@ -8584,7 +8566,7 @@ function wireStudioSetups() {
+     if (!f || e.defaultPrevented) return;
+     e.preventDefault();
+     const d = studioSetupFromPng(await f.arrayBuffer());
+-    if (!d || !d.fizgig_repair_setup) { $("stSetupMsg").textContent = `${f.name} has no Studio settings in it (pictures Studio saves carry them).`; return; }
++    if (!d || !d.fizgig_repair_setup) { $("stSetupMsg").textContent = `${f.name} 不包含工作室设置。工作室保存的图片会包含设置。`; return; }
+     await studioSetupApply(d, f.name.replace(/\.png$/i, ""));
+   });
+ }
+@@ -8652,7 +8634,7 @@ function studioUpVideoSizes() {
+   sel.innerHTML = "";
+   if (!b) return;
+   const snap = (n) => Math.max(256, Math.round(n / 32) * 32), seen = new Set();
+-  sel.append(el("option", {value: "", text: "Pick a size…"}));
++  sel.append(el("option", {value: "", text: "选择尺寸…"}));
+   for (const k of [2, 1.5, 1, 0.75, 2 / 3, 0.5, 0.375, 1 / 3, 0.25]) {
+     const w = snap(b[0] * k), h = snap(b[1] * k), key = w + "x" + h;
+     if (seen.has(key) || (Math.max(w, h) < 768 && k !== 1)) continue;
+@@ -8668,12 +8650,12 @@ function studioUpVideoDraw(thumbs) {
+   const v = S.st.upVideo, on = !!(v && v.info), sel = $("stUpWhich");
+   $("stUpVideoBox").hidden = !on;
+   const opt = [...sel.options].find((o) => o.value === "video");
+-  if (on && !opt) sel.append(el("option", {value: "video", text: "The loaded video"}));
++  if (on && !opt) sel.append(el("option", {value: "video", text: "已加载的视频"}));
+   if (!on && opt) { if (sel.value === "video") sel.value = "tweaked"; opt.remove(); }
+   if (!on) return;
+   const i = v.info, fps = S.st.layout.video.clip.fps, r2 = (n) => Math.round(n * 100) / 100;
+   $("stUpVideoInfo").textContent = `${i.width} × ${i.height}, ${r2(i.seconds)} s` + (i.has_audio ? "" : ", no sound");
+-  $("stUpVideoCropSay").textContent = v.rect ? `crop ${v.rect[2] - v.rect[0]} × ${v.rect[3] - v.rect[1]}` : "the whole frame";
++  $("stUpVideoCropSay").textContent = v.rect ? `裁剪 ${v.rect[2] - v.rect[0]} × ${v.rect[3] - v.rect[1]}` : "整帧";
+   studioUpVideoSizes();
+   $("stUpVideoA").value = r2(v.a); $("stUpVideoB").value = r2(v.b);
+   // the strip: frames across the whole video (made once per file), the part to upscale bright over it
+@@ -8686,8 +8668,8 @@ function studioUpVideoDraw(thumbs) {
+   }
+   const want = Math.floor((v.b - v.a) * fps + 1e-3), n = want >= 22 ? 17 * Math.floor((want - 5) / 17) + 5 : 0;
+   $("stUpVideoLen").textContent = n
+-    ? `${r2(n / fps)} seconds from ${r2(v.a)} s are upscaled (${n} frames, the nearest length the model makes)`
+-    : `Too short: it needs at least ${r2(22 / fps)} seconds between From and to`;
++    ? `放大 ${r2(n / fps)} 秒，起点为第 ${r2(v.a)} 秒（${n} 帧，为模型支持的最近长度）`
++    : `所选范围过短，起止间隔至少需 ${r2(22 / fps)} 秒`;
+   if (thumbs) { $("stUpVideoAImg").src = upVideoUrl(v.path, v.a, 440); $("stUpVideoBImg").src = upVideoUrl(v.path, v.b, 440); }
+ }
+ // a video picked (saved: the one remembered, with its crop and its From and to), or "" to take it away
+@@ -8733,11 +8715,11 @@ async function studioUpPresets(pick) {
+   const sel = $("stUpPreset");
+   const user = (await api("/api/studio/presets?family=" + encodeURIComponent(studioUpPresetKey())).catch(() => ({user: []}))).user;
+   sel.innerHTML = "";
+-  sel.append(el("option", {value: "", text: "Pick a preset…"}), el("option", {value: "standard", text: "✨ Standard"}),
+-    el("option", {value: "creative", text: "✨ Creative: light"}),
+-    el("option", {value: "creative2", text: "✨ Creative: strong"}),
+-    el("option", {value: "creative3", text: "✨ Creative: maximum"}));
+-  if (user.length) sel.append(el("optgroup", {label: "Your presets"}, ...user.map((n) => el("option", {value: "u:" + n, text: n}))));
++  sel.append(el("option", {value: "", text: "选择预设…"}), el("option", {value: "standard", text: "✨ 标准"}),
++    el("option", {value: "creative", text: "✨ 创意：轻度"}),
++    el("option", {value: "creative2", text: "✨ 创意：强"}),
++    el("option", {value: "creative3", text: "✨ 创意：最大"}));
++  if (user.length) sel.append(el("optgroup", {label: "你的预设"}, ...user.map((n) => el("option", {value: "u:" + n, text: n}))));
+   sel.value = pick && [...sel.options].some((o) => o.value === pick) ? pick : "";
+   $("stUpPresetDel").hidden = !sel.value.startsWith("u:");
+ }
+@@ -8766,9 +8748,9 @@ function studioUpRoom(V, u) {
+   if (!k || !V.clip) { el.textContent = ""; return; }
+   const n = Math.floor((Math.floor(k / ((u.width >> 4) * (u.height >> 4))) - kf - 2) / 5), frames = n >= 1 ? 17 * n + 5 : 0;
+   const secs = (f) => Math.round(f / V.clip.fps * 10) / 10, want = u.section || 124;
+-  el.textContent = !frames ? `${u.width} × ${u.height} is too large for this card`
+-    : want > frames ? `too long for this card at ${u.width} × ${u.height}: up to about ${secs(frames)} s fits`
+-    : `up to about ${secs(frames)} s fits this card at ${u.width} × ${u.height}`;
++  el.textContent = !frames ? `${u.width} × ${u.height} 对此显卡过大`
++    : want > frames ? `此显卡在 ${u.width} × ${u.height} 下最多约能处理 ${secs(frames)} 秒`
++    : `此显卡最多约能处理 ${secs(frames)} 秒（${u.width} × ${u.height}）`;
+   el.style.color = !frames || want > frames ? "var(--warning, var(--accent-text))" : "";
+ }
+ // the fold's heading says what is set, so it reads without being opened
+@@ -8812,7 +8794,7 @@ function studioClipNote() {
+   if (!note) return;
+   if (!V || !V.speed_label || !V.clip_note) { note.textContent = ""; return; }
+   const steps = parseInt($("stH3Steps").value, 10) || 0, s = Number($("stH3Turbo").value), lora = `${V.speed_label} LoRA`;
+-  note.textContent = !(s > 0) ? `${steps} steps on the base model, CFG ${L.cfg_full} with the Negative.` :
++  note.textContent = !(s > 0) ? `基础模型运行 ${steps} 步，使用负面提示词时 CFG 为 ${L.cfg_full}。` :
+     (steps === V.steps ? `${steps} steps on the ${lora}'s own schedule, no CFG.` :
+      `${steps} steps on the model's standard schedule, no CFG - the ${lora} is tuned for ${V.steps} steps on its own ` +
+      `schedule, so other counts are untested.`) +
+@@ -8855,13 +8837,13 @@ function studioFrankMsg(st) {
+   if (s) {
+     const bar = el("progress", {max: s.total || 1, value: s.done || 0, class: "st-frank-bar"});
+     box.replaceChildren(el("div", {class: "field-row"}, bar, el("span", {class: "field-hint", text: s.total ?
+-      `Writing the new base model… ${gb(s.done)} of ${gb(s.total)} GB` : "Getting the blend ready to write…"})));
++      `正在写入新基础模型… ${gb(s.done)}／${gb(s.total)} GB` : "正在准备写入混合结果…"})));
+     return;
+   }
+   S.st.frankSaving = false;
+   if (st.frank_error) box.replaceChildren(el("div", {class: "problems", text: st.frank_error}));
+   else if (st.frank_exported) box.replaceChildren(el("div", {class: "field-hint st-saved",
+-    text: `Saved: ${st.frank_exported}${st.frank_saved_gb ? ` (${st.frank_saved_gb} GB)` : ""}`}));
++    text: `已保存：${st.frank_exported}${st.frank_saved_gb ? ` (${st.frank_saved_gb} GB)` : ""}`}));
+ }
+ 
+ // Frankenstein mode (a family's frankenstein_with): another base model blended in block by block
+@@ -8884,7 +8866,7 @@ function studioFrankUi() {
+   else if ($("stLuckyHi").value === "0.6" && $("stLuckyLo").value === "0") $("stLuckyHi").value = "1.5";   // the LoRA default
+   // the switch shows the mode; one short line says what's blended in (the detail is on the button's tooltip)
+   document.querySelectorAll("#stModeSeg .btn").forEach((b) => b.classList.toggle("active", (b.dataset.frank === "1") === on));
+-  $("stFrankNote").textContent = on ? `Blending in ${S.st.frankName}: each slider is how much of that block comes from it.` : "";
++  $("stFrankNote").textContent = on ? `正在混入 ${S.st.frankName}；各滑块决定对应块取自它的比例。` : "";
+ }
+ function studioFrankRanges() {
+   // in the mode each block slider is a share of the other model's block, 0 to 1; else the LoRA's -3 to 3
+@@ -8908,12 +8890,12 @@ function studioRow(b) {
+   const mk = (side) => {
+     const st = () => S.st.blocks[b.id];
+     const en = side === "p" ? "pe" : "de", sv = side === "p" ? "ps" : "ds";
+-    const tick = el("input", {type: "checkbox", title: side === "p" ? "This block on" : "The donor's block on",
++    const tick = el("input", {type: "checkbox", title: side === "p" ? "开启此块" : "开启供体的此块",
+       onchange: (e) => studioSet(b.id, en, e.target.checked)});
+     const range = el("input", {type: "range", min: "-3", max: "3", step: "0.05",
+       oninput: (e) => studioSet(b.id, sv, Number(e.target.value), true), onchange: () => studioCommit()});
+     // the value: type one in (Enter or leaving the box sets it, -3 to 3), Esc puts the slider's back
+-    const val = el("input", {type: "text", class: "st-val", title: "Type a value from -3 to 3, then Enter",
++    const val = el("input", {type: "text", class: "st-val", title: "输入 -3 到 3 的数值，再按 Enter",
+       onkeydown: (e) => { if (e.key === "Enter") e.target.blur(); else if (e.key === "Escape") { row._sync(); e.target.blur(); } },
+       onchange: (e) => {
+         const v = Number(String(e.target.value).replace(",", ".").replace(/^\+/, ""));
+@@ -8925,11 +8907,11 @@ function studioRow(b) {
+     const flip = btn("±", "Flip the sign", () => studioSet(b.id, sv, -st()[sv]));
+     flip.classList.add("st-flip");
+     const label = side === "p" ? el("span", {class: "st-label", style: b.color ? `color:${b.color}` : ""},
+-      b.label, b.cat ? el("small", {text: `[${b.cat}]`}) : null) : el("span", {class: "st-label", text: "donor"});
++      b.label, b.cat ? el("small", {text: `[${b.cat}]`}) : null) : el("span", {class: "st-label", text: "供体"});
+     const locks = () => side === "p" ? S.st.locks : S.st.dlocks, frozen = () => side === "p" ? S.st.frozen : S.st.dfrozen;
+     const lock = el("button", {class: "st-lock", title: side === "p" ?
+-      "Lock this slider (presets, Lucky and bulk leave it alone; the donor's slider has its own lock)" :
+-      "Lock the donor's slider for this block (presets, Lucky and bulk leave it alone)",
++      "锁定此滑块，预设、随机和批量操作都不会更改；供体有单独的锁。" :
++      "锁定供体的此块，预设、随机和批量操作都不会更改。",
+       text: "🔓", onclick: () => {
+         if (locks().has(b.id)) { locks().delete(b.id); frozen().delete(b.id); } else locks().add(b.id);
+         studioSync([b.id]); }});
+@@ -8946,7 +8928,7 @@ function studioRow(b) {
+     const bal = [...row.querySelectorAll(".st-btns button")].find((x) => x.textContent === "⇄");
+     if (bal) bal.classList.add("st-bal");
+     row._sync = () => { tick.checked = st()[en]; range.value = st()[sv];
+-      val.title = side === "p" && S.st.frank ? "Type a share from 0 to 1, then Enter" : "Type a value from -3 to 3, then Enter";
++      val.title = side === "p" && S.st.frank ? "输入 0 到 1 的比例，再按 Enter" : "输入 -3 到 3 的数值，再按 Enter";
+       if (document.activeElement !== val) val.value = stFmt(st()[sv]);
+       const on = locks().has(b.id); lock.textContent = on ? "🔒" : "🔓"; lock.classList.toggle("on", on); };
+     row._sync();
+@@ -8972,7 +8954,7 @@ function studioLuckyCounts() {                     // Roll: 1, 2, 4 ... below th
+   const n = Object.keys(S.st.blocks).length, sel = $("stLuckyCount"), keep = stSaved().luckyCount || sel.value;
+   sel.innerHTML = "";
+   for (let k = 1; k < n; k *= 2) sel.append(el("option", {value: String(k), text: String(k)}));
+-  sel.append(el("option", {value: "all", text: "All"}));
++  sel.append(el("option", {value: "all", text: "全部"}));
+   sel.value = [...sel.options].some((o) => o.value === keep) ? keep : "all";
+ }
+ 
+@@ -8999,13 +8981,13 @@ function studioFreezeState() {
+   const fresh = ids.filter((id) => studioTweaked(id, "p") && !S.st.locks.has(id)).length +
+     ids.filter((id) => studioTweaked(id, "d") && !S.st.dlocks.has(id)).length;
+   const held = S.st.frozen.size + S.st.dfrozen.size;
+-  $("stFreeze").textContent = `🔒 Freeze tweaked${fresh ? ` (${fresh})` : ""}`;
++  $("stFreeze").textContent = `🔒 冻结已调整的块${fresh ? ` (${fresh})` : ""}`;
+   $("stFreeze").disabled = !fresh;
+   $("stUnfreeze").style.display = held ? "" : "none";
+-  $("stUnfreeze").textContent = `🔓 Unfreeze (${held})`;
++  $("stUnfreeze").textContent = `🔓 解除冻结（${held}）`;
+   // what is left to roll: not frozen, not locked by hand, on for the LoRA being rolled (the dropdown's sliders)
+   const pl = studioLuckyPool();
+-  $("stLuckyFree").textContent = pl.total ? `${pl.free} of ${pl.total} sliders free to roll` : "";
++  $("stLuckyFree").textContent = pl.total ? `${pl.free}／${pl.total} 个滑块可随机调整` : "";
+ }
+ 
+ function studioFreeze(on) {
+@@ -9062,12 +9044,12 @@ function studioCommit() {
+ }
+ function studioUndo(redo) {
+   const from = redo ? S.st.redo : S.st.hist, to = redo ? S.st.hist : S.st.redo;
+-  if (!redo && from.length < 2) { $("stStatus").textContent = "Nothing to undo."; return; }
+-  if (redo && !from.length) { $("stStatus").textContent = "Nothing to redo."; return; }
++  if (!redo && from.length < 2) { $("stStatus").textContent = "没有可撤销的操作。"; return; }
++  if (redo && !from.length) { $("stStatus").textContent = "没有可重做的操作。"; return; }
+   if (redo) { const s = from.pop(); to.push(s); S.st.blocks = JSON.parse(s); }
+   else { to.push(from.pop()); S.st.blocks = JSON.parse(from[from.length - 1]); }
+   studioSync(); studioSchedule();
+-  $("stStatus").textContent = `${redo ? "Redone" : "Undone"} (${Math.max(0, S.st.hist.length - 1)} steps to undo, ${S.st.redo.length} to redo).`;
++  $("stStatus").textContent = `${redo ? "Redone" : "Undone"}（可撤销 ${Math.max(0, S.st.hist.length - 1)} 步，可重做 ${S.st.redo.length} 步）。`;
+ }
+ 
+ // ---- masters (Klein): one slider per category, on the primary or the donor ----
+@@ -9129,19 +9111,18 @@ async function studioPresets() {
+   if (!L) return;
+   const user = (await api("/api/studio/presets?family=" + encodeURIComponent(studioPresetKey())).catch(() => ({user: []}))).user;
+   sel.innerHTML = "";
+-  sel.append(el("option", {value: "", text: "Presets…"}));
++  sel.append(el("option", {value: "", text: "预设…"}));
+   // every model's: the primary and the donor evenly, block by block (needs a donor loaded; none in Frankenstein mode)
+-  if (!S.st.frank) sel.append(el("option", {value: "x:even", text: "Primary + donor, 50/50", title: "Every block both " +
+-    "LoRAs touch: each at 0.5. A block only one of them touches: that one at full strength. Needs a donor LoRA loaded."}));
++  if (!S.st.frank) sel.append(el("option", {value: "x:even", text: "主 LoRA 与供体各半", title: "两者共用的块各取 0.5；独有的块保留完整强度。需要加载供体 LoRA。"}));
+   for (const p of studioBuiltins()) sel.append(el("option", {value: "b:" + p.name, text: p.name}));
+-  if (user.length) sel.append(el("optgroup", {label: "Your presets"}, ...user.map((n) => el("option", {value: "u:" + n, text: n}))));
++  if (user.length) sel.append(el("optgroup", {label: "你的预设"}, ...user.map((n) => el("option", {value: "u:" + n, text: n}))));
+ }
+ 
+ async function studioPresetApply(v) {
+   const L = S.st.layout;
+   if (v === "x:even") {                          // Primary + donor, 50/50: each block by who touches it
+     if (!S.st.donor) {
+-      $("stStatus").textContent = "Primary + donor, 50/50 needs a donor LoRA: load one under Donor first.";
++      $("stStatus").textContent = "混合需要供体 LoRA，请先在「供体」中加载。";
+       $("stPreset").value = "";
+       return;
+     }
+@@ -9258,19 +9239,19 @@ function studioBulk(kind) {
+ function studioPresetSaveOpen() {
+   const host = $("stPresetSaveRow");
+   if (host.childNodes.length) { host.innerHTML = ""; return; }
+-  const name = el("input", {type: "text", class: "w-path", placeholder: "A name for these block settings"});
++  const name = el("input", {type: "text", class: "w-path", placeholder: "此组模型块设置的名称"});
+   const msg = el("span", {class: "field-hint"});
+   const save = async (overwrite) => {
+     const blocks = {};
+     for (const [id, b] of Object.entries(S.st.blocks)) blocks[id] = {primary_enabled: b.pe, primary_strength: b.ps, donor_enabled: b.de, donor_strength: b.ds};
+     try {
+       const r = await api("/api/studio/preset_save", {family: studioPresetKey(), name: name.value, blocks, overwrite: !!overwrite});
+-      if (r.exists) { msg.replaceChildren(document.createTextNode("That name is taken. "), el("button", {class: "btn btn-sm btn-danger", text: "Replace it", onclick: () => save(true)})); return; }
+-      host.innerHTML = ""; studioPresets(); $("stStatus").textContent = "Preset saved.";
++      if (r.exists) { msg.replaceChildren(document.createTextNode("That name is taken. "), el("button", {class: "btn btn-sm btn-danger", text: "覆盖", onclick: () => save(true)})); return; }
++      host.innerHTML = ""; studioPresets(); $("stStatus").textContent = "已保存预设。";
+     } catch (e) { msg.textContent = e.message; }
+   };
+-  host.append(el("div", {class: "field-row"}, name, el("button", {class: "btn btn-primary", text: "Save", onclick: () => save(false)}),
+-    el("button", {class: "btn", text: "Cancel", onclick: () => { host.innerHTML = ""; }}), msg));
++  host.append(el("div", {class: "field-row"}, name, el("button", {class: "btn btn-primary", text: "保存", onclick: () => save(false)}),
++    el("button", {class: "btn", text: "取消", onclick: () => { host.innerHTML = ""; }}), msg));
+   name.focus();
+ }
+ 
+diff --git a/src/fizgig/web/static/index.html b/src/fizgig/web/static/index.html
+index fc420c7..79a65d9 100644
+--- a/src/fizgig/web/static/index.html
++++ b/src/fizgig/web/static/index.html
+@@ -1227,7 +1129,7 @@
+           <div class="section-card st-needs-lora" id="stMasters" style="display:none">
+-            <div class="card-title">Master controls</div>
++            <div class="card-title">总控</div>
+             <div class="card-content">
+-              <div class="field-row"><span class="field-label">Masters affect:</span>
+-                <label class="radio-label"><input type="radio" name="stTarget" value="primary" checked> Primary</label>
+-                <label class="radio-label"><input type="radio" name="stTarget" value="donor" id="stTargetDonor" disabled> Donor</label></div>
++              <div class="field-row"><span class="field-label">总控作用于：</span>
++                <label class="radio-label"><input type="radio" name="stTarget" value="primary" checked> 主 LoRA</label>
++                <label class="radio-label"><input type="radio" name="stTarget" value="donor" id="stTargetDonor" disabled> 供体</label></div>
+               <div id="stMasterRows"></div>
+@@ -1236,22 +1138,22 @@
+           <div class="section-card st-needs-lora">
+-            <div class="st-needs-lora-note">Needs a LoRA: choose one in Setup and press Render to tweak and save it.</div>
++            <div class="st-needs-lora-note">请先在设置中选择 LoRA，生成后即可调整及保存。</div>
+             <div class="st-blocks-head">
+               <div class="st-blocks-main">
+-                <div class="card-title"><span>Blocks</span>
+-                  <span><button class="btn btn-sm" id="stUndo" title="Undo (Ctrl+Z)">↶ Undo</button>
+-                    <button class="btn btn-sm" id="stRedo" title="Redo (Ctrl+Y)">↷ Redo</button></span></div>
+-                <div class="card-desc">One slider per block of the model. A greyed row is a block the loaded LoRA doesn't train, so moving it changes nothing.</div>
++                <div class="card-title"><span>模型块</span>
++                  <span><button class="btn btn-sm" id="stUndo" title="撤销（Ctrl+Z）">↶ 撤销</button>
++                    <button class="btn btn-sm" id="stRedo" title="重做（Ctrl+Y）">↷ 重做</button></span></div>
++                <div class="card-desc">每个滑块对应一个模型块。灰色行表示已加载的 LoRA 没有训练该块，移动没有效果。</div>
+                 <div class="field-row st-bulk">
+                   <select id="stPreset" class="w-combo preset-select"></select>
+-                  <button class="btn btn-sm" id="stPresetSave">Save preset…</button>
+-                  <button class="btn btn-sm" data-bulk="reset">Reset all</button>
+-                  <button class="btn btn-sm" data-bulk="off">All off</button>
+-                  <button class="btn btn-sm st-detail-only" style="display:none" data-bulk="alternate" title="The main blocks alternate: block 0 on, 1 off, 2 on and so on (even on, odd off); the rest untouched. Invert for the other half. Strengths are kept.">Alternate</button>
+-                  <button class="btn btn-sm st-detail-only" style="display:none" data-bulk="detail" title="The detail end of the model (H3: blocks 46-49) all on or all off together. Strengths are kept.">Toggle detail blocks</button>
+-                  <button class="btn btn-sm" data-bulk="on">All on</button>
+-                  <button class="btn btn-sm" data-bulk="invert">Invert</button>
+-                  <button class="btn btn-sm" data-bulk="up" title="Every block that isn't locked, 0.05 stronger">All blocks +</button>
+-                  <button class="btn btn-sm" data-bulk="down" title="Every block that isn't locked, 0.05 weaker">All blocks −</button>
+-                  <button class="btn btn-sm st-donor-only" data-bulk="donor_on">Donor: all on</button>
+-                  <button class="btn btn-sm st-donor-only" data-bulk="donor_off">Donor: all off</button>
++                  <button class="btn btn-sm" id="stPresetSave">保存预设…</button>
++                  <button class="btn btn-sm" data-bulk="reset">全部重置</button>
++                  <button class="btn btn-sm" data-bulk="off">全部关闭</button>
++                  <button class="btn btn-sm st-detail-only" style="display:none" data-bulk="alternate" title="主块交替开启：第 0 块开、第 1 块关，之后依次交替。其他块不变；反相可切换到另一半，保留原强度。">交替开启</button>
++                  <button class="btn btn-sm st-detail-only" style="display:none" data-bulk="detail" title="一起开启或关闭细节块（H3 第 46–49 块），保留原强度。">切换细节块</button>
++                  <button class="btn btn-sm" data-bulk="on">全部开启</button>
++                  <button class="btn btn-sm" data-bulk="invert">反相</button>
++                  <button class="btn btn-sm" data-bulk="up" title="将未锁定且含 LoRA 权重的块的主强度提高 0.05">全部块 ＋</button>
++                  <button class="btn btn-sm" data-bulk="down" title="将未锁定且含 LoRA 权重的块的主强度降低 0.05">全部块 −</button>
++                  <button class="btn btn-sm st-donor-only" data-bulk="donor_on">供体：全部开启</button>
++                  <button class="btn btn-sm st-donor-only" data-bulk="donor_off">供体：全部关闭</button>
+                 </div>
+@@ -1259,17 +1161,17 @@
+               <div class="st-lucky-pill" id="stLuckyPill">
+-                <div class="st-lucky-line"><button class="btn btn-sm" data-bulk="lucky">🎲 I'm feeling lucky</button>
++                <div class="st-lucky-line"><button class="btn btn-sm" data-bulk="lucky">🎲 随机试试</button>
+                   <select id="stLuckyWho" class="w-combo st-small-select st-donor-only" style="display:none"
+-                    title="Which LoRA's block strengths a lucky roll changes. Both rolls each one separately."><option>Primary</option><option>Donor</option><option>Both</option></select>
+-                  <span class="st-lucky-label">Roll</span><select id="stLuckyCount" class="w-combo st-small-select"
+-                    title="How many sliders a roll changes, picked at random from those not locked or frozen (with Both, a block's primary and donor are two). All: every one."><option value="all">All</option></select></div>
++                    title="选择要随机调整的 LoRA；同时选择两者时，各自独立随机。"><option value="Primary">主 LoRA</option><option value="Donor">供体</option><option value="Both">两者</option></select>
++                  <span class="st-lucky-label">随机调整</span><select id="stLuckyCount" class="w-combo st-small-select"
++                    title="从未锁定和未冻结的滑块里抽取数量；同时调整主、供体时同一块的两边分别计数。选「全部」时处理所有可用项。"><option value="all">全部</option></select></div>
+                 <div class="st-lucky-line">
+-                  <span class="st-lucky-label" title="Each rolled block's slider is set to a strength between these two">Slider strengths from</span><input type="text" id="stLuckyLo" value="0"
+-                    title="The lowest slider strength a roll can give (a negative one inverts the block)">
+-                  <span class="st-lucky-label">to</span><input type="text" id="stLuckyHi" value="1.5"
+-                    title="The highest slider strength a roll can give">
+-                  <label class="checkbox-label" id="stLuckyHoldBox" style="display:none" title="A lucky roll gives each block it picks a slider strength anywhere in the range set beside it, evenly. Hold keeps this model's structure and tidy-up bands near 1; untick it to roll every block across the whole range."><input type="checkbox" id="stLuckyHold" checked> Hold structure + tidy-up</label></div>
++                  <span class="st-lucky-label" title="被选中的滑块会在两端之间随机取强度">滑块强度范围</span><input type="text" id="stLuckyLo" value="0"
++                    title="随机强度下限；负值会反转该块">
++                  <span class="st-lucky-label">到</span><input type="text" id="stLuckyHi" value="1.5"
++                    title="随机强度上限">
++                  <label class="checkbox-label" id="stLuckyHoldBox" style="display:none" title="随机强度在此处范围内均匀抽取。保留结构时，结构块和收尾块仍保持在 1 附近；关闭则所有块使用完整范围。"><input type="checkbox" id="stLuckyHold" checked> 保留结构和收尾块</label></div>
+                 <div class="st-lucky-line">
+-                  <button class="btn btn-sm" id="stFreeze" title="Lock every block you've moved from its default, so the next rolls leave them alone (and so do presets and the bulk buttons). Press again after a roll to freeze the newly rolled ones too.">🔒 Freeze tweaked</button>
+-                  <button class="btn btn-sm" id="stUnfreeze" style="display:none" title="Unlock the blocks Freeze locked (blocks you locked yourself stay locked)">🔓 Unfreeze</button>
+-                  <span class="st-lucky-label" id="stLuckyFree" title="The sliders a roll can change: not frozen, not locked by you, and on for the LoRA being rolled"></span></div>
++                  <button class="btn btn-sm" id="stFreeze" title="锁定所有偏离默认值的块。随机、预设和批量按钮都会跳过它们；下一次随机后也可再冻结新改动。">🔒 冻结已调整的块</button>
++                  <button class="btn btn-sm" id="stUnfreeze" style="display:none" title="仅解锁由冻结操作锁住的块，保留手动锁定">🔓 解除冻结</button>
++                  <span class="st-lucky-label" id="stLuckyFree" title="可随机调整的滑块：未冻结、未手动锁定，且在所选 LoRA 中处于开启状态"></span></div>
+               </div>
+@@ -1282,9 +1184,9 @@
+           <div class="section-card st-needs-primary st-lora-save">
+-            <div class="card-title">Save</div>
++            <div class="card-title">保存</div>
+             <div class="card-content">
+-              <div class="st-needs-lora-note">Needs a LoRA: this saves the LoRA you've tweaked. With no LoRA, Save tweaked (under the output) keeps the picture.</div>
+-              <div class="field-row"><span class="field-label">Save as:</span>
+-                <input type="text" id="stOut" class="w-path" placeholder="the repaired LoRA's file (.safetensors)">
+-                <button class="btn" id="stOutPick" title="Choose the folder to save into; the file name in the box is kept">Folder…</button>
+-                <button class="btn btn-primary" id="stSave">Save repaired LoRA</button></div>
++              <div class="st-needs-lora-note">保存调整后的 LoRA，需要先加载 LoRA。若只想保存画面，请用输出区的「保存调整后结果」。</div>
++              <div class="field-row"><span class="field-label">另存为：</span>
++                <input type="text" id="stOut" class="w-path" placeholder="调整后 LoRA 的文件名（.safetensors）">
++                <button class="btn" id="stOutPick" title="选择保存目录，保留输入框中的文件名">文件夹…</button>
++                <button class="btn btn-primary" id="stSave">保存修正后的 LoRA</button></div>
+               <div id="stSaveMsg"></div>
+@@ -1293,10 +1195,10 @@
+           <div class="section-card st-frank-save">
+-            <div class="card-title">Save blend as a new base model</div>
++            <div class="card-title">将混合结果另存为新的基础模型</div>
+             <div class="card-content">
+-              <div class="field-row"><span class="field-label">Save as:</span>
+-                <input type="text" id="stFrankOut" class="w-path" placeholder="filled in once the mode has loaded: the model's own folder" title="Where the blend is written as a new base model (.safetensors), in the loaded model's own format: ComfyUI and Fizgig load it like the original">
+-                <button class="btn" id="stFrankOutPick" title="Choose the folder to save into; the file name in the box is kept">Folder…</button>
+-                <button class="btn btn-primary" id="stFrankExport" title="Writes the blend at the sliders as a whole new base model (about the size of the loaded one; a minute or two)">Save blend as a new base</button></div>
++              <div class="field-row"><span class="field-label">另存为：</span>
++                <input type="text" id="stFrankOut" class="w-path" placeholder="模式加载后填入模型所在文件夹" title="按已加载模型的原格式把混合结果保存成新的基础模型（.safetensors），ComfyUI 和 Fizgig 可按原样加载。">
++                <button class="btn" id="stFrankOutPick" title="选择保存目录，保留输入框中的文件名">文件夹…</button>
++                <button class="btn btn-primary" id="stFrankExport" title="按当前滑块将混合结果写成完整的新基础模型，体积与已加载模型相近，约需一两分钟。">保存为新基础模型</button></div>
+               <div id="stFrankMsg"></div>
+-              <div class="field-hint">The blend at the sliders, as a whole new base model (about 21 GB for H3 Image), in the loaded model's own format: ComfyUI and Fizgig load it like the original. The mix is recorded in its metadata.</div>
++              <div class="field-hint">将当前混合结果按原格式保存成完整的新基础模型（H3 Image 约 21 GB）。ComfyUI 和 Fizgig 可像原版一样加载，混合设置会写入元数据。</div>
+             </div>

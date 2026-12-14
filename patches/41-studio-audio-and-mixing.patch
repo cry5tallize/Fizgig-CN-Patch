@@ -1,0 +1,361 @@
+diff --git a/src/fizgig/web/static/app.js b/src/fizgig/web/static/app.js
+index ec55b97..5b5cc1a 100644
+--- a/src/fizgig/web/static/app.js
++++ b/src/fizgig/web/static/app.js
+@@ -7690,8 +7672,8 @@ function songDrop(side) {                           // a side not rendered this
+   songMark(); songDraw();
+ }
+ function songPlay(side, at) {
+-  if (!songHas(side)) { $("stStatus").textContent = side === "nolora" ? "The No LoRA song renders after the first render." :
+-    "That song is not rendered yet."; return; }
++  if (!songHas(side)) { $("stStatus").textContent = side === "nolora" ? "首次生成后才会生成无 LoRA 的歌曲。" :
++    "歌曲还未生成。"; return; }
+   let pos = at ?? songNow();
+   const [a, b] = songSpan(), d = songDur(side) || Infinity;
+   if ($("stSongLoop").checked && S.st.region && !(pos >= a && pos < b - 0.05)) pos = a;   // outside the section: its start
+@@ -7723,7 +7705,7 @@ function songMark() {
+     b.disabled = !songHas(s);
+   }
+   const any = Object.keys(SONG_SIDES).some(songHas);
+-  $("stSongPause").textContent = playing || !any ? "⏸ Pause" : "▶ Resume";
++  $("stSongPause").textContent = playing || !any ? "⏸ 暂停" : "▶ 继续";
+   $("stSongPause").disabled = !any;
+   const t = S.song.src.tweaked;
+   $("stSongSave").style.pointerEvents = t ? "" : "none";
+@@ -7891,29 +7873,29 @@ function wireSong() {
+ 
+ function studioRecordButton(input, set) {
+   // a take from this device's microphone (the browser's), the Length long, sent to the Fizgig machine
+-  const btn = el("button", {class: "btn", text: "🎙 Record", title: "Record from the microphone of the device you're using, for the Length setting, then use the take."});
++  const btn = el("button", {class: "btn", text: "🎙 录音", title: "使用当前设备的麦克风按设定时长录音，并将结果用作来源。"});
+   btn.addEventListener("click", async () => {
+     if (btn.disabled) return;
+     let stream;
+     try { stream = await navigator.mediaDevices.getUserMedia({audio: true}); }
+-    catch (e) { $("stStatus").textContent = `Could not start the microphone: ${e.message}`; return; }
++    catch (e) { $("stStatus").textContent = `无法启动麦克风：${e.message}`; return; }
+     const secs = Math.max(1, Number($("stRes").value) || 30), rec = new MediaRecorder(stream), parts = [];
+     rec.ondataavailable = (e) => e.data.size && parts.push(e.data);
+     rec.onstop = async () => {
+       stream.getTracks().forEach((t) => t.stop());
+-      clearInterval(tick); btn.disabled = false; btn.textContent = "🎙 Record";
++      clearInterval(tick); btn.disabled = false; btn.textContent = "🎙 录音";
+       const ext = (rec.mimeType || "audio/webm").includes("ogg") ? "ogg" : rec.mimeType.includes("mp4") ? "m4a" : "webm";
+       const file = new File(parts, `take_${Date.now()}.${ext}`, {type: rec.mimeType || "audio/webm"});
+       try {
+         const res = await uploadResumable({single: 1, folder: "", name: file.name}, file, () => {});
+         if (!res.ok) throw new Error(res.data.error || "upload failed");
+         input.value = res.data.path; set(res.data.path);
+-        $("stStatus").textContent = `Recorded ${secs} s.`;
+-      } catch (e) { $("stStatus").textContent = `Recording failed: ${e.message}`; }
++        $("stStatus").textContent = `已录制 ${secs} 秒。`;
++      } catch (e) { $("stStatus").textContent = `录音失败：${e.message}`; }
+     };
+     const t0 = Date.now();
+-    const tick = setInterval(() => { $("stStatus").textContent = `Recording: ${Math.max(0, secs - (Date.now() - t0) / 1000).toFixed(0)} s left…`; }, 250);
+-    btn.disabled = true; btn.textContent = "⏺ Recording…";
++    const tick = setInterval(() => { $("stStatus").textContent = `录音中：还剩 ${Math.max(0, secs - (Date.now() - t0) / 1000).toFixed(0)} 秒…`; }, 250);
++    btn.disabled = true; btn.textContent = "⏺ 正在录音…";
+     rec.start(); setTimeout(() => rec.state !== "inactive" && rec.stop(), secs * 1000);
+   });
+   return btn;
+@@ -7925,12 +7907,12 @@ function wireStudioAce() {
+     $(id).addEventListener("change", change);
+   for (const id of ["stPbBlend"]) $(id).addEventListener("input", studioAceLayout);
+   // typed text and new files render on Render, as the prompt does
+-  const typed = () => { studioAceRemember(); if (S.st.ready) $("stStart").textContent = "Render"; };
++  const typed = () => { studioAceRemember(); if (S.st.ready) $("stStart").textContent = "生成"; };
+   for (const id of ["stPromptB", "stSrcPath", "stSndPath"]) $(id).addEventListener("input", typed);
+   for (const [id, host] of [["stSrcPath", "stSrcBtns"], ["stSndPath", "stSndBtns"]]) {
+     const input = $(id), set = (p) => { input.value = p; studioAceRemember(); studioPending(); };
+     const up = uploadButton({kind: "path", key: "STUDIO_" + id}, input, set);
+-    $(host).replaceChildren(el("button", {class: "btn", text: "Choose…", onclick: () => pick(input.value || S.imageFolder, false, set)}),
++    $(host).replaceChildren(el("button", {class: "btn", text: "选择…", onclick: () => pick(input.value || S.imageFolder, false, set)}),
+       up.btn, studioRecordButton(input, set), up.status);
+   }
+   $("stTweak").addEventListener("click", (e) => { if (S.st.layout && S.st.layout.kind === "audio") e.stopPropagation(); });  // no viewer for a waveform
+@@ -7973,7 +7955,7 @@ function studioEq(role, on, restore = true) {
+   const [pathId, pickId, scaleId, btnId] = ST_EQ_ROWS[role];
+   const L = S.st.layout;
+   if (on) {
+-    if (!L || !L.model_eq) { $("stStatus").textContent = "Set the Model EQ LoRA in Preferences first."; return; }
++    if (!L || !L.model_eq) { $("stStatus").textContent = "请先在偏好设置中配置 Model EQ LoRA。"; return; }
+     S.st.eqSaved[role] = [$(pathId).value, $(scaleId).value];
+     $(pathId).value = L.model_eq; $(scaleId).value = "1";
+   }
+@@ -7981,8 +7963,8 @@ function studioEq(role, on, restore = true) {
+   for (const id of [pathId, pickId, scaleId]) $(id).disabled = on;
+   $(btnId).classList.toggle("btn-primary", on);
+   if (on) {
+-    if (role === "primary") { $("stStatus").textContent = "Model EQ as the primary: press Start / Render to load it (1.0 = the stock model).";
+-      if (S.st.ready) $("stStart").textContent = "Render"; }
++    if (role === "primary") { $("stStatus").textContent = "Model EQ 已设为主 LoRA；点击启动或生成来加载（1.0 为原模型）。";
++      if (S.st.ready) $("stStart").textContent = "生成"; }
+     else if (S.st.ready) api("/api/studio/donor", {path: L.model_eq}).then(studioPoll).catch((e) => { $("stStatus").textContent = e.message; });
+     stRemember();
+     return;
+@@ -7993,8 +7975,8 @@ function studioEq(role, on, restore = true) {
+   $(scaleId).value = prevScale || "1";
+   if (role === "primary") {
+     $(pathId).value = prev;
+-    $("stStatus").textContent = "Model EQ Mode off: the primary is your own LoRA again - press Render to load it.";
+-    if (S.st.ready) $("stStart").textContent = "Render";
++    $("stStatus").textContent = "已关闭模型均衡模式；主 LoRA 已恢复，点击生成加载。";
++    if (S.st.ready) $("stStart").textContent = "生成";
+   } else {
+     $(pathId).value = prev;
+     if (S.st.ready) api("/api/studio/donor", {path: prev}).then(() => { studioPoll(); studioPending(); });
+@@ -8040,9 +8022,9 @@ function studioMixLayout() {
+     for (const id of [p + "Upto", p + "Hist"]) $(id).disabled = !on || eps.length < 2;
+     $(p + "Upto").max = Math.max(1, eps.length - 1);
+     const i = Math.max(0, Math.min(eps.length - 1, parseInt($(p + "Upto").value, 10) || 0));
+-    $(p + "UptoTxt").textContent = eps.length ? `epoch ${eps[i]}` : "";
++    $(p + "UptoTxt").textContent = eps.length ? `第 ${eps[i]} 轮` : "";
+     const h = snap05($(p + "Hist").value);
+-    $(p + "HistTxt").textContent = !eps.length ? "" : h < 0.025 ? "0 (that epoch alone)" : `${h.toFixed(2)} (about ${Math.round(1 / (1 - h))} epochs)`;
++    $(p + "HistTxt").textContent = !eps.length ? "" : h < 0.025 ? "0（仅此轮）" : `${h.toFixed(2)}（约 ${Math.round(1 / (1 - h))} 轮）`;
+   }
+ }
+ 
+@@ -8051,14 +8033,14 @@ async function studioMixEpochs(role) {
+   const path = (role === "primary" ? $("stPrimary") : $("stDonor")).value.trim();
+   const info = role === "primary" ? "stMixInfo" : "stDmixInfo";
+   if (!S.st.ready || (role === "donor" && !S.st.donor)) {
+-    $("stStatus").textContent = `Load the ${role} LoRA first, then ${role === "primary" ? "pick a mix" : "tick its epoch blend"}.`;
++    $("stStatus").textContent = `请先加载 ${role} LoRA，再执行 ${role === "primary" ? "pick a mix" : "tick its epoch blend"}。`;
+     return false;
+   }
+   let r;
+   try { r = await api(`/api/studio/epochs?path=${encodeURIComponent(path)}`); }
+-  catch (e) { $("stStatus").textContent = `Could not read the ${role}'s epochs: ${e.message}`; return false; }
++  catch (e) { $("stStatus").textContent = `无法读取 ${role} 的各轮文件：${e.message}`; return false; }
+   if ((r.epochs || []).length < 2) {
+-    $(info).textContent = `Only one epoch of the ${role}'s run is beside its file, so there is nothing to blend.`;
++    $(info).textContent = `${role} 对应目录中只有一轮，无法混合。`;
+     return false;
+   }
+   const st = role === "primary" ? S.st.mix : S.st.dmix, p = role === "primary" ? "stMix" : "stDmix";
+@@ -8079,8 +8061,8 @@ function studioMixRows() {
+     range.addEventListener("change", () => { S.st.mix.rows[i][1] = snap05(range.value); studioPending(); });
+     host.append(el("div", {class: "field-row"}, el("span", {class: "field-label"}), el("div", {class: "st-mixrow"},
+       el("span", {class: "st-mixname", title: path, text: (i === 0 ? "★ " : "") + name}), range, val,
+-      i === 0 ? el("span", {class: "field-hint", text: "(the primary)"}) :
+-        el("button", {class: "btn btn-sm", text: "✕", title: "Take it out of the mix", onclick: () => {
++      i === 0 ? el("span", {class: "field-hint", text: "（主 LoRA）"}) :
++        el("button", {class: "btn btn-sm", text: "✕", title: "从混合中移除", onclick: () => {
+           S.st.mix.rows.splice(i, 1); studioMixRows(); studioPending(); }}))));
+   });
+ }
+@@ -8089,7 +8071,7 @@ async function studioMixMode(mode) {
+   const m = S.st.mix;
+   if (mode !== "off" && !S.st.ready) {
+     document.querySelector('input[name="stMixMode"][value="off"]').checked = true;
+-    $("stStatus").textContent = "Load the primary LoRA first, then pick a mix.";
++    $("stStatus").textContent = "请先加载主 LoRA，再选择混合。";
+     return;
+   }
+   m.mode = mode;
+@@ -8101,7 +8083,7 @@ async function studioMixMode(mode) {
+     if (!m.rows.length || m.rows[0][0] !== prim) m.rows = [[prim, 1.0]];
+     studioMixRows();
+   }
+-  if (m.mode === "off") $("stMixInfo").textContent = "Off: the primary file alone.";
++  if (m.mode === "off") $("stMixInfo").textContent = "关闭：只用主 LoRA 文件。";
+   studioMixLayout();
+   studioPending();
+ }
+@@ -8128,7 +8110,7 @@ function wireStudioMix() {
+   $("stDmixOn").addEventListener("change", async () => {
+     S.st.dmix.on = $("stDmixOn").checked;
+     if (S.st.dmix.on && !(await studioMixEpochs("donor"))) { S.st.dmix.on = false; $("stDmixOn").checked = false; }
+-    if (!S.st.dmix.on) $("stDmixInfo").textContent = "Off: the donor file alone.";
++    if (!S.st.dmix.on) $("stDmixInfo").textContent = "关闭：只用供体文件。";
+     studioMixLayout(); studioPending();
+   });
+   $("stMixAdd").addEventListener("click", () => pick($("stPrimary").value.trim(), false, async (p) => {
+@@ -8136,7 +8118,7 @@ function wireStudioMix() {
+     try {
+       const f = await api(`/api/studio/lorafamily?path=${encodeURIComponent(p)}`);
+       if (f.key && S.st.layout && f.key !== S.st.layout.key) {
+-        $("stStatus").textContent = `Not added: ${p.split(/[\\/]/).pop()} is a LoRA for ${f.name}.`;
++        $("stStatus").textContent = `未添加：${p.split(/[\\/]/).pop()} 是用于 ${f.name} 的 LoRA。`;
+         return;
+       }
+     } catch (e) { /* unreadable: the render says so */ }
+@@ -8155,7 +8137,7 @@ function studioMetricsShow() {
+   const L = S.st.layout, on = !!L && L.kind !== "audio" && studioPanes() === "both" && !S.st.noBase && !S.st.noTweak;
+   $("stMetrics").style.display = on ? "" : "none";
+   const ref = (stSaved().metricsRef) || "";
+-  $("stMetRefName").textContent = ref ? ref.split(/[\\/]/).pop() : "(none)";
++  $("stMetRefName").textContent = ref ? ref.split(/[\\/]/).pop() : "（无）";
+ }
+ 
+ // ---- Studio maps: the training maps' heatmaps over the Tweaked picture, for any loaded LoRA -------------------------
+@@ -8237,7 +8219,7 @@ async function studioMapRequest() {
+   const want = (m.want = (m.want || 0) + 1);
+   const busy = (on) => {                        // a pill by the title, a badge on the picture, the Show button
+     $("stMapGo").disabled = on;
+-    $("stMapGo").textContent = on ? "Making the map…" : "Show";
++    $("stMapGo").textContent = on ? "正在绘制热图…" : "显示";
+     $("stMapPill").style.display = $("stMapBadge").style.display = on ? "" : "none";
+   };
+   busy(true);
+@@ -8369,7 +8351,7 @@ async function studioMetrics() {
+     const lb = m.like_base * 100, lt = m.like_tweak * 100, d = lt - lb;
+     put("like", `Face likeness ${lb.toFixed(0)}% ${d > 0.5 ? "▲" : d < -0.5 ? "▼" : "→"} ${lt.toFixed(0)}%`, d > 0.5 ? "good" : d < -0.5 ? "bad" : "");
+   }
+-  $(chips.like).title = m.embedder ? `Look match: ${m.embedder} (scores are on its own scale)` : "";
++  $(chips.like).title = m.embedder ? `外貌匹配：${m.embedder}（评分采用独立尺度）` : "";
+   put("grid", `Grid ${m.grid_base.toFixed(2)} → ${m.grid_tweak.toFixed(2)}`, m.grid_delta > 0.05 ? "bad" : m.grid_delta < -0.05 ? "good" : "");
+   const td = (m.texture_tweak - m.texture_base) / Math.max(m.texture_base, 1e-6);
+   put("tex", `Detail ${m.texture_base.toFixed(0)} → ${m.texture_tweak.toFixed(0)}`, Math.abs(td) > 0.10 ? "warm" : "");
+diff --git a/src/fizgig/web/static/index.html b/src/fizgig/web/static/index.html
+index fc420c7..79a65d9 100644
+--- a/src/fizgig/web/static/index.html
++++ b/src/fizgig/web/static/index.html
+@@ -957,34 +862,34 @@
+               </div>
+-              <div class="field-row"><span class="field-label">Prompt:</span>
+-                <textarea id="stPrompt" rows="2" spellcheck="false" placeholder="Include the LoRA's trigger word"></textarea></div>
++              <div class="field-row"><span class="field-label">提示词：</span>
++                <textarea id="stPrompt" rows="2" spellcheck="false" placeholder="包含 LoRA 的触发词"></textarea></div>
+               <div id="stAudioRows" style="display:none">
+                 <div class="field-row"><span class="field-label"></span>
+-                  <label class="checkbox-label"><input type="checkbox" id="stPbOn"> Blend in a Prompt B</label>
+-                  <label class="checkbox-label"><input type="checkbox" id="stSrcOn"> Start from a song (audio to audio)</label>
+-                  <label class="checkbox-label" title="The model hears a recording (30 s of it: a piece from the start, middle and end) and makes the song sound like it - the voice, the instruments, the mix. Works with or without a song to start from."><input type="checkbox" id="stSndOn"> Sound like a recording (reference)</label></div>
++                  <label class="checkbox-label"><input type="checkbox" id="stPbOn"> 混入提示词 B</label>
++                  <label class="checkbox-label"><input type="checkbox" id="stSrcOn"> 以歌曲作为起点（音频转音频）</label>
++                  <label class="checkbox-label" title="模型读取参考录音的首、中、尾片段（共 30 秒），参考其人声、乐器和混音。可单独使用，也可与源歌曲一起使用。"><input type="checkbox" id="stSndOn"> 参考录音风格</label></div>
+                 <div id="stPbRows" style="display:none">
+-                  <div class="field-row"><span class="field-label">Prompt B:</span>
+-                    <textarea id="stPromptB" rows="2" spellcheck="false" placeholder="e.g. jazz trio, upright bass, brushed drums, warm"></textarea></div>
++                  <div class="field-row"><span class="field-label">提示词 B：</span>
++                    <textarea id="stPromptB" rows="2" spellcheck="false" placeholder="例如 jazz trio, upright bass, brushed drums, warm"></textarea></div>
+                   <div class="field-row"><span class="field-label"></span>
+-                    <span class="st-inline" title="Every step runs the model with both prompts and mixes the two: 0 = Prompt A alone, 1 = Prompt B alone. Baseline gets the same blend, so Baseline vs Tweaked still shows only the sliders. Keep Prompt A's lyrics: Prompt B changes the style while A's words are sung.">
++                    <span class="st-inline" title="每步分别计算两条提示词再混合：0 只用 A，1 只用 B。基线也使用相同混合比例，所以对比结果只反映滑块调整。保留 A 的歌词时，B 改变声音风格但仍演唱 A 的歌词。">
+                       <span class="field-hint">A</span><input type="range" id="stPbBlend" min="0" max="1" step="0.05" value="0.5">
+                       <span class="field-hint">B</span><span class="field-hint" id="stPbReadout"></span>
+-                      <label class="checkbox-label"><input type="checkbox" id="stPbKeep" checked> Keep Prompt A's lyrics</label></span></div>
++                      <label class="checkbox-label"><input type="checkbox" id="stPbKeep" checked> 保留提示词 A 的歌词</label></span></div>
+                 </div>
+                 <div id="stSrcRows" style="display:none">
+-                  <div class="field-row"><span class="field-label">Source:</span>
+-                    <input type="text" id="stSrcPath" class="w-path" placeholder="a song - any audio or video file"><span id="stSrcBtns"></span></div>
+-                  <div class="field-row"><span class="field-label">Use:</span>
+-                    <select id="stSrcMode" class="w-combo" title="Whole song: the render follows the song and/or starts from its sound (Follow, Denoise). Repaint the loop section: only the section you drag across the Tweaked waveform is made new - the rest of the song stays exactly as it is. Extend to the Length: the song carries on past its end, up to the Length setting.">
+-                      <option value="song">Whole song</option><option value="repaint">Repaint the loop section</option>
+-                      <option value="extend">Extend to the Length</option></select></div>
++                  <div class="field-row"><span class="field-label">来源：</span>
++                    <input type="text" id="stSrcPath" class="w-path" placeholder="歌曲，可选音频或视频文件"><span id="stSrcBtns"></span></div>
++                  <div class="field-row"><span class="field-label">使用：</span>
++                    <select id="stSrcMode" class="w-combo" title="整首：按「跟随」「去噪」设置保留旋律或原声。重绘循环段：仅重做在调整后波形上选定的区域。续写到目标时长：在结尾继续生成，直到达到设定时长。">
++                      <option value="song">整首</option><option value="repaint">重绘循环段</option>
++                      <option value="extend">续写到目标时长</option></select></div>
+                   <div class="field-row" id="stSrcWhole"><span class="field-label"></span>
+-                    <span class="st-inline" title="Follow: how much of the render follows the song's melody, timing and structure - but not its sound, so the prompt and LoRA choose the voice and instruments (ACE-Step's cover mode). 0 = off; lower lets the song wander in the last steps. Denoise: start from the song's actual sound with noise added, running only the rest of the steps. Lower keeps more of the real recording; 1.0 = start from noise. They work together or alone.">
+-                      <span class="field-hint">Follow</span><input type="range" id="stSrcFollow" min="0" max="1" step="0.05" value="1">
++                    <span class="st-inline" title="跟随：保留旋律、节奏和结构，声音由提示词及 LoRA 决定（ACE-Step 翻唱模式）。0 表示关闭；越低越允许后续步偏离。去噪：从加噪后的原声开始，只执行剩余步。越低保留的录音越多，1.0 从噪声开始。两项可单用或组合。">
++                      <span class="field-hint">跟随</span><input type="range" id="stSrcFollow" min="0" max="1" step="0.05" value="1">
+                       <span class="field-hint" id="stSrcFollowNote"></span>
+-                      <span class="field-hint">Denoise</span><input type="range" id="stSrcDenoise" min="0.05" max="1" step="0.05" value="1">
++                      <span class="field-hint">去噪</span><input type="range" id="stSrcDenoise" min="0.05" max="1" step="0.05" value="1">
+                       <span class="field-hint" id="stSrcDenoiseNote"></span></span></div>
+                   <div class="field-row" id="stSrcRep"><span class="field-label"></span>
+-                    <span class="st-inline" title="How freely the new section is made. Lower holds it closer to the song around it and blends the joins more gently; higher lets it go its own way, with shorter joins. 0.5 is ACE-Step's default. Outside the section you always hear the song exactly as it was.">
+-                      <span class="field-hint">Strength</span><input type="range" id="stSrcStrength" min="0" max="1" step="0.05" value="0.5">
++                    <span class="st-inline" title="越低越贴合周围音乐，接合更平缓；越高越自由，过渡越短。0.5 是 ACE-Step 默认值。选段之外的声音完全不变。">
++                      <span class="field-hint">强度</span><input type="range" id="stSrcStrength" min="0" max="1" step="0.05" value="0.5">
+                       <span class="field-hint" id="stSrcRepNote"></span></span></div>
+@@ -992,52 +897,51 @@
+                 <div id="stSndRows" style="display:none">
+-                  <div class="field-row"><span class="field-label">Sound like:</span>
+-                    <input type="text" id="stSndPath" class="w-path" placeholder="a recording"><span id="stSndBtns"></span></div>
++                  <div class="field-row"><span class="field-label">参考声音：</span>
++                    <input type="text" id="stSndPath" class="w-path" placeholder="参考录音"><span id="stSndBtns"></span></div>
+                 </div>
+               </div>
+-              <div class="field-row"><span class="field-label">Seed:</span><input type="text" id="stSeed" class="w-num" value="42" title="0 = random: Render picks a new seed; moving sliders keeps it (Baseline and Tweaked share it)">
+-                <button class="btn btn-sm" id="stSeedNew" title="A random seed, rendered at once - or, while a render is going, added to the Studio queue behind it">↻</button>
+-                <span class="field-label" id="stResLabel">Length (s):</span><select id="stRes" class="w-combo st-small-select"></select>
+-                <span class="st-inline" id="stSizeRow"><span class="st-pair"><span class="field-hint">Width</span><select id="stW" class="w-combo st-small-select"></select>
+-                  <button class="btn" id="stSwap" type="button" title="Swap the width and the height (landscape to portrait and back)">⇄</button>
+-                  <span class="field-hint">Height</span><select id="stH" class="w-combo st-small-select"></select></span>
+-                  <select id="stAspect" class="w-combo st-small-select" title="Set the width and height to a shape: the sizes in the list that make it, as close to the current size as they can without making it smaller; portrait stays portrait (the swap button turns it)."><option value="">Aspect…</option><option>1:1</option><option>5:4</option><option>4:3</option><option>7:5</option><option>3:2</option><option>16:10</option><option>16:9</option><option>1.85:1</option><option>2:1</option><option>21:9</option><option>2.39:1</option><option>3:1</option></select>
+-                  <button class="btn" id="stLock" type="button" aria-pressed="false" title="Lock the shape: change the width or the height and the other follows, to the size in its list nearest the shape it had when you locked it. Aspect, the swap button and a photo set a new shape to keep.">🔓</button></span>
+-                <label class="checkbox-label" id="stTurboRow" title="Keeps the results of the blocks before the one you moved, so the next render only reruns from there. The same picture as a full render. Uses extra memory (in system RAM when the card is tight): untick it if memory is short."><input type="checkbox" id="stTurbo" checked> Reuse unchanged blocks
+-                  (a late-block change renders almost at once; the same picture as a full render)</label></div>
++              <div class="field-row"><span class="field-label">随机种子：</span><input type="text" id="stSeed" class="w-num" value="42" title="0 表示随机：每次生成选择新种子，调整滑块时保留。基线与调整后结果共享种子。">
++                <button class="btn btn-sm" id="stSeedNew" title="用随机种子立即生成；如果已有任务正在生成，则加入工作室队列。">↻</button>
++                <span class="field-label" id="stResLabel">时长（秒）：</span><select id="stRes" class="w-combo st-small-select"></select>
++                <span class="st-inline" id="stSizeRow"><span class="st-pair"><span class="field-hint">宽度</span><select id="stW" class="w-combo st-small-select"></select>
++                  <button class="btn" id="stSwap" type="button" title="交换宽高，在横屏与竖屏之间切换">⇄</button>
++                  <span class="field-hint">高度</span><select id="stH" class="w-combo st-small-select"></select></span>
++                  <select id="stAspect" class="w-combo st-small-select" title="从列表选取符合指定比例、接近且不小于当前尺寸的宽高。横竖方向保持不变，可用交换按钮切换。"><option value="">宽高比…</option><option>1:1</option><option>5:4</option><option>4:3</option><option>7:5</option><option>3:2</option><option>16:10</option><option>16:9</option><option>1.85:1</option><option>2:1</option><option>21:9</option><option>2.39:1</option><option>3:1</option></select>
++                  <button class="btn" id="stLock" type="button" aria-pressed="false" title="锁定宽高比：更改一边时，另一边会选用列表中最接近锁定比例的尺寸。设置比例、交换宽高或选图片可更新锁定比例。">🔓</button></span>
++                <label class="checkbox-label" id="stTurboRow" title="复用调整块之前的计算结果，下次仅从该块开始生成，与完整生成的图像一致。会多占内存；显存紧张时使用系统内存。内存不足时可关闭。"><input type="checkbox" id="stTurbo" checked> 复用未改动的块（调整后段块时可更快生成，画面与完整生成一致）</label></div>
+               <div id="stVideoRows" style="display:none">
+-                <div class="field-row" id="stH3ModelRow"><span class="field-label">Model:</span><select id="stH3Model" class="w-combo st-small-select" title="The Reference model takes up to two photos (Frames below): say &lt;Picture 1&gt; / &lt;Picture 2&gt; in the prompt for them. Switching reloads the model at the next Start / Render (about 25 s)."></select>
+-                  <span class="field-label">Base:</span><select id="stH3Base" class="w-combo st-small-select"></select></div>
+-                <div class="field-row"><span class="field-label">Clip:</span>
++                <div class="field-row" id="stH3ModelRow"><span class="field-label">模型：</span><select id="stH3Model" class="w-combo st-small-select" title="参考模型最多接收两张图片（见下方「首尾帧」），提示词中用 &lt;Picture 1&gt; / &lt;Picture 2&gt; 引用。切换后，下次启动或生成会重新加载模型（约 25 秒）。"></select>
++                  <span class="field-label">基础模型：</span><select id="stH3Base" class="w-combo st-small-select"></select></div>
++                <div class="field-row"><span class="field-label">片段：</span>
+                   <span class="st-inline"><select id="stH3Len" class="w-combo st-small-select"></select>
+-                    <input type="text" id="stH3LenS" style="display:none" placeholder="seconds" title="The clip's length in seconds. It moves to the nearest length the model can make. Lengths past the model's own range are allowed, with no upper limit: they need more memory, and one too long for the card fails with an out-of-memory message.">
+-                    <label class="checkbox-label" id="stH3PiecesBox" title="A clip longer than one piece (5.2 seconds unless you set another length in the box beside this) is made in pieces, each one shown the end of the piece before, then joined. Memory stays at one piece's worth however long the clip, and the model stays inside the clip length it was trained on. In the prompt, a line starting with a time (8s: ...) is the prompt from that time on; the change arrives at the nearest start of a piece. Speed Boost and Show early are off for such a clip."><input type="checkbox" id="stH3Pieces"> In pieces</label>
+-                    <span class="st-inline" id="stH3PieceRow"><span class="field-hint">of</span><input type="text" id="stH3PieceS" placeholder="5.2" title="How long each piece is, in seconds (it moves to the nearest length the model can make; empty is 5.2). Longer pieces give the model more time for an action to happen and mean fewer joins; they need more memory, like a single clip of that length."><span class="field-hint">s</span></span>
++                    <input type="text" id="stH3LenS" style="display:none" placeholder="秒" title="片段时长（秒），会调整到模型可生成的最近长度。可以超出模型原生的长度范围，没有硬性上限，但会增加显存占用，过长会报显存不足。">
++                    <label class="checkbox-label" id="stH3PiecesBox" title="超出单段长度（默认 5.2 秒）时分段生成，每段参考上一段末尾，最后拼接。不论总长，显存占用约为单段大小，单段仍在模型训练长度内。提示词可用 8s: … 指定从该时刻起的描述，变化会从最近的分段起点生效。分段时禁用加速和提前预览。"><input type="checkbox" id="stH3Pieces"> 分段生成</label>
++                    <span class="st-inline" id="stH3PieceRow"><span class="field-hint">每段</span><input type="text" id="stH3PieceS" placeholder="5.2" title="单段时长（秒），自动调整为模型支持的最近长度；留空为 5.2 秒。段越长越易呈现完整动作且拼接越少，但显存开销越高。"><span class="field-hint">s</span></span>
+                     <span class="field-hint" id="stH3LenNote"></span>
+                     <span class="st-pair"><span class="field-hint">W</span><select id="stH3W" class="w-combo st-small-select"></select>
+-                    <button class="btn" id="stH3Swap" type="button" title="Swap the width and the height (landscape to portrait and back)">⇄</button>
++                    <button class="btn" id="stH3Swap" type="button" title="交换宽高，在横屏与竖屏之间切换">⇄</button>
+                     <span class="field-hint">H</span><select id="stH3H" class="w-combo st-small-select"></select></span>
+-                    <select id="stH3Aspect" class="w-combo st-small-select" title="Set the width and height to a shape: the sizes in the list that make it, as close to the current size as they can without making it smaller; portrait stays portrait (the swap button turns it)."><option value="">Aspect…</option><option>1:1</option><option>5:4</option><option>4:3</option><option>7:5</option><option>3:2</option><option>16:10</option><option>16:9</option><option>1.85:1</option><option>2:1</option><option>21:9</option><option>2.39:1</option><option>3:1</option></select>
+-                  <button class="btn" id="stH3Lock" type="button" aria-pressed="false" title="Lock the shape: change the width or the height and the other follows, to the size in its list nearest the shape it had when you locked it. Aspect, the swap button and a photo set a new shape to keep.">🔓</button></span></div>
++                    <select id="stH3Aspect" class="w-combo st-small-select" title="从列表选取符合指定比例、接近且不小于当前尺寸的宽高。横竖方向保持不变，可用交换按钮切换。"><option value="">宽高比…</option><option>1:1</option><option>5:4</option><option>4:3</option><option>7:5</option><option>3:2</option><option>16:10</option><option>16:9</option><option>1.85:1</option><option>2:1</option><option>21:9</option><option>2.39:1</option><option>3:1</option></select>
++                  <button class="btn" id="stH3Lock" type="button" aria-pressed="false" title="锁定宽高比：更改一边时，另一边会选用列表中最接近锁定比例的尺寸。设置比例、交换宽高或选图片可更新锁定比例。">🔓</button></span></div>
+                 <div class="field-row"><span class="field-label"></span>
+-                  <span class="st-inline"><span class="st-pair"><span class="field-hint">Steps</span><input type="text" id="stH3Steps" value="4" title="Sampling steps for the clip. With Turbo at 1.0, 4 steps is the fast loop; Turbo 0 needs about 20."></span>
+-                    <span class="st-pair"><span class="field-hint" id="stH3TurboLabel">Turbo</span><input type="text" id="stH3Turbo" value="1" title="Strength of the built-in Turbo LoRA: 1.0 for the fast loop, 0.75 matches the in-training previews. 0 switches it off - the render is the base plus your LoRAs at the steps set. That is how you edit a Turbo LoRA: load it as the primary and set this to 0."></span>
+-                    <label class="checkbox-label" id="stH3SoundBox"><input type="checkbox" id="stH3Sound" checked> Sound</label>
+-                    <label class="checkbox-label" title="The first half of the steps (rounded down: 7 steps gives 3) render at half size, then the clip grows to full size for the rest - a faster render. The layout is worked out at half size, so a seed frames differently with it on. From Fizgig's H3 Speed Boost node (SPEED, Xiao et al. 2026, via LC Speed Boost)."><input type="checkbox" id="stH3Boost" checked> Speed Boost</label>
+-                    <label class="checkbox-label" id="stH3EarlyBox" title="Put up the pass-2 estimate in the Tweaked pane while the remaining passes run"><input type="checkbox" id="stH3Early" checked> Show early</label></span></div>
++                  <span class="st-inline"><span class="st-pair"><span class="field-hint">步数</span><input type="text" id="stH3Steps" value="4" title="视频采样步数。Turbo 为 1.0 时，4 步可快速预览；关闭 Turbo 通常需要约 20 步。"></span>
++                    <span class="st-pair"><span class="field-hint" id="stH3TurboLabel">Turbo</span><input type="text" id="stH3Turbo" value="1" title="内置 Turbo LoRA 强度：1.0 用于快速预览，0.75 与训练预览一致，0 表示停用。编辑自带的 Turbo LoRA 时，把它作为主 LoRA 加载并将此处设为 0。"></span>
++                    <label class="checkbox-label" id="stH3SoundBox"><input type="checkbox" id="stH3Sound" checked> 声音</label>
++                    <label class="checkbox-label" title="前半部分步数（向下取整，例如 7 步取 3 步）使用一半尺寸，后半部分使用全尺寸以加快生成。构图在半尺寸确定，开启后同种子的构图可能不同。来自 Fizgig 的 H3 Speed Boost 节点（SPEED，Xiao 等，2026，经 LC Speed Boost）。"><input type="checkbox" id="stH3Boost" checked> 加速生成</label>
++                    <label class="checkbox-label" id="stH3EarlyBox" title="后续阶段继续运行时，先在「调整后」窗格显示第 2 阶段的估计结果。"><input type="checkbox" id="stH3Early" checked> 提前预览</label></span></div>
+                 <div class="field-row"><span class="field-label"></span><span class="field-hint" id="stH3Note"></span></div>
+-                <div class="field-row" id="stLoopRow"><span class="field-label">Then:</span>
+-                  <input type="text" id="stLoopPrompt" class="w-path" placeholder="after a render: what happens next, then Continue or Loop back (empty: the prompt above)" title="Used only by Continue and Loop back, after a clip is rendered: the prompt for the clip they add after the one in the Tweaked pane. Render never reads it.">
+-                  <span class="st-inline"><input type="text" id="stLoopS" placeholder="seconds" title="How long the added clip is, in seconds. Leave it empty and it is the same length as the clip you rendered."><span class="field-hint">s</span>
+-                    <button class="btn" id="stContinue" type="button" title="Adds a new clip after the one in the Tweaked pane, made on this prompt and starting on its last frame. Your clip is not rendered again. Press it again to carry on further.">Continue</button>
+-                    <button class="btn" id="stLoopBack" type="button" title="Adds a return after the clip in the Tweaked pane: a new clip made on this prompt that starts on its last frame and ends on its first, so the whole thing ends where it began and loops. Like ping-pong, but the way back is made new. Pressing it again with another prompt makes another return for the same clip.">Loop back</button></span></div>
+-                <div class="field-row" id="stLoopHint"><span class="field-label"></span><span class="field-hint">For after a clip is rendered: type what happens next, then press Continue (carries on from the clip's last frame) or Loop back (comes back round to its first frame). The clip itself isn't rendered again.</span></div>
++                <div class="field-row" id="stLoopRow"><span class="field-label">接下来：</span>
++                  <input type="text" id="stLoopPrompt" class="w-path" placeholder="生成后填写后续内容，再点「续写」或「回环」；留空则用上方提示词。" title="只在生成后执行「续写」或「回环」时使用，作为接在调整后片段之后的新片段的提示词。「生成」不读取此项。">
++                  <span class="st-inline"><input type="text" id="stLoopS" placeholder="秒" title="新增片段的时长（秒）；留空则与已生成的片段等长。"><span class="field-hint">s</span>
++                    <button class="btn" id="stContinue" type="button" title="从「调整后」片段的最后一帧开始，按此提示词生成下一段，不重生原片段。可以继续追加。">续写</button>
++                    <button class="btn" id="stLoopBack" type="button" title="追加一段从末帧回到首帧的新视频，让整段首尾相接循环；回程是重新生成的。可换提示词为同一个片段生成不同回程。">回环</button></span></div>
++                <div class="field-row" id="stLoopHint"><span class="field-label"></span><span class="field-hint">生成后写下接下来要发生的内容，再点「续写」（从末帧接下去）或「回环」（回到首帧）。原片段不会重生成。</span></div>
+                 <details class="st-fold" id="stUpBox">
+-                  <summary title="Makes a clip you have rendered again at a larger size. The clip is stretched, then finished at the new size a section at a time, each section pinned to its own first and last frame, so a size and length too big to render in one go still fit. Render the clip small first (one side at 768), then upscale it."><span class="st-fold-title">Upscale</span><span class="st-fold-sub" id="stUpSum"></span></summary>
+-                  <div class="field-row"><span class="field-label">Preset:</span>
+-                    <span class="st-inline"><select id="stUpPreset" class="w-combo st-small-select" title="Fill the boxes below with a tested set of values. Standard stays close to your clip: denoise 0.4, 3 steps, guide frames on. The three Creative presets make the clip again almost from scratch, in short sections with no guide frames, each changing more than the one before. Light keeps the scene and adds new detail: denoise 0.97, 2 steps weighted to the low end. Strong lets the scene itself change: denoise 0.99, 2 steps. Maximum changes the most and can even swap the character: denoise 0.98, 4 steps weighted to the high end. The size in the To boxes, your prompt and which clip is upscaled are left as they are: the creative presets were made at twice the clip's size and work at 1.5 times too."><option value="">Pick a preset…</option><option value="standard">✨ Standard</option><option value="creative">✨ Creative: light</option><option value="creative2">✨ Creative: strong</option><option value="creative3">✨ Creative: maximum</option></select>
+-                      <button class="btn" id="stUpPresetSave" type="button" title="Keep the values below as a preset of your own, under a name. It keeps the denoise, steps, section length, step weighting, noise range and guide frames. The size, your prompt and which clip is upscaled are not part of a preset.">Save preset…</button>
+-                      <button class="btn" id="stUpPresetDel" type="button" hidden title="Delete the preset of yours that is picked">Delete</button></span></div>
++                  <summary title="以更大尺寸重做已生成的片段。先缩放原片，再分段重做，并按各段首尾帧约束。建议先将一边设为 768 生成小片段，再放大。"><span class="st-fold-title">放大</span><span class="st-fold-sub" id="stUpSum"></span></summary>
++                  <div class="field-row"><span class="field-label">预设：</span>
++                    <span class="st-inline"><select id="stUpPreset" class="w-combo st-small-select" title="用测试过的数值填表。标准：去噪 0.4、3 步、启用引导帧，贴近原片。三档创意预设用短段、无引导帧重做：轻度 0.97、2 步偏低噪；强 0.99、2 步；最大 0.98、4 步偏高噪，可能改变人物。输出尺寸、提示词和选中的片段不变；创意预设按 2 倍尺寸测试，也适用于 1.5 倍。"><option value="">选择预设…</option><option value="standard">✨ 标准</option><option value="creative">✨ 创意：轻度</option><option value="creative2">✨ 创意：强</option><option value="creative3">✨ 创意：最大</option></select>
++                      <button class="btn" id="stUpPresetSave" type="button" title="保存去噪、步数、段长、步数权重、噪声范围和引导帧；不保存尺寸、提示词或选中的视频。">保存预设…</button>
++                      <button class="btn" id="stUpPresetDel" type="button" hidden title="删除选中的自定义预设">删除</button></span></div>
+                   <div id="stUpPresetSaveRow"></div>
+-                  <div class="field-row"><span class="field-label">Video:</span>
+-                    <div class="st-up-video" id="stUpVideoSlot" title="Optional: a video of your own to upscale in place of a clip rendered here. When you pick one, a window opens to choose the part of the frame that is used: it starts as the whole frame, in the nearest shape the model's sizes allow, and you can move the box anywhere and change its size and shape. The video is read at the model's 24 frames a second and keeps its sound. Most videos need a prompt of their own: tick Edit prompt and describe it."></div></div>
++                  <div class="field-row"><span class="field-label">视频：</span>
++                    <div class="st-up-video" id="stUpVideoSlot" title="可用自己的视频替代这里生成的片段。选择后会打开裁剪窗口，初始尽量保留整帧，可移动裁剪框及调整大小和比例。视频按模型所用的 24 帧／秒读取并保留音轨；通常需启用「编辑提示词」描述自己的视频。"></div></div>
+                   <div id="stUpVideoBox" hidden>

@@ -1,0 +1,140 @@
+diff --git a/src/fizgig/web/static/app.js b/src/fizgig/web/static/app.js
+index ec55b97..5b5cc1a 100644
+--- a/src/fizgig/web/static/app.js
++++ b/src/fizgig/web/static/app.js
+@@ -5820,7 +5810,7 @@ function renderOutputs() {
+     (r.hidden ? ` · ${r.hidden} other LoRA${r.hidden === 1 ? "" : "s"} in these folders hidden` : "") + ".";
+   const host = $("outRuns");
+   host.innerHTML = "";
+-  const dl = (f) => el("a", {class: "btn btn-sm btn-primary", download: f.name, text: "Download",
++  const dl = (f) => el("a", {class: "btn btn-sm btn-primary", download: f.name, text: "下载",
+     href: `/api/download?path=${encodeURIComponent(f.path)}&t=${encodeURIComponent(TOKEN)}`});
+   const row = (f) => el("div", {class: "checkpoint-row"},
+     el("span", {class: "checkpoint-name", text: f.name}),
+@@ -5834,20 +5824,20 @@ function renderOutputs() {
+       (rest.length === 1 ? "" : "s"), onclick: (e) => {
+         const open = more.style.display === "none";
+         more.style.display = open ? "" : "none";
+-        e.target.textContent = open ? "Hide the earlier checkpoints" : `Show ${rest.length} earlier checkpoint` +
++        e.target.textContent = open ? "隐藏较早的检查点" : `Show ${rest.length} earlier checkpoint` +
+           (rest.length === 1 ? "" : "s");
+       }}), more);
+     if (run.samples) body.append(el("div", {class: "field-row"}, el("a", {class: "btn btn-sm",
+-      text: `Download the previews (${run.samples} files, ${size(run.samples_bytes || 0)}, .zip)`,
++      text: `下载预览（${run.samples} 个文件，${size(run.samples_bytes || 0)}，ZIP）`,
+       href: `/api/outputs/previews?dir=${encodeURIComponent(run.folder)}&name=${encodeURIComponent(run.name)}` +
+         `&t=${encodeURIComponent(TOKEN)}`})));
+     host.append(el("div", {class: "section-card"},
+       el("div", {class: "card-title"}, el("span", {text: run.name})),
+-      el("div", {class: "card-desc", text: `${run.folder} · last saved ${when(run.time)}`}), body));
++      el("div", {class: "card-desc", text: `${run.folder} · 最近保存于 ${when(run.time)}`}), body));
+   }
+   if (!runs.length) host.append(el("div", {class: "section-card"}, el("div", {class: "card-content"},
+-    el("div", {class: "field-hint", text: r.runs.length ? "Nothing matches that search and date." :
+-      "Nothing saved yet. A run's LoRAs and checkpoints appear here as it saves them."}))));
++    el("div", {class: "field-hint", text: r.runs.length ? "没有匹配搜索内容和日期的结果。" :
++      "还没有保存内容。训练中保存的 LoRA 和检查点会出现在这里。"}))));
+ }
+ 
+ // a song's waveform (the picture beside it with the same name) above its player, and its length; any other media
+@@ -5861,7 +5851,7 @@ function mediaFor(it, eager) {
+   if (["wav", "mp3", "flac", "m4a"].includes(kind)) {
+     // nothing downloads until it plays (a page of songs is hundreds of MB); the length comes from the server
+     const audio = el("audio", {controls: true, preload: "none", src: q(it.path)});
+-    const wave = el("div", {class: "song-wave-box", title: "Play / pause",
++    const wave = el("div", {class: "song-wave-box", title: "播放／暂停",
+       onclick: () => (audio.paused ? audio.play() : audio.pause())},
+       it.image ? el("img", {loading: "lazy", src: q(it.image), alt: "", class: "song-wave"}) :
+         el("div", {class: "song-wave song-wave-none", text: "♪"}),
+diff --git a/src/fizgig/web/static/index.html b/src/fizgig/web/static/index.html
+index fc420c7..79a65d9 100644
+--- a/src/fizgig/web/static/index.html
++++ b/src/fizgig/web/static/index.html
+@@ -1928,16 +1776,9 @@
+           <div class="tab-banner">
+-            <h1>Runs &amp; outputs</h1>
+-            <p>The queue, then every run you've started, newest first: how it went, its previews and
+-              checkpoints, Continue to train it on from its last save, and its settings to start again with. Below, every LoRA and fine-tune saved in Fizgig's
+-              output folders. Download sends a file to
+-              the device you're using now. Very large fine-tunes come off faster another way: on a pod, through its
+-              <a class="fm-link fm-text" target="_blank" rel="noopener">file manager</a>; on your own server, with scp or rsync
+-              from the folder shown.</p>
++            <h1>任务与输出</h1>
++            <p>先显示队列，再按时间倒序列出所有训练任务，可查看结果、预览和检查点，从上次保存继续训练，或用相同设置启动新任务。下方列出输出目录中的 LoRA 和全量微调文件。下载到当前设备；大型文件在云实例上建议用
++              <a class="fm-link fm-text" target="_blank" rel="noopener">文件管理器</a>；自有服务器可从显示的目录使用 scp 或 rsync。</p>
+           </div>
+           <div class="section-card" id="webQueueCard">
+-            <div class="card-title"><span>Queue</span><span class="run-badge" id="webQueueBadge"></span></div>
+-            <div class="card-desc">Runs lined up here, in order: <b>Add to queue</b> beside Start on the Training tab
+-              puts one here, and so does Continue on a run below while another trains. <b>Add to queue</b> on the
+-              Captions tab puts an AI caption job here, to caption a folder before the run after it. Each starts when the one before
+-              it finishes; one that fails, is stopped or pauses holds the queue until you press Start queue.</div>
++            <div class="card-title"><span>队列</span><span class="run-badge" id="webQueueBadge"></span></div>
++            <div class="card-desc">任务按顺序排队： <b>加入队列</b> 可从训练页的启动按钮旁入队；已有任务在训练时，从下方记录继续训练也会入队。 <b>加入队列</b> 也可从标注页加入 AI 标注，让目录先完成标注再训练。上一任务结束后执行下一项；失败、停止或暂停会挂起队列，直到点击「启动队列」。</div>
+             <div class="card-content">
+@@ -1945,5 +1786,5 @@
+               <div id="webQueueList" class="checkpoint-list"></div>
+-              <div class="field-row"><button class="btn btn-primary" id="webQueueStart">Start queue</button>
+-                <button class="btn" id="webQueueHold">Hold</button>
+-                <button class="btn" id="webQueueClear" title="Take every queued run off the queue (a run training now carries on)">Clear queue</button></div>
++              <div class="field-row"><button class="btn btn-primary" id="webQueueStart">启动队列</button>
++                <button class="btn" id="webQueueHold">挂起</button>
++                <button class="btn" id="webQueueClear" title="移出所有排队任务；正在训练的任务会继续。">清空队列</button></div>
+             </div>
+@@ -1951,3 +1792,3 @@
+           <div class="section-card">
+-            <div class="card-title"><span>Runs</span><button class="btn btn-sm" id="runsReload">Reload</button></div>
++            <div class="card-title"><span>训练任务</span><button class="btn btn-sm" id="runsReload">刷新</button></div>
+             <div class="card-content">
+@@ -1955,11 +1796,11 @@
+               <div class="field-row" id="purgeRow">
+-                <span class="field-label">Clear out runs that ended more than</span>
++                <span class="field-label">清理已结束超过</span>
+                 <input type="number" id="purgeDays" class="w-num" min="1" max="365" step="1" value="14"
+-                  title="How far back the run history goes. A run is counted by the date it ended, so a run still training is never caught. 1-365 days.">
+-                <span class="field-hint">days ago</span>
+-                <label class="checkbox-label" title="Ticked, a purge also deletes what each run saved in its output folder: its LoRA files (the finished LoRA and every epoch's), saved states and previews. Unticked, only its line here goes and nothing on disk is touched. Training pictures are never touched either way."><input
+-                  type="checkbox" id="purgeData"> Delete their LoRAs and saved files too</label>
+-                <label class="checkbox-label" title="Ticked, a run you paused counts from the moment it paused. Unticked, paused runs stay on the list however long ago they paused."><input
+-                  type="checkbox" id="purgePaused"> Include paused runs</label>
+-                <button class="btn btn-sm btn-danger" id="purgeBtn">Purge…</button>
++                  title="按任务结束时间统计，不会清理正在训练的任务；范围 1–365 天。">
++                <span class="field-hint">天的任务</span>
++                <label class="checkbox-label" title="勾选后也会删除各任务输出目录内的 LoRA、各轮检查点、状态和预览；不勾选仅删除记录。无论哪种方式，都不会更改训练图片。"><input
++                  type="checkbox" id="purgeData"> 同时删除其 LoRA 和输出文件</label>
++                <label class="checkbox-label" title="勾选时从暂停之日计算；不勾选则保留暂停任务，不受时间限制。"><input
++                  type="checkbox" id="purgePaused"> 包含已暂停任务</label>
++                <button class="btn btn-sm btn-danger" id="purgeBtn">清理…</button>
+               </div>
+@@ -1971,19 +1812,18 @@
+           <div class="section-card">
+-            <div class="card-title"><span>Saved files</span>
+-              <button class="btn btn-sm" id="outToggle">Show</button></div>
+-            <div class="card-desc" id="outFolded">Every LoRA and fine-tune in Fizgig's output folders, the runs above
+-              included, to search and download. Press Show to list them.</div>
++            <div class="card-title"><span>已保存文件</span>
++              <button class="btn btn-sm" id="outToggle">显示</button></div>
++            <div class="card-desc" id="outFolded">搜索并下载 Fizgig 输出目录中的 LoRA 和全量微调文件，包括上方任务的结果。点「显示」列出。</div>
+             <div class="card-content" id="outBody" style="display:none">
+-              <div class="field-row"><span class="field-label">Search:</span>
+-                <input type="text" id="outSearch" class="w-path" placeholder="run name or folder">
+-                <button class="btn" id="outReload">Reload</button></div>
+-              <div class="field-row"><span class="field-label">Saved:</span>
++              <div class="field-row"><span class="field-label">搜索：</span>
++                <input type="text" id="outSearch" class="w-path" placeholder="任务名称或目录">
++                <button class="btn" id="outReload">刷新</button></div>
++              <div class="field-row"><span class="field-label">保存时间：</span>
+                 <select id="outWhen" class="w-combo">
+-                  <option value="any">Any time</option><option value="1">In the last 24 hours</option>
+-                  <option value="7">In the last 7 days</option><option value="30">In the last 30 days</option>
+-                  <option value="custom">Between two dates…</option></select></div>
+-              <div class="field-row" id="outRange" style="display:none"><span class="field-label">From / to:</span>
++                  <option value="any">任意时间</option><option value="1">过去 24 小时</option>
++                  <option value="7">过去 7 天</option><option value="30">过去 30 天</option>
++                  <option value="custom">指定日期范围…</option></select></div>
++              <div class="field-row" id="outRange" style="display:none"><span class="field-label">起止日期：</span>
+                 <input type="date" id="outFrom"> <input type="date" id="outTo"></div>
+               <label class="checkbox-label"><input type="checkbox" id="outFizgigOnly" checked>
+-                Only Fizgig's outputs (untick to also see other LoRAs kept in the same folders)</label>
++                仅显示 Fizgig 输出；取消勾选可查看相同目录中的其他 LoRA。</label>
+               <div class="field-hint" id="outSummary"></div>

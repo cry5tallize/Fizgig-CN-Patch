@@ -1,0 +1,462 @@
+diff --git a/src/fizgig/web/static/app.js b/src/fizgig/web/static/app.js
+index ec55b97..5b5cc1a 100644
+--- a/src/fizgig/web/static/app.js
++++ b/src/fizgig/web/static/app.js
+@@ -11251,9 +11234,9 @@ const rmCalcSoon = debounce(rmCalc, 300);
+ async function rmCalc() {
+   try { S.rm.calc = await api("/api/refmod/calc", {state: rmState()}); } catch (e) { return; }
+   const c = S.rm.calc, cap = S.rm.info.token_cap;
+-  $("rmTokens").textContent = `Tokens: ${c.tokens.toLocaleString()} / ${cap.toLocaleString()}`;
++  $("rmTokens").textContent = `Token 数：${c.tokens.toLocaleString()}／${cap.toLocaleString()}`;
+   $("rmTokens").classList.toggle("over", c.tokens > cap);
+-  $("rmRefMap").textContent = !$("rmNumbered").checked ? "" : (c.ref_map.length ? c.ref_map.join("   ") : "No active mod - nothing to number.");
++  $("rmRefMap").textContent = !$("rmNumbered").checked ? "" : (c.ref_map.length ? c.ref_map.join("   ") : "没有启用的 Mod 可编号。");
+   if ($("rmReadout").style.display !== "none") $("rmReadout").textContent = c.readout;
+ }
+ 
+@@ -11286,10 +11269,10 @@ function rmDrawRows() {
+   box.innerHTML = "";
+   S.rm.rows.forEach((r, i) => {
+     const m = S.rm.mods[r.mod];
+-    const info = el("div", {class: "rm-info", text: m ? m.info : r.mod !== S.rm.info.none ? "(mod not in this folder)" : ""});
++    const info = el("div", {class: "rm-info", text: m ? m.info : r.mod !== S.rm.info.none ? "（此目录没有该 Mod）" : ""});
+     const num = el("input", {type: "text", class: "w-num", value: r.value.toFixed(2)});
+     const rng = el("input", {type: "range", min: 0, max: 1, step: 0.01, value: r.value, class: "rm-slider-sm",
+-      title: "How strongly this mod applies (0 = off, 1 = as stored)",
++      title: "Mod 的作用强度，0 为关闭，1 为原始强度",
+       oninput: () => { r.value = Number(rng.value); num.value = r.value.toFixed(2); rmChanged(); }});
+     num.addEventListener("change", () => {
+       const v = Number(num.value);
+@@ -11299,25 +11282,25 @@ function rmDrawRows() {
+     // the list only offers names matching the box's text, so a click empties it to show every mod (#424);
+     // leaving it empty puts the pick back
+     const mod = el("input", {type: "text", class: "w-path rm-mod", list: "rmModList", value: r.mod,
+-      placeholder: "type to search the mods",
++      placeholder: "输入内容搜索 Mod",
+       onfocus: (e) => { e.target.placeholder = r.mod; e.target.value = ""; },
+-      onblur: (e) => { if (!e.target.value.trim()) e.target.value = r.mod; e.target.placeholder = "type to search the mods"; }});
++      onblur: (e) => { if (!e.target.value.trim()) e.target.value = r.mod; e.target.placeholder = "输入内容搜索 Mod"; }});
+     mod.addEventListener("change", () => {
+       if (!mod.value.trim()) return;
+       r.mod = rmResolve(mod.value, r.mod); mod.value = r.mod;
+       const mm = S.rm.mods[r.mod];
+-      info.textContent = mm ? mm.info : r.mod !== S.rm.info.none ? "(mod not in this folder)" : "";
++      info.textContent = mm ? mm.info : r.mod !== S.rm.info.none ? "（此目录没有该 Mod）" : "";
+       rmChanged();
+     });
+     const cp = el("input", {type: "number", min: 1, max: S.rm.info.max_copies, value: r.copies, class: "w-num",
+-      title: "The same reference repeated in the bundle - 2-3 is the pack's sweet spot for a stronger pull; every copy costs its tokens.",
++      title: "将同一参考在组合中重复。2–3 份可加强影响；每份都占用 token。",
+       onchange: () => { r.copies = Math.max(1, Math.min(S.rm.info.max_copies, parseInt(cp.value, 10) || 1)); cp.value = r.copies; rmChanged(); }});
+     const on = el("input", {type: "checkbox", onchange: () => { r.on = on.checked; rmChanged(); }});
+     on.checked = r.on;
+     box.append(el("div", {class: "rm-row"},
+-      el("div", {class: "field-row"}, on, mod, el("span", {class: "field-hint", text: "Strength"}), rng, num,
+-        el("span", {class: "field-hint", text: "Copies"}), cp,
+-        el("button", {class: "btn btn-sm", text: "✕", title: "Remove this row", onclick: () => {
++      el("div", {class: "field-row"}, on, mod, el("span", {class: "field-hint", text: "强度"}), rng, num,
++        el("span", {class: "field-hint", text: "副本数"}), cp,
++        el("button", {class: "btn btn-sm", text: "✕", title: "移除此行", onclick: () => {
+           if (S.rm.rows.length > 1) S.rm.rows.splice(i, 1);
+           else S.rm.rows[0] = {on: true, mod: S.rm.info.none, value: 1, copies: 1};   // the last row empties instead
+           rmDrawRows(); rmChanged();
+@@ -11352,7 +11335,7 @@ async function rmLoraInfo(replaceRows) {
+   if (replaceRows && r.refs && r.refs.length) {   // a ReFLoRA: its own RefMods become the rows
+     S.rm.rows = r.refs.slice(0, S.rm.info.max_rows).map((n) => ({on: true, mod: n, value: 1, copies: 1}));
+     rmDrawRows();
+-    $("rmStatus").textContent = `Opened the ReFLoRA ${path.split(/[\\/]/).pop()} - press Render.`;
++    $("rmStatus").textContent = `已打开 ReFLoRA ${path.split(/[\\/]/).pop()}，可点击「生成」。`;
+   }
+   rmChanged();
+ }
+@@ -11363,7 +11346,7 @@ function rmTitles() {
+   const mode = lora ? $("rmCompare").selectedIndex : 0;
+   $("rmBaseCap").textContent = [lora ? "LoRA alone (no mod, same seed)" : "No mod (base, same seed)",
+     "Mods alone (no LoRA, same seed)", "Neither (base, same seed)"][mode];
+-  if (!S.rm.left) $("rmTweakCap").textContent = lora ? "LoRA + mods" : "With mods";
++  if (!S.rm.left) $("rmTweakCap").textContent = lora ? "LoRA + Mod" : "启用 Mod";
+ }
+ 
+ // curves -----------------------------------------------------------------------------------------------------------
+@@ -11439,7 +11422,7 @@ async function rmGraphs() {
+   S.rm.graphs = r.presets;
+   rmFill("rmGraph", r.presets.map((p, i) => i), r.presets.map((p) => p.name));
+   $("rmGraph").disabled = $("rmGraphUse").disabled = !r.presets.length;
+-  $("rmGraphNote").textContent = r.presets.length ? "" : "none in <RefMod folder>/graph_presets";
++  $("rmGraphNote").textContent = r.presets.length ? "" : "<RefMod 文件夹>/graph_presets 中没有预设";
+ }
+ 
+ // rendering --------------------------------------------------------------------------------------------------------
+@@ -11508,14 +11491,14 @@ async function rmGo(kind) {
+   rmRemember();
+   try {
+     const r = await api(`/api/refmod/${kind}`, {state: rmState(), sweep: $("rmSweepKind").value});
+-    $("rmStatus").textContent = kind === "sweep" ? `Sweep: ${$("rmSweepKind").value}…`
+-      : !r.active ? "No active mod - rendering With mods as the plain base." : r.need_base ? "Rendering With mods, then the comparison…" : "Rendering With mods…";
++    $("rmStatus").textContent = kind === "sweep" ? `正在生成参数对比：${$("rmSweepKind").value}…`
++      : !r.active ? "没有启用的 Mod；「启用 Mod」一侧将使用基础模型。" : r.need_base ? "正在生成启用 Mod 的结果，然后生成对照…" : "正在生成启用 Mod 的结果…";
+     rmPollStart();
+   } catch (e) { $("rmStatus").textContent = e.message; }
+ }
+ 
+ async function rmAct(path, body, say) {
+-  $("rmActStatus").textContent = "Working…";
++  $("rmActStatus").textContent = "正在处理…";
+   try { const r = await api(path, body); $("rmActStatus").textContent = say(r); return r; }
+   catch (e) { $("rmActStatus").textContent = e.message; return null; }
+ }
+@@ -11529,7 +11512,7 @@ async function refmodOpen() {
+     S.rm.wired = true;
+     try { S.rm.info = await api("/api/refmod/info"); } catch (e) { $("rmStatus").textContent = e.message; return; }
+     const I = S.rm.info;
+-    if (!I.families.length) { $("rmStatus").textContent = "No model offers RefMod Toolkit."; $("rmRender").disabled = $("rmSweep").disabled = true; return; }
++    if (!I.families.length) { $("rmStatus").textContent = "当前没有支持 RefMod 工具箱的模型。"; $("rmRender").disabled = $("rmSweep").disabled = true; return; }
+     rmFill("rmFamily", I.families.map((f) => f.key), I.families.map((f) => f.name));
+     $("rmFamRow").style.display = I.families.length > 1 ? "" : "none";
+     rmFill("rmModel", I.models); rmFill("rmBase", I.bases);
+@@ -11581,14 +11564,14 @@ function rmWire() {
+   $("rmHints").addEventListener("click", async () => {
+     await rmCalc();
+     const h = S.rm.calc.hints, cur = $("rmPrompt").value.trim();
+-    if (!h) { $("rmStatus").textContent = "No active mod carries a description - nothing to add."; return; }
++    if (!h) { $("rmStatus").textContent = "启用的 Mod 没有可追加的描述。"; return; }
+     if (!cur.includes(h)) { $("rmPrompt").value = cur ? `${cur}, ${h}` : h; rmChanged(); }
+   });
+   $("rmLabels").addEventListener("click", async () => {
+     $("rmNumbered").checked = true;
+     await rmCalc();
+     const lines = S.rm.calc.ref_map || [];
+-    if (!lines.length) { $("rmStatus").textContent = "No active mod - nothing to number."; return; }
++    if (!lines.length) { $("rmStatus").textContent = "没有启用的 Mod 可编号。"; return; }
+     const labels = lines.map((l) => l.split(" = ")[0]).join(", "), cur = $("rmPrompt").value.trim();
+     if (!cur.includes(labels)) $("rmPrompt").value = cur ? `${cur}, ${labels}` : labels;
+     rmChanged();
+@@ -11598,7 +11581,7 @@ function rmWire() {
+   $("rmCancel").addEventListener("click", () => api("/api/refmod/cancel", {}).then(rmPollStart).catch(() => {}));
+   $("rmUnload").addEventListener("click", async () => {
+     await api("/api/studio/reset", {}).catch(() => {});   // the shared GPU worker quits (Studio's Unload)
+-    $("rmStatus").textContent = "Model unloaded - the next Render loads it again.";
++    $("rmStatus").textContent = "已卸载模型，下次生成会重新加载。";
+   });
+   playTogether($("rmPlayBothBtn"), () => ["rmTweakVid", "rmBaseVid"]);
+   // curve presets and the pack's graph presets
+@@ -11619,13 +11602,13 @@ function rmWire() {
+     let r;
+     try {
+       r = await api("/api/refmod/curve_save", {name, state: rmState()});
+-      if (r.exists && confirm(`Replace the curve preset '${r.name}'?`)) r = await api("/api/refmod/curve_save", {name, state: rmState(), overwrite: true});
++      if (r.exists && confirm(`覆盖曲线预设“${r.name}”吗？`)) r = await api("/api/refmod/curve_save", {name, state: rmState(), overwrite: true});
+     } catch (e) { $("rmStatus").textContent = e.message; return; }
+-    if (r.ok) { rmPresets(r.presets); $("rmCurvePreset").value = r.name; $("rmStatus").textContent = `Curve preset '${r.name}' saved.`; }
++    if (r.ok) { rmPresets(r.presets); $("rmCurvePreset").value = r.name; $("rmStatus").textContent = `已保存曲线预设“${r.name}”。`; }
+   });
+   $("rmCurveDel").addEventListener("click", async () => {
+     const name = $("rmCurvePreset").value;
+-    if (!name || !confirm(`Delete the curve preset '${name}'?`)) return;
++    if (!name || !confirm(`删除曲线预设“${name}”吗？`)) return;
+     const r = await api("/api/refmod/curve_delete", {name}).catch((e) => ({error: e.message}));
+     if (r.presets) rmPresets(r.presets);
+   });
+@@ -11633,7 +11616,7 @@ function rmWire() {
+     const p = (S.rm.graphs || [])[Number($("rmGraph").value)];
+     if (!p) return;
+     rmSetCurve("Fc", p.curve); rmChanged();
+-    $("rmStatus").textContent = `Fade from ${p.name}: ${p.curve[0]} / ${p.curve[1]} / ${Number(p.curve[2]).toFixed(2)}.`;
++    $("rmStatus").textContent = `从 ${p.name} 取得过渡参数：${p.curve[0]}／${p.curve[1]}／${Number(p.curve[2]).toFixed(2)}。`;
+   });
+   $("rmGraphImport").addEventListener("click", () => {     // a graph preset from anywhere (the desktop's Import…)
+     const folder = $("rmFolder").value.trim();
+@@ -11641,7 +11624,7 @@ function rmWire() {
+       try {
+         const r = await api("/api/refmod/graph", {path: p});
+         rmSetCurve("Fc", r.curve); rmChanged();
+-        $("rmStatus").textContent = `Fade from ${p.split(/[\\/]/).pop()}: ${r.curve[0]} / ${r.curve[1]} / ${Number(r.curve[2]).toFixed(2)}.`;
++        $("rmStatus").textContent = `从 ${p.split(/[\\/]/).pop()} 取得过渡参数：${r.curve[0]}／${r.curve[1]}／${Number(r.curve[2]).toFixed(2)}。`;
+       } catch (e) { $("rmStatus").textContent = e.message; }
+     });
+   });
+@@ -11660,13 +11643,13 @@ function rmWire() {
+     $("rmReadout").style.display = $("rmReadoutCopy").style.display = show ? "" : "none";
+   });
+   $("rmReadoutCopy").addEventListener("click", async () => {
+-    try { await navigator.clipboard.writeText($("rmReadout").textContent); $("rmActStatus").textContent = "ComfyUI settings copied."; }
+-    catch (e) { $("rmActStatus").textContent = "Select the text and copy it (the browser blocked the clipboard)."; }
++    try { await navigator.clipboard.writeText($("rmReadout").textContent); $("rmActStatus").textContent = "已复制 ComfyUI 设置。"; }
++    catch (e) { $("rmActStatus").textContent = "浏览器禁止访问剪贴板，请选中文本并手动复制。"; }
+   });
+   $("rmSetupSave").addEventListener("click", async () => {
+     const name = $("rmSetupName").value.trim();
+     let r = await rmAct("/api/refmod/setup_save", {name, data: rmState()}, (x) => x.ok ? `Setup saved: ${x.name}.` : "");
+-    if (r && r.exists && confirm(`Replace the setup '${r.name}'?`)) r = await rmAct("/api/refmod/setup_save", {name, data: rmState(), overwrite: true}, (x) => `Setup saved: ${x.name}.`);
++    if (r && r.exists && confirm(`覆盖方案“${r.name}”吗？`)) r = await rmAct("/api/refmod/setup_save", {name, data: rmState(), overwrite: true}, (x) => `Setup saved: ${x.name}.`);
+     if (r && r.setups) { rmPresets(null, r.setups); $("rmSetup").value = r.name; }
+   });
+   $("rmSetupLoad").addEventListener("click", async () => {
+@@ -11680,7 +11663,7 @@ function rmWire() {
+   });
+   $("rmBake").addEventListener("click", async () => {
+     const row = $("rmBakeRow").value;
+-    if (row === "") { $("rmActStatus").textContent = "No active mod with a strength above 0."; return; }
++    if (row === "") { $("rmActStatus").textContent = "没有启用且强度大于 0 的 Mod。"; return; }
+     const r = await rmAct("/api/refmod/bake", {state: rmState(), row: Number(row), name: $("rmBakeName").value.trim()}, (x) => x.message);
+     if (r) rmRescan(true);
+   });
+@@ -11723,7 +11706,7 @@ function clipLoopInit() {
+ 
+ function playTogether(btn, ids) {
+   const media = () => ids().map((id) => $(id)).filter((m) => m && m.getAttribute("src"));
+-  const label = () => { btn.textContent = media().some((m) => !m.paused) ? "⏸ Pause together" : "▶ Play together"; };
++  const label = () => { btn.textContent = media().some((m) => !m.paused) ? "⏸ 一起暂停" : "▶ 一起播放"; };
+   btn.addEventListener("click", () => {
+     const ms = media();
+     if (ms.some((m) => !m.paused)) { ms.forEach((m) => m.pause()); return label(); }
+diff --git a/src/fizgig/web/static/index.html b/src/fizgig/web/static/index.html
+index fc420c7..79a65d9 100644
+--- a/src/fizgig/web/static/index.html
++++ b/src/fizgig/web/static/index.html
+@@ -1638,27 +1515,23 @@
+           <div class="tab-banner">
+-            <h1>RefMod Toolkit</h1>
+-            <p>Try RefMods and ReFLoRAs before ComfyUI: a still or a short clip with them and without them, side by side
+-              on the same seed. Every dial here is a setting on the ComfyUI nodes, so what works here is what to type there.</p>
++            <h1>RefMod 工具箱</h1>
++            <p>把启用和禁用 RefMod 或 ReFLoRA 的同种子图像、短片并排比较。此处的控制项对应 ComfyUI 节点设置，验证后可直接照填。</p>
+           </div>
+           <div class="section-card">
+-            <div class="card-title"><span>Setup</span></div>
+-            <div class="card-desc">A RefMod is a few reference pictures of a person or a style packed into a small file;
+-              ComfyUI's RefMod nodes (ComfyUI-MiniMaxH3Mod) add it to a render with no training. A ReFLoRA is a LoRA and
+-              its RefMods in one file (ComfyUI-MiniMaxH3RefLoRA). The model files come from Preferences; the first
+-              Render loads the model.</div>
++            <div class="card-title"><span>设置</span></div>
++            <div class="card-desc">RefMod 将人物或风格参考图打包成小文件，ComfyUI-MiniMaxH3Mod 无需训练即可使用。ReFLoRA 将 LoRA 和 RefMod 合在一个文件中（ComfyUI-MiniMaxH3RefLoRA）。模型文件来自偏好设置，首次生成会加载模型。</div>
+             <div class="card-content">
+-              <div class="field-row" id="rmFamRow"><span class="field-label">Model:</span><select id="rmFamily" class="w-combo"></select></div>
+-              <div class="field-row"><span class="field-label">RefMod folder:</span><input type="text" id="rmFolder" class="w-path"
+-                title="ComfyUI reads models/refmods; Fizgig writes new mods to the RefMod model's Output folder on the Training tab - point both at the same place.">
+-                <button class="btn" id="rmFolderPick">Choose…</button>
+-                <button class="btn" id="rmRescan" title="Look for new mods (one you have just made, say)">↻ Refresh</button></div>
++              <div class="field-row" id="rmFamRow"><span class="field-label">模型：</span><select id="rmFamily" class="w-combo"></select></div>
++              <div class="field-row"><span class="field-label">RefMod 目录：</span><input type="text" id="rmFolder" class="w-path"
++                title="ComfyUI 读取 models/refmods；Fizgig 将新 Mod 写入训练页的 RefMod 输出目录。可让两者指向同一位置。">
++                <button class="btn" id="rmFolderPick">选择…</button>
++                <button class="btn" id="rmRescan" title="查找新创建或放入目录的 Mod">↻ 刷新</button></div>
+               <div class="field-hint rm-hint" id="rmScanNote"></div>
+-              <div class="field-row"><span class="field-label">Checkpoint:</span><select id="rmModel" class="w-combo"
+-                title="Which H3 the mods run on. A mod does best on the model it was made for; pick the one you use in ComfyUI."></select></div>
+-              <div class="field-row"><span class="field-label">Base:</span><select id="rmBase" class="w-combo"
+-                title="int8 on big cards, streamed blocks for long clips, NF4 for the smallest footprint."></select>
+-                <button class="btn" id="rmUnload" title="Free the GPU: the model leaves the card (the next Render loads it again).">Unload model</button></div>
+-              <div class="field-row"><span class="field-label">LoRA or ReFLoRA:</span><input type="text" id="rmLora" class="w-path"
+-                placeholder="optional">
+-                <button class="btn" id="rmLoraPick">Choose…</button><button class="btn" id="rmLoraClear">Clear</button></div>
++              <div class="field-row"><span class="field-label">检查点：</span><select id="rmModel" class="w-combo"
++                title="选择运行 Mod 的 H3 检查点。Mod 通常在制作时使用的模型上效果最佳，推荐与 ComfyUI 一致。"></select></div>
++              <div class="field-row"><span class="field-label">基础模型：</span><select id="rmBase" class="w-combo"
++                title="大显存可用 int8，长片可用分块流式加载，NF4 显存占用最低。"></select>
++                <button class="btn" id="rmUnload" title="卸载模型释放显卡，下次生成会重新加载。">卸载模型</button></div>
++              <div class="field-row"><span class="field-label">LoRA 或 ReFLoRA：</span><input type="text" id="rmLora" class="w-path"
++                placeholder="可选">
++                <button class="btn" id="rmLoraPick">选择…</button><button class="btn" id="rmLoraClear">清空</button></div>
+               <div class="field-hint rm-hint rm-accent" id="rmLoraInfo"></div>
+@@ -1667,7 +1540,6 @@
+           <div class="section-card">
+-            <div class="card-title"><span>Mods</span><span class="rm-tokens" id="rmTokens"
+-              title="Reference tokens the model attends to on every step: each mod's T × (H/2) × (W/2), times its copies. The pack caps a mod at 5 120; a bundle well over that slows every step and starves the prompt.">Tokens: 0</span></div>
+-            <div class="card-desc">One mod per row; untick a row to leave it out. <b>Strength</b>: 0 off, 1 as stored.
+-              <b>Copies</b>: how many times it rides in the bundle - more pull harder, each costs its tokens. A second row
+-              shows two mods together, the way two loader slots run them in ComfyUI. Nothing here edits a mod file.</div>
++            <div class="card-title"><span>参考模组</span><span class="rm-tokens" id="rmTokens"
++              title="每步处理的参考 token 数：每个 Mod 的 T × (H/2) × (W/2) 乘以副本数。单个 Mod 上限为 5,120；组合明显超出会减慢每步，并削弱提示词影响。">Token 数：0</span></div>
++            <div class="card-desc">每行一个 Mod，取消勾选即可排除。 <b>强度</b>：0 为关闭，1 为原始强度。
++              <b>副本数</b>：增加副本会加强影响，每份都增加 token 数。另加一行可同时比较两个 Mod，相当于 ComfyUI 中使用两个加载槽。不会修改 Mod 文件。</div>
+             <div class="card-content">
+@@ -1675,3 +1547,3 @@
+               <div id="rmRows"></div>
+-              <div class="field-row"><button class="btn" id="rmAddRow">+ Add a mod row</button></div>
++              <div class="field-row"><button class="btn" id="rmAddRow">+ 添加一行 Mod</button></div>
+             </div>
+@@ -1679,40 +1551,33 @@
+           <div class="section-card">
+-            <div class="card-title"><span>Apply</span></div>
+-            <div class="card-desc">How the mods are applied while the picture renders - each control is a setting on the
+-              pack's Apply and Step Curve nodes (named in brackets), so what you find here is what you type into ComfyUI.</div>
++            <div class="card-title"><span>应用</span></div>
++            <div class="card-desc">控制生成期间如何应用 Mod。各项对应 ComfyUI 插件中的 Apply 和 Step Curve 节点（见括号），可将结果直接填入对应节点。</div>
+             <div class="card-content">
+-              <div class="rm-warn" id="rmNumNote" style="display:none">Numbered references is on, so the render takes the
+-                pack's Text Encode path: each row's Strength only. Retention, the fades, Shuffle and the Step Curve are not
+-                applied, because that ComfyUI graph has no Apply or Step Curve node.</div>
+-              <div class="field-row"><span class="field-label">Strength:</span>
++              <div class="rm-warn" id="rmNumNote" style="display:none">已启用编号参考，生成通过 Text Encode，仅使用每行强度。该流程没有 Apply 或 Step Curve 节点，因此保留度、过渡、打乱和步数曲线不生效。</div>
++              <div class="field-row"><span class="field-label">强度：</span>
+                 <input type="range" id="rmRet" min="0" max="1" step="0.01" value="1" class="rm-slider">
+                 <input type="text" id="rmRetNum" class="w-num" value="1.00"><span id="rmRetPresets" class="st-inline"></span></div>
+-              <div class="field-hint rm-hint">(Apply's Retention) How much of the references reaches the picture: 1.0 as
+-                stored, 0.4 keeps the look and frees the scene, 0 off. It multiplies every row's own strength.</div>
+-              <div class="field-row"><span class="field-label">Shuffle seed:</span><input type="text" id="rmScramble" class="w-num" value="-1">
+-                <button class="btn btn-sm" id="rmScrRand">🎲 Random</button><button class="btn btn-sm" id="rmScrOff">Off</button></div>
+-              <div class="field-hint rm-hint">(Apply's Scramble seed) -1 keeps your row order; any seed shuffles the bundle
+-                and keeps a random half or more, so a different reference leads. Only matters with more than one entry.</div>
+-              <div class="field-row"><span class="field-label">Fade across clip:</span>
+-                <span class="field-hint">where</span><select id="rmFcDir" class="w-combo st-small-select"></select>
+-                <span class="field-hint">shape</span><select id="rmFcShape" class="w-combo st-small-select"></select>
+-                <span class="field-hint">amount</span><input type="range" id="rmFcVal" min="0" max="1" step="0.01" class="rm-slider-sm">
++              <div class="field-hint rm-hint">（Apply 的 Retention）控制参考特征传入画面的程度：1.0 原样，0.4 保留外貌但让场景更自由，0 关闭。会乘以每行强度。</div>
++              <div class="field-row"><span class="field-label">打乱种子：</span><input type="text" id="rmScramble" class="w-num" value="-1">
++                <button class="btn btn-sm" id="rmScrRand">🎲 随机</button><button class="btn btn-sm" id="rmScrOff">关闭</button></div>
++              <div class="field-hint rm-hint">（Apply 的 Scramble seed）-1 保持行顺序，其他种子会打乱并随机保留至少一半，使不同参考主导。只有多于一项时才有效。</div>
++              <div class="field-row"><span class="field-label">片段内过渡：</span>
++                <span class="field-hint">位置</span><select id="rmFcDir" class="w-combo st-small-select"></select>
++                <span class="field-hint">形状</span><select id="rmFcShape" class="w-combo st-small-select"></select>
++                <span class="field-hint">幅度</span><input type="range" id="rmFcVal" min="0" max="1" step="0.01" class="rm-slider-sm">
+                 <span class="st-chip" id="rmFcValNum"></span></div>
+-              <div class="field-hint rm-hint">(Apply's Frame curve - video mods only) How strongly a video mod's frames
+-                apply along its length; a still mod has one frame and ignores it.</div>
+-              <div class="field-row"><span class="field-label">Change during render:</span>
+-                <label class="checkbox-label"><input type="checkbox" id="rmScOn"> On</label>
+-                <span class="field-hint">where</span><select id="rmScDir" class="w-combo st-small-select"></select>
+-                <span class="field-hint">shape</span><select id="rmScShape" class="w-combo st-small-select"></select>
+-                <span class="field-hint">amount</span><input type="range" id="rmScVal" min="0" max="1" step="0.01" class="rm-slider-sm">
++              <div class="field-hint rm-hint">（Apply 的 Frame curve，仅视频 Mod）沿视频时间调整参考帧强度。静态 Mod 只有一帧，不受影响。</div>
++              <div class="field-row"><span class="field-label">生成过程中变化：</span>
++                <label class="checkbox-label"><input type="checkbox" id="rmScOn"> 开启</label>
++                <span class="field-hint">位置</span><select id="rmScDir" class="w-combo st-small-select"></select>
++                <span class="field-hint">形状</span><select id="rmScShape" class="w-combo st-small-select"></select>
++                <span class="field-hint">幅度</span><input type="range" id="rmScVal" min="0" max="1" step="0.01" class="rm-slider-sm">
+                 <span class="st-chip" id="rmScValNum"></span></div>
+-              <div class="field-hint rm-hint">(the Step Curve node) Off: the same strength at every step. concept_at_start
+-                keeps the references strong while the structure forms, then eases off for the texture steps.</div>
++              <div class="field-hint rm-hint">（Step Curve 节点）关闭时每步强度相同。concept_at_start 在结构成形时加强参考，之后在处理纹理时减弱。</div>
+               <canvas id="rmCurves" width="560" height="150" class="rm-curves"></canvas>
+-              <div class="field-row"><span class="field-label">Curve presets:</span><select id="rmCurvePreset" class="w-combo st-small-select"></select>
+-                <input type="text" id="rmCurveName" class="w-num rm-name" placeholder="name">
+-                <button class="btn btn-sm" id="rmCurveSave">Save</button><button class="btn btn-sm" id="rmCurveDel">Delete</button></div>
+-              <div class="field-row"><span class="field-label">ComfyUI graph preset:</span><select id="rmGraph" class="w-combo st-small-select"></select>
+-                <button class="btn btn-sm" id="rmGraphUse">Use for the fade</button>
+-                <button class="btn btn-sm" id="rmGraphImport" title="A graph preset kept anywhere else: a .png (or .json) the pack's Apply node saved">Import…</button><span class="field-hint" id="rmGraphNote"></span></div>
++              <div class="field-row"><span class="field-label">曲线预设：</span><select id="rmCurvePreset" class="w-combo st-small-select"></select>
++                <input type="text" id="rmCurveName" class="w-num rm-name" placeholder="名称">
++                <button class="btn btn-sm" id="rmCurveSave">保存</button><button class="btn btn-sm" id="rmCurveDel">删除</button></div>
++              <div class="field-row"><span class="field-label">ComfyUI 工作流预设：</span><select id="rmGraph" class="w-combo st-small-select"></select>
++                <button class="btn btn-sm" id="rmGraphUse">用于过渡</button>
++                <button class="btn btn-sm" id="rmGraphImport" title="可导入其他位置的工作流预设，即插件 Apply 节点保存的 PNG 或 JSON。">导入…</button><span class="field-hint" id="rmGraphNote"></span></div>
+             </div>
+@@ -1720,29 +1585,28 @@
+           <div class="section-card">
+-            <div class="card-title"><span>Render</span></div>
+-            <div class="card-desc">The left picture is your setup; the right is the same seed without it (rendered once and
+-              kept while its settings hold). Click a still to see it full size.</div>
++            <div class="card-title"><span>生成</span></div>
++            <div class="card-desc">左侧是启用当前设置的结果，右侧是同种子下的对照。设置不变时复用右侧结果；点击图片可查看原尺寸。</div>
+             <div class="card-content">
+-              <div class="field-row rm-top"><span class="field-label">Prompt:</span><textarea id="rmPrompt" rows="3" spellcheck="false" class="w-path rm-prompt"></textarea>
+-                <button class="btn btn-sm" id="rmHints" title="Append every active mod's 'concept_type: description' - the Loader node's prompt_hint output">+ mod hints</button></div>
++              <div class="field-row rm-top"><span class="field-label">提示词：</span><textarea id="rmPrompt" rows="3" spellcheck="false" class="w-path rm-prompt"></textarea>
++                <button class="btn btn-sm" id="rmHints" title="追加所有启用 Mod 的「概念类型：描述」，即 Loader 节点的 prompt_hint 输出。">+ Mod 提示</button></div>
+               <div class="field-row"><span class="field-label"></span>
+-                <label class="checkbox-label" title="Each active mod is shown to the text encoder as a numbered picture or video, the way the pack's H3 RefMod Text Encode node does, so the prompt can say 'the woman in <Picture 1>'. Costs a decode per mod."><input type="checkbox" id="rmNumbered"> Numbered references (Text Encode node)</label>
+-                <span class="field-hint" id="rmRefMap"></span><button class="btn btn-sm" id="rmLabels">+ labels</button></div>
+-              <div class="field-row"><span class="field-label">Seed:</span><input type="text" id="rmSeed" class="w-num" value="300">
++                <label class="checkbox-label" title="将每个启用的 Mod 作为编号图片或视频交给文本编码器，对应 H3 RefMod Text Encode 节点。提示词可用 &lt;Picture 1&gt; 等引用；每个 Mod 需额外解码。"><input type="checkbox" id="rmNumbered"> 编号参考（Text Encode 节点）</label>
++                <span class="field-hint" id="rmRefMap"></span><button class="btn btn-sm" id="rmLabels">+ 标签</button></div>
++              <div class="field-row"><span class="field-label">随机种子：</span><input type="text" id="rmSeed" class="w-num" value="300">
+                 <button class="btn btn-sm" id="rmSeedRand">🎲</button>
+-                <span class="field-hint">Length</span><select id="rmLength" class="w-combo st-small-select"></select>
+-                <span class="field-hint">Size</span><select id="rmW" class="w-combo st-small-select"></select><span class="field-hint">×</span>
++                <span class="field-hint">时长</span><select id="rmLength" class="w-combo st-small-select"></select>
++                <span class="field-hint">大小</span><select id="rmW" class="w-combo st-small-select"></select><span class="field-hint">×</span>
+                 <select id="rmH" class="w-combo st-small-select"></select></div>
+-              <div class="field-row"><span class="field-label">Steps:</span><input type="text" id="rmSteps" class="w-num" value="4">
++              <div class="field-row"><span class="field-label">步数：</span><input type="text" id="rmSteps" class="w-num" value="4">
+                 <span class="field-hint">Turbo</span><input type="text" id="rmTurbo" class="w-num" value="1.0"
+-                  title="Turbo LoRA strength: 6 steps at 0.75 is the training-preview regime, 4 at 1.0 the fast dial, 0 = off (20 steps, slow).">
+-                <label class="checkbox-label" title="Decode the clip's soundtrack (needs the audio VAE in Preferences)"><input type="checkbox" id="rmSound" checked> Sound</label>
+-                <label class="checkbox-label" title="Put up the pass-2 estimate while the remaining passes run"><input type="checkbox" id="rmEarly" checked> Show early</label></div>
+-              <div class="field-row"><button class="btn btn-primary" id="rmRender">▶ Render</button>
+-                <button class="btn" id="rmCancel" disabled>Cancel</button>
+-                <span class="st-inline" id="rmCompareBox" style="display:none"><span class="field-hint">Right-hand picture</span>
++                  title="Turbo LoRA 强度：0.75 配 6 步对应训练预览；1.0 配 4 步用于快速生成；关闭为 0，通常需 20 步。">
++                <label class="checkbox-label" title="解码片段音轨，需要在偏好设置中配置音频 VAE。"><input type="checkbox" id="rmSound" checked> 声音</label>
++                <label class="checkbox-label" title="在后续阶段继续运行时，先显示第 2 阶段的估计结果。"><input type="checkbox" id="rmEarly" checked> 提前预览</label></div>
++              <div class="field-row"><button class="btn btn-primary" id="rmRender">▶ 生成</button>
++                <button class="btn" id="rmCancel" disabled>取消</button>
++                <span class="st-inline" id="rmCompareBox" style="display:none"><span class="field-hint">右侧对照</span>
+                   <select id="rmCompare" class="w-combo st-small-select"
+-                    title="What the right-hand picture leaves out: the mods (the LoRA alone), the LoRA (the mods alone), or both (the base model)."></select></span></div>
+-              <div class="field-row"><button class="btn" id="rmSweep" title="The current setup as a row of short clips with ONE dial stepped through its useful values - the quickest way to see what a control does to this mod.">▶ Render sweep</button>
+-                <span class="field-hint">of</span><select id="rmSweepKind" class="w-combo st-small-select"></select></div>
+-              <div class="field-row"><span class="rm-status" id="rmStatus">Set up your mods, then Render.</span></div>
++                    title="右侧可排除 Mod（仅 LoRA）、排除 LoRA（仅 Mod），或两者都排除（基础模型）。"></select></span></div>
++              <div class="field-row"><button class="btn" id="rmSweep" title="保持当前设置，只对一个参数取多个值生成一排短片，快速看出此控制项对 Mod 的影响。">▶ 生成参数对比</button>
++                <span class="field-hint">每段</span><select id="rmSweepKind" class="w-combo st-small-select"></select></div>
++              <div class="field-row"><span class="rm-status" id="rmStatus">设置 Mod 后点击生成。</span></div>
+               <div class="run-bar"><span id="rmBar" style="width:0"></span></div>
+@@ -1750,11 +1614,11 @@
+                 <figure class="gallery-item st-pane"><img id="rmTweak" alt=""><video id="rmTweakVid" controls loop muted playsinline preload="auto" style="display:none"></video>
+-                  <figcaption id="rmTweakCap">With mods</figcaption></figure>
++                  <figcaption id="rmTweakCap">启用 Mod</figcaption></figure>
+                 <figure class="gallery-item st-pane"><img id="rmBaseImg" alt=""><video id="rmBaseVid" controls loop muted playsinline preload="auto" style="display:none"></video>
+-                  <figcaption id="rmBaseCap">No mod (base, same seed)</figcaption></figure>
++                  <figcaption id="rmBaseCap">无 Mod（基础模型、同种子）</figcaption></figure>
+               </div>
+-              <div class="field-row" id="rmPlayBoth" style="display:none"><button class="btn btn-sm" id="rmPlayBothBtn">▶ Play together</button>
+-                <span class="field-hint">Loop</span><select id="rmLoopMode" class="w-combo st-small-select clip-loop-mode" title="Repeat plays the clip again from its start. Ping-pong plays it forward then backward (its sound on the way out only)."><option value="repeat">Repeat</option><option value="pingpong">Ping-pong</option></select></div>
++              <div class="field-row" id="rmPlayBoth" style="display:none"><button class="btn btn-sm" id="rmPlayBothBtn">▶ 一起播放</button>
++                <span class="field-hint">循环</span><select id="rmLoopMode" class="w-combo st-small-select clip-loop-mode" title="重复：从头播放。往返：先正放再倒放，仅正放时有声音。"><option value="repeat">重复</option><option value="pingpong">往返</option></select></div>
+               <div id="rmSweepBox" style="display:none">
+-                <div class="rm-sub">Sweep <span class="field-hint" id="rmSweepName"></span>
+-                  <button class="btn btn-sm" id="rmStrip">💾 Save strip</button></div>
++                <div class="rm-sub">参数对比 <span class="field-hint" id="rmSweepName"></span>
++                  <button class="btn btn-sm" id="rmStrip">💾 保存对比条</button></div>
+                 <div class="rm-strip" id="rmChips"></div>
+@@ -1762,3 +1626,3 @@
+               <div id="rmHistBox" style="display:none">
+-                <div class="rm-sub">History <span class="field-hint">(last 12 - click one to put it back on the left)</span></div>
++                <div class="rm-sub">历史权重 <span class="field-hint">（最近 12 项，点击恢复到左侧）</span></div>
+                 <div class="rm-strip" id="rmHist"></div>
+@@ -1768,26 +1632,22 @@
+           <div class="section-card">
+-            <div class="card-title"><span>Actions</span></div>
+-            <div class="card-desc">Take the result to ComfyUI. <b>ComfyUI settings</b>: the node values that give the same
+-              render with the mod files as they are. <b>Bake</b> is the one thing here that writes a mod: one row's mod
+-              with its Strength, the master Strength, its Copies and the fade folded in, so it loads at 1.0 with no curve
+-              (one mod per file - two mods together are two loader slots). Shuffle and the step curve act at render time
+-              and cannot be baked.</div>
++            <div class="card-title"><span>操作</span></div>
++            <div class="card-desc">将结果带到 ComfyUI 中使用。 <b>ComfyUI 设置</b>：使用现有 Mod 文件获得相同结果所需的节点参数。 <b>固化</b> 将某行 Mod 的行强度、总强度、副本数和过渡写入新文件。加载时强度为 1.0，无需曲线。一文件只存一个 Mod，同时用两个 Mod 需两个加载槽。打乱和步数曲线仅在生成时生效，不能固化。</div>
+             <div class="card-content">
+-              <div class="field-row"><span class="field-label">Save to:</span><input type="text" id="rmOut" class="w-path"
+-                title="Where Save preview and Save strip put their files"><button class="btn" id="rmOutPick">Choose…</button>
+-                <button class="btn" id="rmSavePrev">💾 Save preview</button></div>
+-              <div class="field-row"><span class="field-label">Setup:</span><select id="rmSetup" class="w-combo st-small-select"></select>
+-                <button class="btn btn-sm" id="rmSetupLoad">Load</button>
+-                <input type="text" id="rmSetupName" class="w-num rm-name" placeholder="name">
+-                <button class="btn btn-sm" id="rmSetupSave">Save</button>
+-                <span class="field-hint">this whole tab</span></div>
+-              <div class="field-row"><span class="field-label">ComfyUI:</span><button class="btn" id="rmReadoutBtn">📋 ComfyUI settings</button>
+-                <button class="btn btn-sm" id="rmReadoutCopy" style="display:none">Copy</button></div>
++              <div class="field-row"><span class="field-label">保存到：</span><input type="text" id="rmOut" class="w-path"
++                title="保存预览与对比条的输出目录"><button class="btn" id="rmOutPick">选择…</button>
++                <button class="btn" id="rmSavePrev">💾 保存预览</button></div>
++              <div class="field-row"><span class="field-label">方案：</span><select id="rmSetup" class="w-combo st-small-select"></select>
++                <button class="btn btn-sm" id="rmSetupLoad">加载</button>
++                <input type="text" id="rmSetupName" class="w-num rm-name" placeholder="名称">
++                <button class="btn btn-sm" id="rmSetupSave">保存</button>
++                <span class="field-hint">整页设置</span></div>
++              <div class="field-row"><span class="field-label">ComfyUI：</span><button class="btn" id="rmReadoutBtn">📋 ComfyUI 设置</button>
++                <button class="btn btn-sm" id="rmReadoutCopy" style="display:none">复制</button></div>
+               <pre class="rm-readout" id="rmReadout" style="display:none"></pre>
+-              <div class="field-row"><span class="field-label">Bake:</span><select id="rmBakeRow" class="w-combo st-small-select"></select>
+-                <input type="text" id="rmBakeName" class="w-path rm-name-l" placeholder="new mod name (beside the source)">
+-                <button class="btn" id="rmBake">🧪 Bake as new RefMod</button></div>
+-              <div class="field-row" id="rmRflRow" style="display:none"><span class="field-label">ReFLoRA:</span>
+-                <input type="text" id="rmRflName" class="w-path rm-name-l" placeholder="file name (beside the LoRA)">
+-                <button class="btn" id="rmRfl" title="The LoRA and the references of the ticked rows, as they are, in one file for ComfyUI's Load H3 RefLoRA node">📦 Save as ReFLoRA</button></div>
++              <div class="field-row"><span class="field-label">固化：</span><select id="rmBakeRow" class="w-combo st-small-select"></select>
++                <input type="text" id="rmBakeName" class="w-path rm-name-l" placeholder="新 Mod 名称，保存到源文件旁">
++                <button class="btn" id="rmBake">🧪 固化为新 RefMod</button></div>
++              <div class="field-row" id="rmRflRow" style="display:none"><span class="field-label">ReFLoRA：</span>
++                <input type="text" id="rmRflName" class="w-path rm-name-l" placeholder="文件名，保存到 LoRA 旁">
++                <button class="btn" id="rmRfl" title="将 LoRA 和勾选行中的参考图原样合为一个文件，供 ComfyUI 的 Load H3 RefLoRA 节点读取。">📦 保存为 ReFLoRA</button></div>
+               <div class="field-hint rm-hint" id="rmActStatus"></div>

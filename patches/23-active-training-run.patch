@@ -1,0 +1,307 @@
+diff --git a/src/fizgig/web/static/app.js b/src/fizgig/web/static/app.js
+index ec55b97..5b5cc1a 100644
+--- a/src/fizgig/web/static/app.js
++++ b/src/fizgig/web/static/app.js
+@@ -2344,8 +2338,8 @@ function sliderLiveDraw(sl) {
+     for (const [k, id] of Object.entries(SL_FIELDS)) $(id).value = sl[k];
+     S.sl.shown = now;
+   }
+-  $("slSay").textContent = sl.waiting ? "Waiting for the end of this epoch…" :
+-    sl.epoch != null ? `Training on these since epoch ${sl.epoch + 1}.` : "";
++  $("slSay").textContent = sl.waiting ? "正在等待本轮结束…" :
++    sl.epoch != null ? `从第 ${sl.epoch + 1} 轮起使用这些参数训练。` : "";
+ }
+ 
+ function wireSliderLive() {
+@@ -2356,7 +2350,7 @@ function wireSliderLive() {
+     try {
+       await api("/api/run/slider_prompts", body);
+       S.sl = {shown: null, edited: false};
+-      $("slSay").textContent = "Waiting for the end of this epoch…";
++      $("slSay").textContent = "正在等待本轮结束…";
+       pollRun();
+     } catch (e) { $("slSay").textContent = e.message; }
+   });
+@@ -2373,8 +2367,8 @@ function held(btn, fn) {
+ }
+ 
+ // Per-image loss, on the run card and Runs & outputs: what it shows, and (greyed) how to turn it on
+-const IL_ON_TIP = "Each training image's loss by epoch, against the rest of the dataset: which images are still being learned, which are done, and what the loss watch decided about each";
+-const IL_OFF_TIP = "Each training image's loss by epoch, and what the loss watch decided about each. To use it, tick one of these on the Training tab before you press Start: Track how each image trains, per-image LR, the look warm-up or auto-recaption.";
++const IL_ON_TIP = "查看每张训练图每轮的损失、哪些图仍在学习，以及损失监测的判断";
++const IL_OFF_TIP = "按轮次查看每张图的损失和监测判断。请在开始训练前开启单图损失跟踪、按图调整学习率、偏离样本预热或自动重标注之一。";
+ 
+ // the queue at a glance, from every tab (the sidebar, under the run, always there) and at the top of the Run card:
+ // what's next, or that it's held and why, with Start queue right there; the queue itself is on Runs & outputs
+@@ -2391,9 +2385,9 @@ function queueSummary(q, r) {
+     if (S.queueSumSig === "empty") return;
+     S.queueSumSig = "empty";
+     side.classList.remove("held");
+-    $("sideQueueBadge").textContent = "Empty";
++    $("sideQueueBadge").textContent = "空";
+     $("sideQueueBadge").dataset.state = "idle";
+-    $("sideQueueList").replaceChildren(el("div", {class: "side-queue-empty", text: "Nothing queued"}));
++    $("sideQueueList").replaceChildren(el("div", {class: "side-queue-empty", text: "暂无排队任务"}));
+     $("sideQueueHeld").textContent = "";
+     $("sideQueueStart").style.display = "none";
+     return;
+@@ -2405,30 +2399,30 @@ function queueSummary(q, r) {
+   S.queueSumSig = sig;
+   side.classList.toggle("held", !!q.held);
+   const badge = $("sideQueueBadge");
+-  badge.textContent = q.held ? "Held" : q.waiting ? "Waiting" : `${n} queued`;
++  badge.textContent = q.held ? "已挂起" : q.waiting ? "等待中" : `${n} 项排队`;
+   badge.dataset.state = q.held ? "paused" : q.waiting ? "pausing" : "running";
+   $("sideQueueList").replaceChildren(...items.slice(0, 3).map((it, i) => el("div", {class: "side-queue-row"},
+     el("span", {class: "n", text: String(i + 1)}), el("span", {class: "name", text: it.lora, title: it.lora}))),
+-    ...(n > 3 ? [el("div", {class: "side-queue-more", text: `+${n - 3} more`})] : []));
+-  $("sideQueueHeld").textContent = q.held ? q.reason || "Press Start queue to carry on." : q.waiting || q.failed || "";
++    ...(n > 3 ? [el("div", {class: "side-queue-more", text: `还有 ${n - 3} 项`})] : []));
++  $("sideQueueHeld").textContent = q.held ? q.reason || "点击「启动队列」继续。" : q.waiting || q.failed || "";
+   $("sideQueueStart").style.display = q.held ? "" : "none";
+   up.classList.toggle("held", !!q.held);
+   up.replaceChildren(...[el("span", {text: q.held ? text : `Up next: ${items.slice(0, 3).map((it, i) => `${i + 1}. ${it.lora}`).join(" · ")}` +
+       (n > 3 ? ` · and ${n - 3} more` : "")}),
+-    q.held ? el("button", {class: "btn btn-sm btn-primary", text: "Start queue",
++    q.held ? el("button", {class: "btn btn-sm btn-primary", text: "启动队列",
+       onclick: () => api("/api/queue/start", {}).then(pollRun).catch((e) => showProblems([e.message]))}) : null,
+-    el("a", {text: "See the queue", onclick: toQueue})].filter(Boolean));
++    el("a", {text: "查看队列", onclick: toQueue})].filter(Boolean));
+ }
+ 
+ // the web UI's own queue: reorder, remove, start or hold
+ function renderWebQueue(q) {
+   const items = q.items || [];
+   const badge = $("webQueueBadge");
+-  badge.textContent = !items.length ? "" : q.held ? "Held" : q.waiting ? "Waiting" : `${items.length} queued`;
++  badge.textContent = !items.length ? "" : q.held ? "已挂起" : q.waiting ? "等待中" : `${items.length} 项排队`;
+   badge.dataset.state = q.held ? "paused" : q.waiting ? "pausing" : "running";
+   $("webQueueState").textContent = q.held ? q.reason : q.waiting ? q.waiting :
+-    items.length ? "The first starts as soon as nothing else is training." :
+-    "Nothing queued. Add to queue on the Training tab lines a run up here.";
++    items.length ? "没有其他任务训练时，第一项会立即开始。" :
++    "队列为空。在训练页点「加入队列」可添加任务。";
+   $("webQueueStart").style.display = q.held ? "" : "none";
+   $("webQueueHold").style.display = q.held || !items.length ? "none" : "";
+   $("webQueueClear").style.display = items.length ? "" : "none";
+@@ -2443,19 +2437,19 @@ function renderWebQueue(q) {
+   host.innerHTML = "";
+   items.forEach((it, i) => host.append(el("div", {class: "checkpoint-row queue-row"},
+     el("span", {class: "checkpoint-name", text: `${i + 1}. ${it.lora}`}),
+-    el("span", {class: "field-hint", text: it.kind === "captions" ? `AI captions · ${it.image_folder} · queued ${it.queued_at}` :
++    el("span", {class: "field-hint", text: it.kind === "captions" ? `AI 标注 · ${it.image_folder} · 排队于 ${it.queued_at}` :
+       `${famName(it.family)} · ${it.image_folder} · queued ${it.queued_at}` +
+       (it.continues ? " · continues from its last save" : "")}),
+     el("span", {class: "queue-actions"},
+-      el("button", {class: "btn btn-sm", text: "↑", title: "Earlier", disabled: i === 0,
++      el("button", {class: "btn btn-sm", text: "↑", title: "向前移", disabled: i === 0,
+         onclick: () => api("/api/queue/move", {id: it.id, delta: -1}).then(pollRun)}),
+-      el("button", {class: "btn btn-sm", text: "↓", title: "Later", disabled: i === items.length - 1,
++      el("button", {class: "btn btn-sm", text: "↓", title: "向后移", disabled: i === items.length - 1,
+         onclick: () => api("/api/queue/move", {id: it.id, delta: 1}).then(pollRun)}),
+-      it.kind === "captions" ? el("button", {class: "btn btn-sm", text: "Edit",
+-        title: "Show its settings on the Captions tab; Save to queue there keeps a change, in its place",
++      it.kind === "captions" ? el("button", {class: "btn btn-sm", text: "编辑",
++        title: "在标注页查看设置；在那里保存到队列会保留原顺序。",
+         onclick: () => ctxSwitch({kind: "capjob", id: it.id}).then(() => showTab("captions"))}) :
+-      el("button", {class: "btn btn-sm", text: "Edit",
+-        title: "Load its settings into the form on the Training tab; Save to queue puts them back in its place",
++      el("button", {class: "btn btn-sm", text: "编辑",
++        title: "将设置载入训练表单；用「保存到队列」写回原位置。",
+         onclick: async () => {
+           try {
+             await ctxSwitch({kind: "queue", id: it.id});
+@@ -2464,7 +2458,7 @@ function renderWebQueue(q) {
+               (it.continues ? " It still continues from its last save, so keep its LoRA name and output folder." : "");
+           } catch (e) { $("runStatus").textContent = e.message; }
+         }}),
+-      el("button", {class: "btn btn-sm", text: "Remove", onclick: () => {
++      el("button", {class: "btn btn-sm", text: "移除", onclick: () => {
+         if (S.editQueue && S.editQueue.id === it.id) queueEditing(null);
+         api("/api/queue/remove", {id: it.id}).then(pollRun);
+       }})))));
+@@ -2576,7 +2570,7 @@ async function pollStats() {
+     host.append(m);
+   }
+   // what's loaded on the GPU now, each a click to its tab
+-  for (const m of s.loaded || []) host.append(el("div", {class: "side-loaded", title: `Open the ${m.tab} tab`,
++  for (const m of s.loaded || []) host.append(el("div", {class: "side-loaded", title: `打开「${m.tab}」页`,
+     onclick: () => showTab(m.tab)}, el("span", {class: "side-loaded-dot"}),
+     el("span", {class: "side-loaded-text", text: m.what + (m.name ? `: ${m.name}` : "")})));
+   // jobs going in the background, wherever you are
+@@ -2586,7 +2580,7 @@ async function pollStats() {
+     const m = meter(j.what, count, frac, false);
+     m.classList.add("side-job");
+     if (!j.total) m.classList.add("indeterminate");
+-    m.title = `Open the ${j.tab} tab`;
++    m.title = `打开「${j.tab}」页`;
+     m.addEventListener("click", () => showTab(j.tab));
+     host.append(m);
+   }
+@@ -2606,7 +2600,7 @@ function runSummary() {
+   const sec = (title, cells, extra) => {
+     const open = !(S.rsShut || {})[title];
+     const head = el("div", {class: "rs-head"}, el("span", {text: title}), ...(extra ? [extra] : []),
+-      el("button", {class: "rs-fold", text: open ? "⌃" : "⌄", title: open ? "Fold" : "Open", onclick: () => {
++      el("button", {class: "rs-fold", text: open ? "⌃" : "⌄", title: open ? "折叠" : "展开", onclick: () => {
+         S.rsShut = {...(S.rsShut || {}), [title]: open}; runSummary(); }}));
+     return el("div", {class: "rs-section"}, head, open ? el("div", {class: "rs-grid"}, ...cells.filter(Boolean)) : null);
+   };
+@@ -2625,8 +2619,7 @@ function runSummary() {
+     "rate and slows each weight's step by how sensitive that weight is. This is its working rate: its rate times " +
+     "that slowdown on average, so the weights' real movement. The epoch lines in the log give both parts.";
+   const brakedCell = p.braked ? cell("Weights braked", p.braked + "%") : null;   // Automagic v4 only
+-  if (brakedCell) brakedCell.title = "The share of weights Automagic v4 is slowing right now because they are more " +
+-    "sensitive than its reference. The epoch lines in the log give each group's reference.";
++  if (brakedCell) brakedCell.title = "Automagic v4 正在减速的权重比例：这些权重比参考值更敏感。各组参考值见日志里的轮次记录。";
+   const learning = sec("Learning", [
+     lrCell, brakedCell, cell("Grad norm", p.grad_norm), cell("Loss", p.loss),
+     lk ? cell("Likeness", `${Math.round(lk.now * 100)}% (epoch ${lk.epoch})` +
+@@ -2641,8 +2634,8 @@ function runSummary() {
+     !lokr && v.NETWORK_ALPHA && v.NETWORK_ALPHA !== v.NETWORK_DIM ? `alpha ${v.NETWORK_ALPHA}` : "",
+     yes("MASKED_TRAINING") ? "masked" : "", v.FAMILY_EMA && !/^off/i.test(v.FAMILY_EMA) ? `EMA ${first(v.FAMILY_EMA)}` : "",
+     v.CAPTION_DROPOUT && !/^off/i.test(v.CAPTION_DROPOUT) ? `caption dropout ${first(v.CAPTION_DROPOUT)}` : ""];
+-  const spec = el("button", {class: "rs-spec", text: S.rsSpec ? "Hide full spec" : "{ } Full spec",
+-    title: "Every setting this run started with", onclick: () => { S.rsSpec = !S.rsSpec; runSummary(); }});
++  const spec = el("button", {class: "rs-spec", text: S.rsSpec ? "隐藏完整设置" : "{ } 完整设置",
++    title: "此任务启动时使用的全部设置", onclick: () => { S.rsSpec = !S.rsSpec; runSummary(); }});
+   const setup = sec("Setup", [
+     cell("Model", fam + (v.FAMILY_PRECISION ? ` · ${first(v.FAMILY_PRECISION)}` : "")),
+     cell("Dataset", String(r.image_folder || "").split(/[\\/]/).filter(Boolean).pop()),
+@@ -2659,7 +2652,7 @@ function runSummary() {
+   const full = S.rsSpec ? el("pre", {class: "rs-full", text: Object.keys(v).sort()
+     .filter((k) => v[k] !== "" && v[k] != null && !k.startsWith("_"))
+     .map((k) => `${k} = ${typeof v[k] === "object" ? JSON.stringify(v[k]) : v[k]}`).join("\n")}) : null;
+-  box.replaceChildren(el("div", {class: "card-title"}, el("span", {text: `Run summary: ${r.lora}`})),
++  box.replaceChildren(el("div", {class: "card-title"}, el("span", {text: `训练摘要：${r.lora}`})),
+     el("div", {class: "card-content rs-body"}, time, learning, setup, ...(full ? [full] : [])));
+   box.style.display = "";
+ }
+@@ -2681,7 +2674,7 @@ function sideSpark(d) {
+   svg.append(p);
+   box.replaceChildren(svg);
+   box.style.display = "";
+-  box.title = `Loss, smoothed: ${ys[ys.length - 1].toFixed(4)} now`;
++  box.title = `当前平滑损失：${ys[ys.length - 1].toFixed(4)}`;
+ }
+ 
+ // the steps left in the epoch that is training ("12 of 40"), or "" when the run's steps don't divide into its epochs
+@@ -2697,7 +2690,7 @@ function showProgress(p, state, name, extraNote) {
+   for (const id of ["runBar", "sideRunBar"]) $(id).style.width = pct.toFixed(1) + "%";
+   for (const id of ["runBar", "sideRunBar"]) $(id).parentElement.dataset.state = state;
+   $("runName").textContent = name || "";
+-  $("sideRunName").textContent = name || "No run yet";
++  $("sideRunName").textContent = name || "暂无训练任务";
+   const tiles = $("runTiles");
+   tiles.innerHTML = "";
+   const tile = (k, v) => v ? tiles.append(el("div", {class: "run-tile"}, el("span", {text: k}), el("b", {text: v}))) : null;
+diff --git a/src/fizgig/web/static/index.html b/src/fizgig/web/static/index.html
+index fc420c7..79a65d9 100644
+--- a/src/fizgig/web/static/index.html
++++ b/src/fizgig/web/static/index.html
+@@ -813,9 +724,9 @@
+           <div class="tab-banner">
+-            <h1>Training</h1>
+-            <p>Pick a preset, adjust what you need, and start the run. Settings are read at launch.</p>
++            <h1>训练</h1>
++            <p>选择预设、调整参数，再启动训练。启动时会读取当前设置。</p>
+           </div>
+           <div class="section-card model-strip">
+-            <div class="card-content"><div class="field-row"><span class="field-label">Model:</span>
++            <div class="card-content"><div class="field-row"><span class="field-label">模型：</span>
+               <select class="w-combo-lg family-pick"></select>
+-              <span class="field-hint">The same choice as the Start tab's: change it here or there.</span></div>
++              <span class="field-hint">与「开始」页的模型选择同步。</span></div>
+               <div class="family-status" style="display:none"></div></div>
+@@ -824,9 +735,8 @@
+           <div class="section-card">
+-            <div class="card-title">Presets</div>
++            <div class="card-title">预设</div>
+             <div class="card-content"><div class="field-row preset-row">
+               <select id="presets" class="w-combo preset-select"></select>
+-              <button class="btn" id="presetSave">Save preset…</button>
++              <button class="btn" id="presetSave">保存预设…</button>
+               <span class="field-hint" id="presetNote"></span>
+-              <span class="field-hint">Ready-made settings for this model, then any you saved: picking one fills
+-                the form below.</span>
++              <span class="field-hint">列表先显示此模型的内置预设，再显示你保存的预设。选择后会填入下方表单。</span>
+             </div><div id="presetSaveRow"></div></div>
+@@ -835,3 +745,3 @@
+           <div class="section-card accent-card run-card">
+-            <div class="card-title"><span>Run</span><span class="run-badge" id="runCardBadge"></span></div>
++            <div class="card-title"><span>训练任务</span><span class="run-badge" id="runCardBadge"></span></div>
+             <div class="card-content">
+@@ -842,5 +752,3 @@
+               <div class="run-helper" id="runHelper" style="display:none"></div>
+-              <div class="field-hint" id="runPodNote" style="display:none">This run trains on the pod: close this
+-                window or switch off your computer and it keeps going. Open the pod again to see it. Stopping the pod
+-                itself mid-run loses what it trained since its last save: press Pause first.</div>
++              <div class="field-hint" id="runPodNote" style="display:none">训练在云实例运行，关闭本窗口或本机不会中断。重新打开实例可查看进度。若停止云实例，会丢失自最后一次保存以来的进度，请先暂停。</div>
+               <div id="runLoss"></div>
+@@ -850,13 +758,13 @@
+               <div class="field-row">
+-                <button class="btn" id="btnCheck" title="Runs Start's checks without starting: lists anything missing or wrong, else the stages a run would go through">Check settings</button>
+-                <button class="btn btn-primary" id="btnStart">Start Training</button>
+-                <button class="btn" id="btnQueue" title="Checked like Start, then lined up: it starts when the runs before it finish">Add to queue</button>
+-                <button class="btn btn-warning" id="btnPause">Pause</button>
+-                <button class="btn" id="btnSampleNow" style="display:none" title="Make the previews now, after the current training step, without waiting for the epoch to end">Sample now</button>
+-                <button class="btn btn-lilac is-off" id="btnImageLoss" style="display:none" title="Each training image's loss by epoch, against the rest of the dataset: which images are still being learned, which are done, and what the loss watch decided about each">Per-image loss</button>
+-                <button class="btn btn-lilac" id="btnTrainMaps" style="display:none" title="A few of your pictures, checked before training and after every epoch: where the model is still wrong, what it has learned, and where the LoRA is acting">Training maps</button>
+-                <button class="btn" id="btnSaveNow" style="display:none" title="Save the LoRA as it is now, after the current training step (as name-stepNNNNNNN.safetensors)">Save now</button>
+-                <button class="btn btn-primary" id="btnResume">Resume</button>
+-                <button class="btn" id="btnMove" style="display:none" title="Carry on training this run on another computer running Fizgig (a pod, a laptop) while you use this one: it pauses here and resumes there, and comes back the same way">Move to…</button>
+-                <button class="btn btn-danger" id="btnStop">Stop</button>
++                <button class="btn" id="btnCheck" title="检查缺少或有误的设置，不启动训练；检查通过后列出预计的训练步骤。">检查设置</button>
++                <button class="btn btn-primary" id="btnStart">开始训练</button>
++                <button class="btn" id="btnQueue" title="检查设置后加入队列；前面的任务执行结束后再开始训练。">加入队列</button>
++                <button class="btn btn-warning" id="btnPause">暂停</button>
++                <button class="btn" id="btnSampleNow" style="display:none" title="当前训练步结束后立即生成预览，不用等到这一轮结束。">立即生成预览</button>
++                <button class="btn btn-lilac is-off" id="btnImageLoss" style="display:none" title="按轮次查看每张训练图的损失，比较哪些仍在学习、哪些已学会，以及损失监测的判断。">单图损失</button>
++                <button class="btn btn-lilac" id="btnTrainMaps" style="display:none" title="在训练前和每轮结束后抽查部分图片，了解模型的错误、已学内容和 LoRA 的作用区域。">训练图</button>
++                <button class="btn" id="btnSaveNow" style="display:none" title="当前训练步结束后保存 LoRA，文件名为 name-stepNNNNNNN.safetensors。">立即保存</button>
++                <button class="btn btn-primary" id="btnResume">继续训练</button>
++                <button class="btn" id="btnMove" style="display:none" title="让另一台运行 Fizgig 的设备接手训练。本机暂停，目标设备继续；也可按相同方式迁回。">迁移到…</button>
++                <button class="btn btn-danger" id="btnStop">停止</button>
+                 <span class="field-hint" id="runStatus"></span>
+@@ -867,14 +775,13 @@
+               <div class="slider-live" id="sliderLive" style="display:none">
+-                <div class="slider-live-head"><b>Slider prompts</b><span class="field-hint">Steer the slider while it
+-                  trains: new prompts take over at the next epoch, from where it has got to.</span></div>
+-                <label class="slider-live-row"><span>What it is</span><input type="text" id="slBase"
+-                  title="The base: each end's words are added after it with a space, as at the start"></label>
+-                <label class="slider-live-row"><span>+1 end adds</span><input type="text" id="slPos"></label>
+-                <label class="slider-live-row"><span>−1 end adds</span><input type="text" id="slNeg"></label>
+-                <label class="slider-live-row"><span>Leave alone</span><textarea id="slAnchors" rows="2"
+-                  spellcheck="false" title="Prompts the dial must not change, one a line (empty = none)"></textarea></label>
+-                <div class="slider-live-row"><span>Push strength</span>
++                <div class="slider-live-head"><b>滑块提示词</b><span class="field-hint">在训练过程中调整滑块；新提示词从下一轮开始生效，延续现有进度。</span></div>
++                <label class="slider-live-row"><span>基础描述</span><input type="text" id="slBase"
++                  title="正负两端的词会在基础提示词后用空格拼接，与开始训练时相同。"></label>
++                <label class="slider-live-row"><span>+1 端追加</span><input type="text" id="slPos"></label>
++                <label class="slider-live-row"><span>−1 端追加</span><input type="text" id="slNeg"></label>
++                <label class="slider-live-row"><span>保持不变</span><textarea id="slAnchors" rows="2"
++                  spellcheck="false" title="不随滑块变化的提示词，每行一条；留空表示无。"></textarea></label>
++                <div class="slider-live-row"><span>引导强度</span>
+                   <div class="slider-live-actions"><input type="text" id="slGuidance" class="w-port">
+-                  <button class="btn btn-primary btn-sm" id="slApply">Apply at the next epoch</button>
+-                  <button class="btn btn-sm" id="slReset" title="Put back what the slider is training on now">Undo edits</button>
++                  <button class="btn btn-primary btn-sm" id="slApply">下一轮生效</button>
++                  <button class="btn btn-sm" id="slReset" title="恢复当前训练正在使用的滑块提示词">撤销编辑</button>
+                   <span class="field-hint" id="slSay"></span></div></div>
+@@ -888,5 +795,4 @@
+           <div class="section-card">
+-            <div class="card-title">Checkpoints</div>
+-            <div class="card-desc" id="checkpointsInfo">The LoRAs and checkpoints this run has saved, newest first.
+-              Download any of them to this computer.</div>
++            <div class="card-title">检查点</div>
++            <div class="card-desc" id="checkpointsInfo">本次训练保存的 LoRA 和检查点，按时间从新到旧排列；可下载到本机。</div>
+             <div class="card-content"><div id="checkpoints" class="checkpoint-list"></div></div>
+@@ -894,5 +800,5 @@
+           <div class="section-card">
+-            <div class="card-title">Previews</div>
+-            <div class="card-desc">The previews this run makes, epoch by epoch, are on the Samples tab.</div>
+-            <div class="card-content"><button class="btn btn-primary" id="btnViewPreviews">View the previews →</button></div>
++            <div class="card-title">预览</div>
++            <div class="card-desc">在「预览」页查看本任务每轮生成的预览。</div>
++            <div class="card-content"><button class="btn btn-primary" id="btnViewPreviews">查看预览 →</button></div>
+           </div>

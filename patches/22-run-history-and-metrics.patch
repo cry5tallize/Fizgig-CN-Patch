@@ -1,0 +1,581 @@
+diff --git a/src/fizgig/web/static/app.js b/src/fizgig/web/static/app.js
+index ec55b97..5b5cc1a 100644
+--- a/src/fizgig/web/static/app.js
++++ b/src/fizgig/web/static/app.js
+@@ -3805,20 +3797,20 @@ async function loadRuns() {
+     const p = run.progress;
+     const figs = p ? [p.epoch && `epoch ${p.epoch}/${p.total_epochs}`, p.loss && `loss ${p.loss}`].filter(Boolean).join(" · ") : "";
+     const files = el("div", {class: "run-files", style: "display:none"});
+-    const showFiles = el("button", {class: "btn btn-sm", text: "Previews & checkpoints", onclick: async () => {
++    const showFiles = el("button", {class: "btn btn-sm", text: "预览与检查点", onclick: async () => {
+       if (files.style.display === "none") {
+         files.style.display = "";
+-        files.textContent = "Loading…";
++        files.textContent = "正在加载…";
+         files.replaceChildren(...await runFiles(run));
+       } else files.style.display = "none";
+     }});
+-    const again = el("button", {class: "btn btn-sm btn-primary", text: "Start again with these settings",
+-      title: "Loads this run's model, training folder and settings into the form (nothing starts until you press Start)",
++    const again = el("button", {class: "btn btn-sm btn-primary", text: "用这些设置重新开始",
++      title: "将任务模型、目录和参数载入表单；点击开始训练前不会启动。",
+       onclick: async () => {
+         try {
+           await loadIntoForm(await api("/api/runs/settings", {id: run.id}));
+           const name = await renameForNew(run.lora);  // a new run, under the next free name (name_2), not over that one
+-          $("runStatus").textContent = `Loaded the settings of ${run.lora || "that run"}, named ${name}: check them, then Start.`;
++          $("runStatus").textContent = `已载入 ${run.lora || "that run"} 的设置，命名为 ${name}。请检查后启动。`;
+         } catch (e) { alertRow.textContent = e.message; }
+       }});
+     // Continue: on from the run's newest save, with its own settings (only when that save is still there); a run that
+@@ -3837,8 +3829,8 @@ async function loadRuns() {
+         contBox.style.display = "none";
+         if (x.form) await loadIntoForm(x.form);   // the tab shows the run going on, not the settings before it
+         alertRow.textContent = x.queued ? (x.note ? x.note + " It continues then, by itself." :
+-          "A run is training now: this one is on the queue, and continues when its turn comes.") :
+-          `Continuing ${run.lora || "the run"}: it's on the Training tab.`;
++          "有任务正在训练；此任务已入队，轮到时继续。") :
++          `正在继续 ${run.lora || "当前任务"}，可在训练页查看。`;
+         pollRun();
+         if (!x.queued) {                    // to the run card itself, as the sidebar's run opens it
+           showTab("training");
+@@ -3853,16 +3845,16 @@ async function loadRuns() {
+         `in this same run, nothing restarts, and the ${cp.unit}s and checkpoints it has already saved stay as ` +
+         "they are. Train to:"}), box,
+         el("span", {class: "field-hint", text: cp.unit + "s"}),
+-        el("button", {class: "btn btn-sm btn-primary", text: "Continue", onclick: () => {
++        el("button", {class: "btn btn-sm btn-primary", text: "继续", onclick: () => {
+           const n = parseInt(box.value, 10);
+-          if (!(n > cp.done)) { alertRow.textContent = `More than ${cp.done}, please.`; return; }
++          if (!(n > cp.done)) { alertRow.textContent = `请输入大于 ${cp.done} 的值。`; return; }
+           contGo(String(n));
+         }}),
+-        el("button", {class: "btn btn-sm", text: "Cancel", onclick: () => { contBox.style.display = "none"; }}));
++        el("button", {class: "btn btn-sm", text: "取消", onclick: () => { contBox.style.display = "none"; }}));
+       contBox.style.display = "";
+     };
+     const cont = cp ? el("button", {class: "btn btn-sm btn-primary",
+-      text: cp.done >= cp.of ? "Continue…" : "Continue",
++      text: cp.done >= cp.of ? "继续…" : "继续",
+       title: `Trains on from its newest save (${cp.unit} ${cp.done}${cp.of ? " of " + cp.of : ""}), with this run's own ` +
+         "settings, into this same run" + (cp.done >= cp.of ? `. It has trained all its ${cp.unit}s, so you choose how ` +
+         "far to take it first" : ""),
+@@ -3873,13 +3865,13 @@ async function loadRuns() {
+         } else contGo("");
+       }}) : null;
+     const contHint = cp ? el("span", {class: "field-hint",
+-      text: `Saved at ${cp.unit} ${cp.done}${cp.of ? " of " + cp.of : ""}`}) : null;
++      text: `保存于 ${cp.unit} ${cp.done}${cp.of ? " of " + cp.of : ""}`}) : null;
+     // Delete run: says what goes first (checkpoints, saved states, previews - never the training folder), then deletes
+     const delBox = el("div", {class: "run-delete", style: "display:none"});
+-    const del = el("button", {class: "btn btn-sm btn-danger", text: "Delete run…", onclick: async () => {
++    const del = el("button", {class: "btn btn-sm btn-danger", text: "删除任务…", onclick: async () => {
+       if (delBox.style.display !== "none") { delBox.style.display = "none"; return; }
+       delBox.style.display = "";
+-      delBox.textContent = "Checking…";
++      delBox.textContent = "正在检查…";
+       try {
+         const [w, k, ka] = await Promise.all([api("/api/runs/delete", {id: run.id}),
+           api("/api/runs/delete", {id: run.id, keep: true}).catch(() => null),
+@@ -3891,7 +3883,7 @@ async function loadRuns() {
+         const plural = (x, w) => `${x} ${w}${x > 1 ? "s" : ""}`;
+         const goes = !k ? [] : [k.checkpoints && plural(k.checkpoints, "older checkpoint"),
+           k.states && plural(k.states, "saved state"), k.previews && plural(k.previews, "older preview")].filter(Boolean);
+-        const keepBtn = el("button", {class: "btn btn-sm", text: `Delete, keep the newest ${n} epochs`, disabled: !k,
++        const keepBtn = el("button", {class: "btn btn-sm", text: `删除，保留最新 ${n} 轮`, disabled: !k,
+           title: !k ? "" : "Deletes the run from this list" + (goes.length ? `, and ${goes.join(", ")} ` +
+             `(${gb(k.bytes)})` : "") + ". Keeps on disk " + (k.kept ? `its newest ${plural(k.kept, "epoch")}` +
+             (k.epochs < n ? " (all it has)" : "") + "' LoRA files, " : "") + "the finished LoRA, any Save now " +
+@@ -3901,7 +3893,7 @@ async function loadRuns() {
+             catch (e) { delBox.replaceChildren(el("div", {class: "problems", text: e.message})); }
+           }});
+         // Delete, keep all epochs: the run goes off the list, every epoch's LoRA file (and its previews) stays
+-        const allBtn = el("button", {class: "btn btn-sm", text: "Delete, keep all epochs", disabled: !ka,
++        const allBtn = el("button", {class: "btn btn-sm", text: "删除，保留所有轮次", disabled: !ka,
+           title: !ka ? "" : "Deletes the run from this list" + (ka.states ? `, and ${plural(ka.states, "saved state")} ` +
+             `(${gb(ka.bytes)})` : "") + ". Keeps on disk every epoch's LoRA file" + (ka.epochs ? ` (${ka.epochs})` : "") +
+             ", the finished LoRA, any Save now checkpoints and the previews. Your training folder isn't touched.",
+@@ -3918,26 +3910,26 @@ async function loadRuns() {
+             "list." : "Nothing of this run is left on disk: this takes it off the list.") +
+             " Your training folder and its captions are not touched."}),
+           el("div", {class: "field-row"},
+-            el("button", {class: "btn btn-sm btn-danger", text: "Delete", onclick: async () => {
++            el("button", {class: "btn btn-sm btn-danger", text: "删除", onclick: async () => {
+               try { await api("/api/runs/delete", {id: run.id, confirm: true}); loadRuns(); loadOutputs(); }
+               catch (e) { delBox.replaceChildren(el("div", {class: "problems", text: e.message})); }
+             }}),
+             keepBtn, allBtn,
+-            el("button", {class: "btn btn-sm", text: "Cancel", onclick: () => { delBox.style.display = "none"; }})));
++            el("button", {class: "btn btn-sm", text: "取消", onclick: () => { delBox.style.display = "none"; }})));
+       } catch (e) { delBox.replaceChildren(el("div", {class: "problems", text: e.message})); }
+     }});
+     const alertRow = el("div", {class: "field-hint"});
+     // notes: what you tried and what you made of it, saved as you type
+     const notesBox = el("div", {class: "run-notes", style: "display:none"});
+-    const notesBtn = el("button", {class: "btn btn-sm", text: run.notes ? "📝 Notes" : "Notes",
+-      title: "Your notes on this run", onclick: () => {
++    const notesBtn = el("button", {class: "btn btn-sm", text: run.notes ? "📝 备注" : "备注",
++      title: "此任务的自定义备注", onclick: () => {
+         if (notesBox.style.display !== "none") { notesBox.style.display = "none"; return; }
+         if (!notesBox.firstChild) {
+-          const ta = el("textarea", {rows: 4, class: "w-path", placeholder: "What you tried, what you thought of it…"});
++          const ta = el("textarea", {rows: 4, class: "w-path", placeholder: "试过哪些设置，效果如何…"});
+           ta.value = run.notes || "";
+           const said = el("span", {class: "field-hint"});
+           const save = debounce(() => api("/api/runs/notes", {id: run.id, text: ta.value})
+-            .then(() => { run.notes = ta.value; said.textContent = "Saved."; notesBtn.textContent = ta.value ? "📝 Notes" : "Notes"; })
++            .then(() => { run.notes = ta.value; said.textContent = "已保存。"; notesBtn.textContent = ta.value ? "📝 备注" : "备注"; })
+             .catch((e) => { said.textContent = e.message; }), 600);
+           ta.addEventListener("input", () => { said.textContent = ""; save(); });
+           notesBox.append(ta, said);
+@@ -3945,11 +3937,11 @@ async function loadRuns() {
+         notesBox.style.display = "";
+       }});
+     const lgBox = el("div", {style: "display:none"});
+-    const lgBtn = run.loss_graph ? el("button", {class: "btn btn-sm", text: "Loss graph",
+-      title: "The run's loss at every step: smoothing, log scale, the learning rate",
++    const lgBtn = run.loss_graph ? el("button", {class: "btn btn-sm", text: "损失曲线",
++      title: "查看每步损失、平滑曲线、对数刻度及学习率",
+       onclick: async () => {
+         if (lgBox.style.display !== "none") { lgBox.style.display = "none"; return; }
+-        lgBox.style.display = ""; lgBox.textContent = "Loading…";
++        lgBox.style.display = ""; lgBox.textContent = "正在加载…";
+         try { lgBox.replaceChildren(lossGraph(await api("/api/runs/loss?id=" + encodeURIComponent(run.id)))); }
+         catch (e) { lgBox.replaceChildren(el("div", {class: "problems", text: e.message})); }
+       }}) : null;
+@@ -3957,28 +3949,28 @@ async function loadRuns() {
+     const ilBox = el("div", {class: "il-box", style: "display:none"});
+     const ilFam = S.schema.families.find((f) => f.key === run.family);
+     const ilBtn = !run.image_loss && ilFam && ilFam.loss_watch !== false ? el("button", {
+-      class: "btn btn-sm btn-lilac is-off", text: "Per-image loss", "aria-disabled": "true",
++      class: "btn btn-sm btn-lilac is-off", text: "单图损失", "aria-disabled": "true",
+       title: "This run didn't track it. " + IL_OFF_TIP}) :
+-      run.image_loss ? el("button", {class: "btn btn-sm btn-lilac", text: "Per-image loss", title: IL_ON_TIP,
++      run.image_loss ? el("button", {class: "btn btn-sm btn-lilac", text: "单图损失", title: IL_ON_TIP,
+       onclick: async () => {
+         if (ilBox.style.display !== "none") { ilBox.style.display = "none"; return; }
+-        ilBox.style.display = ""; ilBox.textContent = "Loading…";
++        ilBox.style.display = ""; ilBox.textContent = "正在加载…";
+         try { const load = imageLossLoad(run.id); imageLossPanel(ilBox, await load(), run, load); }
+         catch (e) { ilBox.replaceChildren(el("div", {class: "problems", text: e.message})); }
+       }}) : null;
+     // training maps (training/train_maps.py), when the run made them
+     const tmBox = el("div", {class: "tm-box", style: "display:none"});
+-    const tmBtn = run.train_maps ? el("button", {class: "btn btn-sm btn-lilac", text: "Training maps", title: TM_TIP,
++    const tmBtn = run.train_maps ? el("button", {class: "btn btn-sm btn-lilac", text: "训练图", title: TM_TIP,
+       onclick: async () => {
+         if (tmBox.style.display !== "none") { tmBox.style.display = "none"; return; }
+-        tmBox.style.display = ""; tmBox.textContent = "Loading…";
++        tmBox.style.display = ""; tmBox.textContent = "正在加载…";
+         try { const load = trainMapsLoad(run.id); trainMapsPanel(tmBox, await load(), run, load); }
+         catch (e) { tmBox.replaceChildren(el("div", {class: "problems", text: e.message})); }
+       }}) : null;
+     host.append(el("div", {class: "run-row", "data-result": run.result || ""},
+       el("div", {class: "run-row-head"},
+         el("span", {class: "run-badge", "data-state": RESULT_STATE[run.result] || "idle", text: RESULT_LABEL[run.result] || run.result}),
+-        el("b", {text: run.lora || "(unnamed)"}),
++        el("b", {text: run.lora || "（无名称）"}),
+         el("span", {class: "field-hint", text: famName(run.family) + (run.source === "desktop" ? " · the old desktop app" : "")})),
+       el("div", {class: "field-hint", text: [run.image_folder && `Trained on ${run.image_folder}`,
+         `${new Date(run.started_at * 1000).toLocaleString()} · ${dur(run.started_at, run.ended_at)}`, figs]
+@@ -3988,8 +3980,7 @@ async function loadRuns() {
+       alertRow, notesBox, files,
+       lgBox, ilBox, tmBox));
+   }
+-  if (!r.runs.length) host.append(el("div", {class: "field-hint", text: "No runs yet. Every run you start is listed here " +
+-    "with its results."}));
++  if (!r.runs.length) host.append(el("div", {class: "field-hint", text: "还没有训练任务。开始训练后，任务与结果会列在这里。"}));
+   if (toCurrent) runsScrollToCurrent(host);
+ }
+ // opened from its tab while a run trains: Runs & outputs goes to that run (the newest in Runs), not the queue above
+@@ -4006,7 +3997,7 @@ function runsScrollToCurrent(host) {
+ const purgeDays = () => { const n = parseInt($("purgeDays").value, 10); return n >= 1 && n <= 365 ? n : 14; };
+ const purgeState = () => ({days: purgeDays(), data: $("purgeData").checked, paused: $("purgePaused").checked});
+ const purgeWord = (n) => `${n} run${n === 1 ? "" : "s"}`;
+-const purgeLabel = () => { $("purgeBtn").textContent = "Purge…"; };    // the preview comes first, then two asks
++const purgeLabel = () => { $("purgeBtn").textContent = "清理…"; };    // the preview comes first, then two asks
+ let purgeIds = [];                                             // the runs the preview showed: the purge takes only these
+ const purgeHide = () => { const s = $("purgeSay"); s.style.display = "none"; s.innerHTML = ""; };
+ 
+@@ -4015,7 +4006,7 @@ const purgeHide = () => { const s = $("purgeSay"); s.style.display = "none"; s.i
+ async function purgePreview() {
+   const st = purgeState(), say = $("purgeSay");
+   say.style.display = "";
+-  say.textContent = "Checking…";
++  say.textContent = "正在检查…";
+   let p;
+   try { p = await api("/api/runs/purge", {...st, confirm: false}); }
+   catch (e) { say.replaceChildren(el("div", {class: "problems", text: e.message})); return; }
+@@ -4026,15 +4017,15 @@ async function purgePreview() {
+       "previews, and takes it off this list. They can't be got back. Your training pictures are never touched."
+     : "A purge takes these runs off this list only; their LoRAs and everything else they saved stay where they are.";
+   const kids = [el("div", {class: "field-hint", text: p.count
+-    ? `${purgeWord(p.count)} ended more than ${p.days} ${unit} ago.`
+-    : `Nothing ended more than ${p.days} ${unit} ago.`})];
++    ? `${purgeWord(p.count)} 在 ${p.days} ${unit}前已结束。`
++    : `没有在 ${p.days} ${unit}前结束的任务。`})];
+   if (p.held) kids.push(el("div", {class: "field-hint", text: `${purgeWord(p.held)} paused ${p.held === 1 ? "run" : "runs"} ` +
+     "past the cut-off aren't counted: tick Include Paused to add them."}));
+   kids.push(el("div", {class: "field-hint", text: scope}));
+   kids.push(el("div", {class: "field-row"},
+-    el("button", {class: "btn btn-sm btn-danger", text: `Purge ${purgeWord(p.count)}`,
++    el("button", {class: "btn btn-sm btn-danger", text: `清理 ${purgeWord(p.count)}`,
+       ...(p.count ? {} : {disabled: true}), onclick: () => purgeAsk(st, p)}),
+-    el("button", {class: "btn btn-sm", text: "Cancel", onclick: purgeHide})));
++    el("button", {class: "btn btn-sm", text: "取消", onclick: purgeHide})));
+   for (const r of p.runs) kids.push(el("div", {class: "field-hint", text: `${r.name} · ` +
+     `${new Date(r.date * 1000).toLocaleString()}` +
+     (r.epoch ? ` · epoch ${r.epoch}${r.total_epochs ? "/" + r.total_epochs : ""}` : "")}));
+@@ -4048,15 +4039,15 @@ function purgeAsk(st, p) {
+     : `take ${purgeWord(p.count)} off this list, leaving their LoRAs and everything else they saved where they are`;
+   const which = st.paused ? "including paused runs" : "leaving paused runs out";
+   $("purgeSay").replaceChildren(
+-    el("div", {class: "field-hint", text: `Are you really sure you want to ${doWhat}, ${which}?`}),
++    el("div", {class: "field-hint", text: `确实要${doWhat}，${which}吗？`}),
+     el("div", {class: "field-row"},
+-      el("button", {class: "btn btn-sm btn-danger", text: `Yes, purge ${purgeWord(p.count)}`, onclick: purgeGo}),
+-      el("button", {class: "btn btn-sm", text: "No, go back", onclick: () => purgePreview()})));
++      el("button", {class: "btn btn-sm btn-danger", text: `确认清理 ${purgeWord(p.count)}`, onclick: purgeGo}),
++      el("button", {class: "btn btn-sm", text: "返回", onclick: () => purgePreview()})));
+ }
+ 
+ async function purgeGo() {
+   const say = $("purgeSay");
+-  say.textContent = "Purging…";
++  say.textContent = "正在清理…";
+   try {
+     const d = await api("/api/runs/purge", {...purgeState(), confirm: true, ids: purgeIds});
+     say.replaceChildren(el("div", {class: "field-hint", text: `${purgeWord(d.purged)} purged.` +
+@@ -4071,15 +4062,17 @@ async function purgeGo() {
+ // ---- per-image loss: each image's residual by epoch (its loss minus the dataset's mean at the same noise level, the
+ // loss watch's own measure) with the watch's verdict - the desktop's Problem Images colours and words
+ const IL_VERDICTS = {
+-  excluded: ["var(--text-muted)", "Excluded from training - two AI captions couldn't fix it. Edit the caption to re-admit it, or remove it from the dataset."],
+-  stuck: ["var(--danger)", "Stuck - persistently hard, not improving. Review this image and its caption."],
+-  suspect: ["var(--warning-strong)", "Suspect - extremely hard from the start; slowed while the trend confirms. Worth a caption check now."],
+-  watch: ["var(--warning)", "Watching - looked stuck this epoch; needs more epochs to confirm."],
+-  warmup: ["var(--special)", "Look-filter outlier easing in on an LR ramp; releases early once it starts improving."],
+-  exhausted: ["var(--data-teal)", "Fully mined - improved a lot, then plateaued. Caption is fine; LR eased to prevent overbake."],
+-  learning: ["var(--data-blue)", "Learning - hard but improving. Leave it alone."],
+-  mid: ["var(--text-secondary)", "Normal."],
+-  easy: ["var(--success)", "Learned - consistently easy. Gets a gentle x1.1 boost."]};
++  excluded: ["var(--text-muted)", "已从训练排除：两次 AI 重标注均未改善。可修改标注重新纳入，或从数据集中移出。"],
++  stuck: ["var(--danger)", "学习停滞：持续困难且未改善。请检查图片及标注。"],
++  suspect: ["var(--warning-strong)", "可疑：从开始就极难学习，已减速等待趋势确认。建议检查标注。"],
++  watch: ["var(--warning)", "观察中：本轮疑似停滞，需要更多轮次确认。"],
++  warmup: ["var(--special)", "外貌筛选中的偏离图正逐步提高学习率，开始改善后会提前结束预热。"],
++  exhausted: ["var(--data-teal)", "学习充分：明显改善后趋于平稳。标注无需调整，已降低学习率以防过拟合。"],
++  learning: ["var(--data-blue)", "学习中：虽然困难但有改善，无需调整。"],
++  mid: ["var(--text-secondary)", "正常。"],
++  easy: ["var(--success)", "已学会：持续容易学习，学习率略增至 ×1.1。"]};
++const IL_LABELS_ZH = {excluded: "已排除", stuck: "停滞", suspect: "可疑", watch: "观察中",
++  warmup: "预热中", exhausted: "学习充分", learning: "学习中", mid: "正常", easy: "已学会"};
+ const IL_ORDER = ["excluded", "stuck", "suspect", "watch", "warmup", "exhausted", "learning", "mid", "easy"];
+ const IL_PROBLEMS = new Set(["excluded", "stuck", "suspect", "watch"]);
+ const IL_PAGE = 48;
+@@ -4102,8 +4095,7 @@ const TM_KINDS = [["loss", "Not learned yet", "Training covers your picture in n
+   ["attn", "Trigger word", "Where the picture listens to your trigger word: how much of each area's attention goes to " +
+   "it inside the model. Red = most, yellow = some, blue = a little, no colour = barely. For a person it should " +
+   "settle on the face and body; if it sits on a hat, a jacket or the background, the trigger is tied to those too."]];
+-const TM_TIP = "A few of your pictures, checked before training and after every epoch: where the model is still wrong, " +
+-  "what it has learned, and where the LoRA is acting.";
++const TM_TIP = "在训练前和每轮后抽查图片，显示模型的错误、已学内容与 LoRA 的作用区域。";
+ // the run's pictures and levels first; each picture + noise level's epochs fetched when shown (a ninth of the whole)
+ const trainMapsLoad = (id) => (key, t) => api("/api/runs/train_maps?id=" + encodeURIComponent(id) +
+   (key ? `&key=${encodeURIComponent(key)}&t=${encodeURIComponent(t)}` : ""));
+@@ -4146,7 +4138,7 @@ function trainMapsPanel(box, meta, run, load) {
+   const say = el("div", {class: "field-hint"}), legend = el("span", {class: "tm-legend"});
+   const legendLo = el("span", {class: "tm-legend-end"}), legendHi = el("span", {class: "tm-legend-end"});
+   const kindSay = el("div", {class: "tm-kind-say"});        // what the chosen map shows, above the picture
+-  const bigHint = el("span", {class: "tm-big-hint", text: "← → step through the epochs · click or Esc to close"});
++  const bigHint = el("span", {class: "tm-big-hint", text: "← → 切换轮次；点击或按 Esc 关闭"});
+   const rawAttn = (e, t) => {                  // the trigger map as stored: all triggers, or one subject's
+     const g = (((d.epochs[e] || {}).maps || {})[st.key] || {})[tKey(t)];
+     if (!g) return null;
+@@ -4264,8 +4256,8 @@ function trainMapsPanel(box, meta, run, load) {
+     epochTag.textContent = (st.big && kind[1] ? `${kind[1]} · ` : "") +
+       (d.epochs.length ? (d.epochs[st.i].epoch === 0 ? "Before training" : `Epoch ${d.epochs[st.i].epoch}`) : "");
+     if (!g) { say.textContent = st.kind === "effect" && d.epochs[st.i] && d.epochs[st.i].epoch === 0 ?
+-      "Before training the LoRA does nothing yet." : st.kind === "attn" && !(d.attn || []).includes(st.key) ?
+-      "This picture's caption doesn't have the trigger word." : "No map for this one."; return; }
++      "训练开始前，LoRA 尚无效果。" : st.kind === "attn" && !(d.attn || []).includes(st.key) ?
++      "此图的标注没有触发词。" : "此图没有热图。"; return; }
+     say.textContent = "";
+     const mx = scale(), off = document.createElement("canvas");
+     off.width = g.w; off.height = g.h;
+@@ -4295,13 +4287,13 @@ function trainMapsPanel(box, meta, run, load) {
+         "linear-gradient(90deg, var(--pic-worse), transparent, var(--pic-better))") :
+       (st.bands ? "linear-gradient(90deg, transparent 0 25%, var(--pic-heat-1) 25% 50%, var(--pic-heat-2) 50% 75%, " +
+         "var(--pic-heat-3) 75% 100%)" : "linear-gradient(90deg, transparent, var(--pic-heat-1), var(--pic-heat-2), var(--pic-heat-3))");
+-    legendLo.textContent = g.signed ? (g.share && st.learnedAs === "fixed" ? "20% worse" : "worse") : "less";
+-    legendHi.textContent = g.signed ? (g.share && st.learnedAs === "fixed" ? "20% better" : "better") : "more";
++    legendLo.textContent = g.signed ? (g.share && st.learnedAs === "fixed" ? "差 20%" : "较差") : "较少";
++    legendHi.textContent = g.signed ? (g.share && st.learnedAs === "fixed" ? "好 20%" : "较好") : "较多";
+   };
+   const showPic = () => {
+     const p = (d.images || {})[st.key];
+     st.img = null;
+-    if (!p) { say.textContent = "The picture isn't in the training folder any more."; return; }
++    if (!p) { say.textContent = "此图已不在训练文件夹中。"; return; }
+     const im = new Image();
+     im.onload = () => { st.img = im; draw(); };
+     im.src = `/api/media?path=${encodeURIComponent(p)}&t=${encodeURIComponent(TOKEN)}`;
+@@ -4331,7 +4323,7 @@ function trainMapsPanel(box, meta, run, load) {
+   // the map's opacity over the picture: 100% is the designed look; double-click puts it back
+   const opVal = el("span", {class: "tm-legend-end"});
+   const opacity = el("input", {type: "range", class: "tm-opacity", min: "0", max: "150", step: "5",
+-    value: String(Math.round(st.opacity * 100)), title: "How strongly the map shows over the picture (double-click: 100%)"});
++    value: String(Math.round(st.opacity * 100)), title: "热图覆盖在图像上的强度；双击设为 100%"});
+   const showOp = () => { opVal.textContent = `${Math.round(st.opacity * 100)}%`; };
+   opacity.addEventListener("input", () => { st.opacity = Number(opacity.value) / 100; showOp(); draw(); });
+   opacity.addEventListener("change", () => tmSetPref("opacity", String(st.opacity)));
+@@ -4339,7 +4331,7 @@ function trainMapsPanel(box, meta, run, load) {
+   showOp();
+   const opacityRow = el("label", {class: "tm-auto"}, "Map opacity ", opacity, opVal);
+   // click the picture for a big view over the page; arrows step the epochs, a click or Esc closes it
+-  const stage = el("div", {class: "tm-stage", title: "Click to enlarge"}, canvas, epochTag, bigHint);
++  const stage = el("div", {class: "tm-stage", title: "点击放大"}, canvas, epochTag, bigHint);
+   const step = (n) => { if (!d.epochs.length) return;
+     st.i = Math.max(0, Math.min(d.epochs.length - 1, st.i + n)); scrub.value = String(st.i); draw(); };
+   const onKey = (e) => {
+@@ -4351,27 +4343,27 @@ function trainMapsPanel(box, meta, run, load) {
+   const setBig = (on) => {
+     st.big = on;
+     stage.classList.toggle("tm-big", on);
+-    stage.title = on ? "" : "Click to enlarge";
++    stage.title = on ? "" : "点击放大";
+     if (on) document.addEventListener("keydown", onKey); else document.removeEventListener("keydown", onKey);
+     draw();
+   };
+   stage.addEventListener("click", () => setBig(!st.big));
+-  const play = el("button", {class: "btn btn-sm", text: "▶ Play", onclick: () => {
+-    if (st.timer) { clearInterval(st.timer); st.timer = null; play.textContent = "▶ Play"; return; }
+-    play.textContent = "❚❚ Pause";
++  const play = el("button", {class: "btn btn-sm", text: "▶ 播放", onclick: () => {
++    if (st.timer) { clearInterval(st.timer); st.timer = null; play.textContent = "▶ 播放"; return; }
++    play.textContent = "❚❚ 暂停";
+     if (st.i >= d.epochs.length - 1) st.i = 0;
+     st.timer = setInterval(() => {
+       if (!box.isConnected) { clearInterval(st.timer); st.timer = null; return; }
+       st.i = (st.i + 1) % Math.max(1, d.epochs.length); scrub.value = String(st.i); draw();
+     }, 700);
+   }});
+-  const refresh = el("button", {class: "btn btn-sm", text: "Refresh", title: "Fetch the epochs trained since this opened",
++  const refresh = el("button", {class: "btn btn-sm", text: "刷新", title: "获取打开此页后已训练的轮次",
+     onclick: () => fetchOne().catch((e) => { say.textContent = e.message; })});
+   // Auto-refresh while the run trains: every 10 s a small ask for the epoch count (no maps); a new epoch is fetched,
+   // and followed when you were on the newest. Stops when the run ends or the viewer closes. Remembered per browser.
+   const auto = el("input", {type: "checkbox"});
+   auto.checked = tmPref("auto", "1") === "1";
+-  const autoLab = el("label", {class: "tm-auto", title: "Fetch each new epoch's maps as it lands"}, auto, " Auto-refresh");
++  const autoLab = el("label", {class: "tm-auto", title: "每轮热图生成时自动获取"}, auto, " Auto-refresh");
+   let poll = null;
+   const stopPoll = () => { if (poll) { clearInterval(poll); poll = null; } };
+   const arm = () => {
+@@ -4409,7 +4401,7 @@ function trainMapsPanel(box, meta, run, load) {
+       opacityRow),
+     say);
+   showPic();
+-  fetchOne().then(() => { if (!d.epochs.length) say.textContent = "No epochs yet: the first maps come before training starts."; arm(); })
++  fetchOne().then(() => { if (!d.epochs.length) say.textContent = "还没有轮次；首批热图会在训练开始前生成。"; arm(); })
+     .catch((e) => { say.textContent = e.message; });
+ }
+ 
+@@ -4435,8 +4427,8 @@ function imageLossPanel(box, d, run, load) {
+   take(d);
+   const sort = el("select", {class: "w-combo"}, ...[["hard", "Hardest now first"], ["easy", "Easiest now first"],
+     ["verdict", "By verdict"], ["name", "By name"]].map(([v, t]) => el("option", {value: v, text: t})));
+-  const show = el("select", {class: "w-combo"}, el("option", {value: "all", text: "All images"}),
+-    el("option", {value: "problems", text: "Worth a look (excluded, stuck, suspect, watching)"}));
++  const show = el("select", {class: "w-combo"}, el("option", {value: "all", text: "所有图片"}),
++    el("option", {value: "problems", text: "需要检查（排除、停滞、可疑、观察中）"}));
+   const grid = el("div", {class: "il-grid"}), pager = el("div", {class: "field-row"});
+   let page = 0;
+   const draw = () => {
+@@ -4448,19 +4440,19 @@ function imageLossPanel(box, d, run, load) {
+     const pages = Math.max(1, Math.ceil(list.length / IL_PAGE));
+     page = Math.min(page, pages - 1);
+     grid.replaceChildren(...list.slice(page * IL_PAGE, (page + 1) * IL_PAGE).map((im) => imageLossTile(im, ymax, run, d.live)));
+-    if (!list.length) grid.append(el("div", {class: "field-hint", text: "No image needs a look right now."}));
++    if (!list.length) grid.append(el("div", {class: "field-hint", text: "目前没有需要检查的图片。"}));
+     pager.replaceChildren(...(pages > 1 ? [
+-      el("button", {class: "btn btn-sm", text: "‹ Prev", disabled: page === 0, onclick: () => { page--; draw(); }}),
+-      el("span", {class: "field-hint", text: `page ${page + 1} of ${pages}`}),
+-      el("button", {class: "btn btn-sm", text: "Next ›", disabled: page >= pages - 1, onclick: () => { page++; draw(); }})] : []));
++      el("button", {class: "btn btn-sm", text: "‹ 上一页", disabled: page === 0, onclick: () => { page--; draw(); }}),
++      el("span", {class: "field-hint", text: `第 ${page + 1}／${pages} 页`}),
++      el("button", {class: "btn btn-sm", text: "下一页 ›", disabled: page >= pages - 1, onclick: () => { page++; draw(); }})] : []));
+   };
+   // Refresh, and a change of either dropdown, fetch the latest results first (a run going on adds an epoch at a time)
+-  const refreshBtn = el("button", {class: "btn btn-sm", text: "↻ Refresh", title: "Load the latest results"});
++  const refreshBtn = el("button", {class: "btn btn-sm", text: "↻ 刷新", title: "加载最新结果"});
+   const refresh = async (keepPage) => {
+     if (!load) { if (!keepPage) page = 0; draw(); return; }
+-    refreshBtn.disabled = true; refreshBtn.textContent = "Refreshing…";
++    refreshBtn.disabled = true; refreshBtn.textContent = "正在刷新…";
+     try { take(await load()); } catch (e) { headEl.textContent = e.message; }
+-    finally { refreshBtn.disabled = false; refreshBtn.textContent = "↻ Refresh"; }
++    finally { refreshBtn.disabled = false; refreshBtn.textContent = "↻ 刷新"; }
+     if (!keepPage) page = 0;
+     draw();
+   };
+@@ -4473,7 +4465,7 @@ function imageLossPanel(box, d, run, load) {
+       "epoch by epoch. Above the dotted line it is harder than the rest; a line falling is the image being learned. " +
+       "All tiles share one scale." + (d.live ? " Edit caption fixes one while the run goes: the trainer re-encodes it at " +
+       "the next epoch and that image's history starts again - it should turn blue (learning) if the fix worked." : "")}),
+-    el("div", {class: "field-row"}, el("span", {class: "field-label", text: "Sort:"}), sort, show, refreshBtn), grid, pager);
++    el("div", {class: "field-row"}, el("span", {class: "field-label", text: "排序："}), sort, show, refreshBtn), grid, pager);
+   draw();
+ }
+ 
+@@ -4497,14 +4489,14 @@ function imageLossTile(im, ymax, run, live) {
+   const sign = (v) => (v >= 0 ? "+" : "") + v.toFixed(4);
+   return el("figure", {class: "gallery-item il-tile"},
+     im.path ? el("img", {loading: "lazy", alt: im.key, src: `/api/thumb?path=${encodeURIComponent(im.path)}&t=${encodeURIComponent(TOKEN)}`}) :
+-      el("div", {class: "il-nopic", text: "(not in the training folder now)"}),
++      el("div", {class: "il-nopic", text: "（当前不在训练文件夹）"}),
+     el("figcaption", {},
+       el("div", {class: "il-name", title: im.key, text: im.key}),
+       el("span", {class: "il-verdict", style: `background:${col}`, title: say,
+         text: (im.verdict || "mid") + (im.multiplier != null && im.multiplier !== 1 ? ` ×${im.multiplier}` : "")}),
+-      el("span", {class: "field-hint", text: ` now ${sign(im.recent)}`, title: "Mean over the last 5 epochs (the watch's window)"}),
+-      im.queued ? el("span", {class: "il-cap-state", text: "caption queued", title: "Waiting for the next epoch boundary, when the trainer re-encodes it"}) :
+-        im.applied != null ? el("span", {class: "il-cap-state done", text: `caption fixed at epoch ${im.applied}`}) : null),
++      el("span", {class: "field-hint", text: ` 当前 ${sign(im.recent)}`, title: "最近 5 轮的平均值（监测窗口）"}),
++      im.queued ? el("span", {class: "il-cap-state", text: "标注已入队", title: "等待进入下一轮，训练器会重新编码"}) :
++        im.applied != null ? el("span", {class: "il-cap-state done", text: `标注在第 ${im.applied} 轮修正`}) : null),
+     svg, run ? imageLossCaption(im, run, live) : null, im.path ? imageLossToCaptions(im) : null);
+ }
+ 
+@@ -4512,16 +4504,15 @@ function imageLossTile(im, ymax, run, live) {
+ // box set to its name). The Captions tab works on the Start tab's training folder: a picture elsewhere says where
+ function imageLossToCaptions(im) {
+   const say = el("span", {class: "field-hint"});
+-  const btn = el("button", {class: "btn btn-sm", text: "Edit on the Captions tab",
+-    title: "Open the Captions tab on this picture, to edit its caption with the tab's tools. During the run, a " +
+-      "caption saved there trains from the next epoch.", onclick: () => {
++  const btn = el("button", {class: "btn btn-sm", text: "在标注页编辑",
++    title: "在标注页打开此图并编辑。训练中保存的新标注从下一轮参与训练。", onclick: () => {
+       const sep = im.path.includes("\\") ? "\\" : "/";
+       const parts = im.path.split(/[\\/]/), name = parts.pop(), dir = parts.join(sep);
+       const crop = parts.length > 1 && parts[parts.length - 2] === "fizgig_detail_crops";
+       const home = crop ? parts.slice(0, -2).join(sep) : dir;
+       const same = (a, b) => (a || "").replace(/[\\/]+$/, "").toLowerCase() === (b || "").replace(/[\\/]+$/, "").toLowerCase();
+       if (!same(home, S.imageFolder)) {
+-        say.textContent = ` It's in ${home}: choose that as the training folder on the Start tab first.`;
++        say.textContent = ` 该图在 ${home}。请在「开始」页选择此处为训练文件夹。`;
+         return;
+       }
+       $("capSearch").value = name.replace(/\.[^.]+$/, "");
+@@ -4535,33 +4526,33 @@ function imageLossToCaptions(im) {
+ function imageLossCaption(im, run, live) {
+   const box = el("div", {class: "il-cap", style: "display:none"});
+   const done = el("div", {class: "field-hint il-cap-done"});      // what the last save did, once the editor closes
+-  const btn = el("button", {class: "btn btn-sm", text: "Edit caption", onclick: async () => {
++  const btn = el("button", {class: "btn btn-sm", text: "编辑标注", onclick: async () => {
+     if (box.style.display !== "none") { box.style.display = "none"; return; }
+     box.style.display = "";
+     done.textContent = "";
+-    box.replaceChildren(el("div", {class: "field-hint", text: "Loading…"}));
++    box.replaceChildren(el("div", {class: "field-hint", text: "正在加载…"}));
+     let r;
+     try { r = await api(`/api/runs/caption?id=${encodeURIComponent(run.id)}&key=${encodeURIComponent(im.key)}&ext=${encodeURIComponent(capExt())}&family=${encodeURIComponent(S.family || "")}`); }
+     catch (e) { box.replaceChildren(el("div", {class: "problems", text: e.message})); return; }
+     const ta = el("textarea", {rows: 5, class: "il-cap-text"});
+     ta.value = r.caption;
+-    const say = el("div", {class: "field-hint", text: "Caption what the picture actually shows - viewpoint (from behind, side profile), pose, lighting, what's in the way."});
+-    const save = el("button", {class: "btn btn-sm btn-primary", text: live ? "Save and queue for re-encode" : "Save caption", onclick: async () => {
++    const say = el("div", {class: "field-hint", text: "描述画面实际显示的内容：视角、姿态、光线和遮挡物。"});
++    const save = el("button", {class: "btn btn-sm btn-primary", text: live ? "保存并加入重编码队列" : "保存标注", onclick: async () => {
+       try {
+         const res = await api("/api/runs/caption", {id: run.id, key: im.key, caption: ta.value, ext: capExt()});
+         // saved: the editor closes, and what happened stays under the button
+         done.textContent = res.queued ? "Saved and queued - the trainer re-encodes it at the next epoch." +
+           (res.wrote ? "" : " (The caption file couldn't be written: the run is fixed, a later re-cache uses the old caption.)")
+-          : "Saved. It's used the next time this folder trains.";
++          : "已保存，下次用此文件夹训练时生效。";
+         box.style.display = "none";
+       } catch (e) { say.textContent = e.message; }          // not saved: the editor stays open with why
+     }});
+     // auto-recaption replaced your caption (#244): yours is kept, and Put it back puts it in the box to save
+     const before = r.before ? el("div", {class: "il-cap-before"},
+-      el("div", {class: "field-hint", text: "Your caption before auto-recaption:"}),
++      el("div", {class: "field-hint", text: "自动重标注之前的标注："}),
+       el("div", {class: "il-cap-before-text", text: r.before}),
+-      el("button", {class: "btn btn-sm", text: "Put it back", title: "Puts your caption in the box above; Save to use it",
+-        onclick: () => { ta.value = r.before; ta.focus(); say.textContent = "Your caption is back in the box: Save to use it."; }})) : null;
++      el("button", {class: "btn btn-sm", text: "恢复到输入框", title: "将旧标注放回上方，保存后才生效",
++        onclick: () => { ta.value = r.before; ta.focus(); say.textContent = "标注已放回输入框，请保存以使用。"; }})) : null;
+     box.replaceChildren(ta, el("div", {class: "field-row"}, save), say, before);
+     ta.focus();
+   }});
+@@ -5489,7 +5479,7 @@ function lossGraph(data) {
+   const box = el("div", {class: "loss-graph"});
+   const pts = (data && data.points || []).filter((p) => isFinite(p[2]));
+   if (pts.length < 2) {
+-    box.append(el("div", {class: "field-hint", text: "The loss graph fills in as the run trains (a point a step)."}));
++    box.append(el("div", {class: "field-hint", text: "训练时逐步更新损失曲线，每步一个点。"}));
+     return box;
+   }
+   const set = lgSet();
+@@ -5526,9 +5516,9 @@ function lossGraph(data) {
+   legendFill();
+   const tip = (node, text) => { node.title = text; return node; };
+   box.append(el("div", {class: "field-row loss-graph-ctl"},
+-    el("span", {class: "field-label", text: "Smoothing:"}), smooth, ctl("Log scale", log), ctl("Clip outliers", clip),
++    el("span", {class: "field-label", text: "平滑："}), smooth, ctl("Log scale", log), ctl("Clip outliers", clip),
+     hasLr ? ctl("Learning rate", lrOn) : null),
+-  el("div", {class: "field-row loss-graph-ctl"}, el("span", {class: "field-label", text: "Trends:"}),
++  el("div", {class: "field-row loss-graph-ctl"}, el("span", {class: "field-label", text: "趋势："}),
+     tip(ctl("Epoch average", emOn), "One point an epoch: the mean loss of all its steps."),
+     tip(ctl("Running avg (kohya-style)", raOn), "What kohya-based trainers (and Anima Standalone) show as avr_loss: " +
+       "a mean from the start, then a window of one epoch. It drifts down even when nothing improves, so it's mostly for show.")),
+@@ -5628,7 +5618,7 @@ function lossGraph(data) {
+     let bi = 0;
+     sm.forEach((v, i) => { if (v < sm[bi]) bi = i; });
+     const best = mk("circle", {cx: X(pts[bi][0]), cy: YS(sm[bi]), r: 4, class: "lg-best"});
+-    const bt = mk("title", {}); bt.textContent = `Lowest smoothed loss: ${sm[bi].toFixed(4)} at step ${pts[bi][0]}`;
++    const bt = mk("title", {}); bt.textContent = `最低平滑损失为 ${sm[bi].toFixed(4)}，出现在第 ${pts[bi][0]} 步`;
+     best.append(bt);
+     steps.append(best);
+     const axisT = (x, text, cls, anchor) => { const t = mk("text", {x, y: T + 2, class: "lg-axis " + cls, "text-anchor": anchor,
+@@ -5710,7 +5700,7 @@ const sampleLiveSoon = debounce(async () => {
+       every: v.SAMPLE_EVERY_N_EPOCHS,
+       until: v.SAMPLE_LATER ? v.SAMPLE_UNTIL_EPOCH : 0, after: v.SAMPLE_LATER ? v.SAMPLE_EVERY_AFTER : 0,
+       look: !!v.FAMILY_PREVIEW_LOOK, checkpoint: !!valueOrDefault("SAMPLE_CHECKPOINT")});
+-    if (note) note.textContent = r.on ? "Sent: the run's next previews use these." : "The run is back on its own prompts.";
++    if (note) note.textContent = r.on ? "已发送，下次预览会使用这些设置。" : "训练已恢复使用原先的提示词。";
+   } catch (e) {
+     if (note) note.textContent = S.run && (S.run.running || S.run.state === "starting") ? e.message : liveIdleText();
+   }
+@@ -5723,7 +5713,7 @@ function liveNote(live) {
+   if (!note || S._liveNoteFor === live) return;
+   S._liveNoteFor = live;
+   note.textContent = !S.values.__SAMPLE_LIVE ? "" : live ?
+-    "On: a change here goes to the run training now, from its next preview." : liveIdleText();
++    "开启后，当前修改从正在进行的训练的下次预览起生效。" : liveIdleText();
+ }
+ 
+ // a run's model, training folder and settings into the form (Start again, a queued run's Edit)
+@@ -5757,10 +5747,10 @@ function queueEditing(item) {
+   S.editQueue = item;
+   if (!item && ctxKind() === "queue" && !S.ctxBusy) ctxSwitch({kind: "draft"});   // Cancel edit, Save to queue
+   jobPillShow();
+-  $("btnQueue").textContent = item ? `Save to queue (run ${item.n})` : "Add to queue";
++  $("btnQueue").textContent = item ? `保存到队列（任务 ${item.n}）` : "加入队列";
+   $("btnQueue").style.display = item ? "none" : "";
+   $("queueEditBar").style.display = item ? "" : "none";
+-  $("queueEditText").replaceChildren(...(item ? [el("b", {text: `Editing queued run ${item.n}`}),
++  $("queueEditText").replaceChildren(...(item ? [el("b", {text: `正在编辑排队任务 ${item.n}`}),
+     el("span", {text: (item.lora ? `: ${item.lora}. ` : ". ") + "Change what you like on the tabs, then Save to " +
+       "queue puts it back in its place. Cancel edit leaves it as it was."})] : []));
+ }
+@@ -5782,7 +5772,7 @@ async function runFiles(run) {
+     ckptName(it),
+     el("span", {class: "field-hint", text: `${it.kind === "finetune" ? "Fine-tune" : "LoRA"} · ${size(it.size)}`}),
+     it.kind === "finetune" ? null : studioButton(it.path, run.family),
+-    el("a", {class: "btn btn-sm btn-primary", download: it.name, text: "Download",
++    el("a", {class: "btn btn-sm btn-primary", download: it.name, text: "下载",
+       href: `/api/download?path=${encodeURIComponent(it.path)}&t=${encodeURIComponent(TOKEN)}`})))));
+   if (!out.length) out.push(el("div", {class: "field-hint", text: "Nothing saved by this run in " + run.output_dir + "."}));
+   return out;

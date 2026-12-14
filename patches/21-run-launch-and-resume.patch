@@ -1,0 +1,191 @@
+diff --git a/src/fizgig/web/static/app.js b/src/fizgig/web/static/app.js
+index ec55b97..5b5cc1a 100644
+--- a/src/fizgig/web/static/app.js
++++ b/src/fizgig/web/static/app.js
+@@ -2005,15 +2002,15 @@ const runBody = () => ({family: S.family, values: S.values, image_folder: S.imag
+ function showProblems(list, okText) {
+   const box = $("problems"), bad = (list || []).length;
+   box.classList.toggle("ok", !bad && !!okText);
+-  box.textContent = bad ? "Can't start yet:\n• " + list.join("\n• ") : (okText || "");
++  box.textContent = bad ? "暂时无法开始训练：\n• " + list.map(zhLiteral).join("\n• ") : (okText || "");
+ }
+ 
+ async function check() {
+   try {
+     const p = await api("/api/plan", runBody());
+-    showProblems(p.problems, "✓ All good - nothing missing, Start Training will work. It will run: " +
+-      p.stages.map((s) => s.name).join(" → ") + "." +
+-      ((p.warnings || []).length ? "\n\nWorth a look before you start:\n• " + p.warnings.join("\n• ") : ""));
++    showProblems(p.problems, "✓ 检查通过，可以开始训练。执行顺序：" +
++      p.stages.map((s) => zhLiteral(s.name)).join(" → ") + "." +
++      ((p.warnings || []).length ? "\n\n开始前请查看：\n• " + p.warnings.map(zhLiteral).join("\n• ") : ""));
+   } catch (e) { showProblems([e.message]); }
+ }
+ 
+@@ -2023,15 +2020,15 @@ function showWarnings(list, body) {
+   box.classList.remove("ok");
+   box.replaceChildren(el("div", {text: "Worth a look before you start:\n• " + list.join("\n• ")}),
+     el("div", {class: "field-row"},
+-      el("button", {class: "btn btn-primary btn-sm", text: "Start anyway", onclick: () => start("/api/start", {...body, anyway: true})}),
+-      el("button", {class: "btn btn-sm", text: "Cancel", onclick: () => box.replaceChildren()})));
++      el("button", {class: "btn btn-primary btn-sm", text: "仍然开始", onclick: () => start("/api/start", {...body, anyway: true})}),
++      el("button", {class: "btn btn-sm", text: "取消", onclick: () => box.replaceChildren()})));
+ }
+ 
+ async function start(path, body) {
+   if (S.starting) return;                  // checking a run takes the server a few seconds: one press is one run
+   S.starting = true;
+   const btn = path === "/api/start" ? $("btnStart") : null;
+-  if (btn) { btn.disabled = true; btn.dataset.label = btn.dataset.label || btn.textContent; btn.textContent = "Starting…"; }
++  if (btn) { btn.disabled = true; btn.dataset.label = btn.dataset.label || btn.textContent; btn.textContent = "正在启动…"; }
+   try {
+     const r = await api(path, path === "/api/start" ? {...runBody(), ...(body || {})} : (body || {}));
+     if (r.warnings && r.warnings.length) { showWarnings(r.warnings, body || {}); return; }
+@@ -2043,7 +2040,7 @@ async function start(path, body) {
+     if (r.ok && S.viewJob && !S.editQueue) viewJob(null);   // a run started: the gallery follows it
+     if (r.ok && S.editQueue) {
+       queueEditing(null);
+-      $("runStatus").textContent = "Started. The queued run you were editing is left as it was.";
++      $("runStatus").textContent = "训练已启动。你之前编辑的排队任务保持不变。";
+     }
+   } catch (e) { showProblems([e.message]); }
+   finally {
+@@ -2092,25 +2089,26 @@ async function resumeClick() {
+     pollRun();
+   };
+   box.replaceChildren(
+-    el("span", {text: `The form's size differs from the run's (${say}). Resume:`}),
+-    el("button", {class: "btn btn-sm btn-primary", text: "At the new size",
+-      title: "Caches the pictures again at the new size first (what already fits is kept), then trains on from where it paused",
++    el("span", {text: `表单尺寸与原任务（${say}）不同。继续方式：`}),
++    el("button", {class: "btn btn-sm btn-primary", text: "使用新尺寸",
++      title: "先按新尺寸重新缓存图片（已经符合的保留），再从暂停处继续训练。",
+       onclick: go(Object.fromEntries(diff.map((k) => [k, S.values[k]])))}),
+-    el("button", {class: "btn btn-sm", text: "As it was", onclick: go({})}),
+-    el("button", {class: "btn btn-sm", text: "Cancel", onclick: () => { box.style.display = "none"; }}));
++    el("button", {class: "btn btn-sm", text: "保持原尺寸", onclick: go({})}),
++    el("button", {class: "btn btn-sm", text: "取消", onclick: () => { box.style.display = "none"; }}));
+   box.style.display = "";
+ }
+ 
+ // Stop's two-click confirm (see the btnStop handler)
+ const STOP_CONFIRM = {timer: null};
++const zhStop = (idle) => idle === "Stop paused run" ? "结束已暂停的任务" : "停止";
+ function stopConfirmReset() {
+   if (STOP_CONFIRM.timer) clearTimeout(STOP_CONFIRM.timer);
+   STOP_CONFIRM.timer = null;
+   const b = $("btnStop");
+-  if (b) { b.textContent = b.dataset.idle || "Stop"; b.title = ""; }
++  if (b) { b.textContent = zhStop(b.dataset.idle); b.title = ""; }
+ }
+-const RUN_LABELS = {idle: "Idle", starting: "Starting", running: "Running", pausing: "Pausing", paused: "Paused",
+-                    completed: "Finished", failed: "Failed", stopped: "Stopped", moved: "Moved"};
++const RUN_LABELS = {idle: "空闲", starting: "正在启动", running: "训练中", pausing: "正在暂停", paused: "已暂停",
++                    completed: "已完成", failed: "失败", stopped: "已停止", moved: "已迁移"};
+ 
+ async function pollRun() {
+   try { S.run = await api("/api/run"); } catch (e) { return; }
+@@ -2124,8 +2122,8 @@ async function pollRun() {
+   }
+   const ps = S.run.pod_stop || {};
+   $("podStopBar").style.display = ps.counting || ps.note ? "" : "none";
+-  $("podStopKeep").textContent = ps.counting ? "Keep the pod running" : "OK";      // a result note: dismissed
+-  $("podStopText").textContent = ps.counting ? `Stopping this pod in ${ps.left} s so it stops billing.` : ps.note || "";
++  $("podStopKeep").textContent = ps.counting ? "保持云实例运行" : "确定";      // a result note: dismissed
++  $("podStopText").textContent = ps.counting ? `将在 ${ps.left} 秒后停止此云实例，以停止计费。` : ps.note || "";
+   const r = S.run, live = r.running || r.state === "starting";
+   liveNote(live && ctxIsLiveRun());
+   $("runPodNote").style.display = S.onPod && live ? "" : "none";     // a pod's run doesn't need this page open
+@@ -2148,7 +2146,7 @@ async function pollRun() {
+   $("btnStop").dataset.idle = heldPause ? "Stop paused run" : "Stop";
+   $("btnStop").disabled = !live && !heldPause;
+   if (!live && !heldPause) stopConfirmReset();      // run ended: Stop goes back to one plain button
+-  else if (!STOP_CONFIRM.timer) $("btnStop").textContent = $("btnStop").dataset.idle;
++  else if (!STOP_CONFIRM.timer) $("btnStop").textContent = zhStop($("btnStop").dataset.idle);
+   $("btnResume").style.display = !live && r.resume && !moveBusy ? "" : "none";
+   renderWebQueue(r.web_queue || {items: []});
+   queueSummary(r.web_queue || {items: []}, r);
+@@ -2253,26 +2249,25 @@ function moveDraw(mv) {
+     if (mv.home_text) say += ` Coming home as they're saved: ${mv.home_text}.`;
+     if (S.moveDelete === undefined) S.moveDelete = true;
+     const del = () => !!(mv.pod && S.moveDelete);
+-    kids.push(el("button", {class: "btn btn-sm btn-primary", text: rm.state === "completed" ? "Bring its LoRAs here" : "Bring it back",
+-      title: "Paused there at the end of its epoch, its new checkpoints, previews and saved state brought here, and it carries on here",
++    kids.push(el("button", {class: "btn btn-sm btn-primary", text: rm.state === "completed" ? "将其 LoRA 传回本机" : "迁回本机",
++      title: "远端在该轮结束时暂停，传回新检查点、预览和训练状态，再在本机继续。",
+       onclick: () => go("/api/helpers/move_back", {now: false, delete: del()})()}));
+-    if (rm.state === "running") kids.push(el("button", {class: "btn btn-sm", text: "Bring it back now",
+-      title: "Stopped there now and brought back from its last save (the epochs since it are trained again here)",
++    if (rm.state === "running") kids.push(el("button", {class: "btn btn-sm", text: "立即迁回",
++      title: "立即停止远端，从上次保存处迁回；此后训练的轮次会在本机重做。",
+       onclick: () => go("/api/helpers/move_back", {now: true, delete: del()})()}));
+-    if (mv.pod) kids.push(el("label", {class: "checkbox-label", title: "Once the run and everything it made are here, the " +
+-      "pod is deleted on RunPod, so it stops billing. Untick it to keep the pod (its files stay on it)."},
++    if (mv.pod) kids.push(el("label", {class: "checkbox-label", title: "训练和输出全部迁回后，从 RunPod 删除实例以停止计费。不勾选则保留实例及文件。"},
+       el("input", {type: "checkbox", ...(S.moveDelete ? {checked: true} : {}),
+         onchange: (e) => { S.moveDelete = e.target.checked; }}), ` Delete the pod once it's all here`));
+     // as the Pods tab's Open: in the app window it switches over there (a pod logs you in); in a browser, a new tab
+-    if (mv.url) kids.push(el("button", {class: "btn btn-sm", text: inApp() ? `Open ${mv.to}` : `Open ${mv.to} ↗`,
++    if (mv.url) kids.push(el("button", {class: "btn btn-sm", text: inApp() ? `打开 ${mv.to}` : `打开 ${mv.to} ↗`,
+       onclick: () => podOpen({url: mv.url, name: mv.to})}));
+     if (["away", "login", "gone", "failed", "stopped"].includes(rm.state) || mv.error)
+-      kids.push(el("button", {class: "btn btn-sm", text: "Carry on here",
++      kids.push(el("button", {class: "btn btn-sm", text: "在此继续",
+         title: `For a ${mv.to} that won't come back (a pod deleted): carries on here from this computer's last save - ` +
+                "the epochs it trained there are lost. It's stopped there if it still answers",
+         onclick: go("/api/helpers/move_clear", {here: true})}));
+   } else if (mv.state === "failed") {
+-    kids.push(el("button", {class: "btn btn-sm", text: "OK", onclick: go("/api/helpers/move_clear")}));
++    kids.push(el("button", {class: "btn btn-sm", text: "确定", onclick: go("/api/helpers/move_clear")}));
+   }
+   const bar = mv.progress != null ? el("div", {class: "run-bar"}, el("span", {style: `width:${Math.round(100 * mv.progress)}%`})) : null;
+   box.replaceChildren(el("div", {class: "field-hint", text: say}), ...(bar ? [bar] : []),
+@@ -2283,16 +2278,16 @@ async function moveOpen() {
+   const box = $("runMove");
+   S.moveOpen = true;
+   box.style.display = "";
+-  box.replaceChildren(el("div", {class: "field-hint", text: "Finding the computers it could move to…"}));
++  box.replaceChildren(el("div", {class: "field-hint", text: "正在查找可接手的设备…"}));
+   let hs = [];
+   try { hs = (await api("/api/helpers")).helpers || []; } catch (e) { /* none listed */ }
+   const ready = hs.filter((h) => !h.inbound && h.state === "ready" && (h.build === "same" || !h.build));
+   const close = () => { S.moveOpen = false; pollRun(); };
+   if (!ready.length) {
+     box.replaceChildren(el("div", {class: "field-hint", text: hs.length ?
+-      "None of your helpers can take it now: each needs to be on, not training, and on the same Fizgig version (Helpers tab)." :
+-      "Add the computer to move it to on the Helpers tab first: another computer running Fizgig, or a pod."}),
+-      el("div", {class: "field-row"}, el("button", {class: "btn btn-sm", text: "OK", onclick: close})));
++      "目前没有可接手的协作节点。节点需在线、空闲且运行相同版本的 Fizgig，请查看「协作节点」。" :
++      "请先在「协作节点」中添加目标设备：另一台 Fizgig 或云实例。"}),
++      el("div", {class: "field-row"}, el("button", {class: "btn btn-sm", text: "确定", onclick: close})));
+     return;
+   }
+   const pick = el("select", {class: "w-combo"}, ...ready.map((h) => el("option", {value: h.id,
+@@ -2315,20 +2310,19 @@ async function moveOpen() {
+     el("div", {class: "field-hint", text: "It pauses here, its saved state and training folder go to the other computer, " +
+       "and it carries on there on the same model files (it downloads any it's missing and makes its own cache). " +
+       "Bring it back from here when you want it."}),
+-    el("div", {class: "field-row"}, el("span", {class: "field-label", text: "Move it to"}), pick,
+-      el("button", {class: "btn btn-sm btn-primary", text: running ? "At the end of this epoch" : "Move it",
++    el("div", {class: "field-row"}, el("span", {class: "field-label", text: "迁移到"}), pick,
++      el("button", {class: "btn btn-sm btn-primary", text: running ? "本轮结束时" : "迁移",
+         onclick: send(false)}),
+-      ...(running ? [el("button", {class: "btn btn-sm", text: "Now",
+-        title: "Stopped now and moved from its last save (the epochs since it are trained again there)",
++      ...(running ? [el("button", {class: "btn btn-sm", text: "立即",
++        title: "立即停止并从最近的保存点迁移；此后已执行的轮次将在目标设备重做。",
+         onclick: send(true)})] : []),
+-      el("button", {class: "btn btn-sm", text: "Cancel", onclick: close})),
++      el("button", {class: "btn btn-sm", text: "取消", onclick: close})),
+     el("label", {class: "checkbox-label", title: "Each checkpoint and preview comes back to this run's folder here as " +
+       "it's saved there, one after another (a slow link just queues them), so bringing the run back only has the " +
+       "last few to fetch."}, home, " Bring its checkpoints and previews back here as they're saved"),
+     ...(batchable ? [el("label", {class: "checkbox-label", title: why.length ?
+-      `Not for this run: ${why.join(", ")} trains one picture a step.` :
+-      "As many pictures a step as its card fits without more block swap: quicker epochs on a big card, each " +
+-      "step averaging the batch, as Gradient Accumulation does. Brought back, it trains as it does here again."},
++      `不适用于本任务：${why.join(", ")} 每步只训练一张图片。` :
++      "按显卡在不增加块交换的情况下可放入的图片数训练。大显存可缩短每轮时间，并像梯度累积一样对批次取平均。迁回后仍按本机原方式训练。"},
+       batch, " Train several pictures a step there, as many as its memory allows")] : []));
+ }
+ 

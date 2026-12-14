@@ -1,0 +1,550 @@
+diff --git a/src/fizgig/web/static/app.js b/src/fizgig/web/static/app.js
+index ec55b97..5b5cc1a 100644
+--- a/src/fizgig/web/static/app.js
++++ b/src/fizgig/web/static/app.js
+@@ -9317,19 +9298,19 @@ function studioOptionsDraw(L) {
+ 
+ function studioPending() {
+   if (!S.st.ready) return;
+-  $("stStart").textContent = "Render";
+-  $("stStatus").textContent = "Changed - press Render.";
++  $("stStart").textContent = "生成";
++  $("stStatus").textContent = "已更改，点击「生成」查看效果。";
+ }
+ 
+ function studioSchedule(live) {
+   if (!S.st.ready) return;
+   if (!!S.st.frank !== !!S.st.frankLoaded) {          // ticked (or unticked) since the load: Render loads it that way
+-    $("stStatus").textContent = S.st.frank ? "Press Render to load Frankenstein mode: the sliders are blend shares now." :
+-      "Press Render to leave Frankenstein mode: the sliders are LoRA strengths again.";
++    $("stStatus").textContent = S.st.frank ? "点击「生成」以加载 Frankenstein 模式；滑块现在表示混合比例。" :
++      "点击「生成」以退出 Frankenstein 模式；滑块恢复为 LoRA 强度。";
+     return;
+   }
+   if (S.st.split === "base" && !S.st.noLora) {        // sliders change Tweaked only, and it's hidden
+-    $("stStatus").textContent = "Tweaked is hidden: slider changes render when you show it again and press Render.";
++    $("stStatus").textContent = "已隐藏调整后画面；重新显示并点击「生成」后可应用滑块调整。";
+     return;
+   }
+   clearTimeout(S.st.timer);
+@@ -9337,7 +9318,7 @@ function studioSchedule(live) {
+ }
+ 
+ async function studioRender() {
+-  if (!$("stPrompt").value.trim()) { $("stStatus").textContent = "Enter a prompt (include the LoRA's trigger word), then press Render."; return; }
++  if (!$("stPrompt").value.trim()) { $("stStatus").textContent = "输入含 LoRA 触发词的提示词，再点击「生成」。"; return; }
+   if (S.st.foreign && !(S.stq && S.stq.job)) {       // a Studio queue job loaded another model or LoRA: yours again
+     await studioAdopt();
+     return studioStart();
+@@ -9354,7 +9335,7 @@ async function studioRender() {
+   const setup = S.st.layout && S.st.layout.kind === "stills" ? {setup: studioSetupData()} : {};
+   try {
+     const r = await api("/api/studio/render", {state, ...studioExtra(), ...studioMixExtra(), ...setup});
+-    if (r.after_job) $("stStatus").textContent = "Renders when the Studio queue's job finishes…";
++    if (r.after_job) $("stStatus").textContent = "工作室队列中的任务完成后生成…";
+     if (r.reload) { await studioAdopt(); return studioStart(); }   // a job's LoRA is loaded
+     studioPoll();
+   }
+@@ -9423,8 +9404,7 @@ async function studioStart() {
+       if (await studioSwapPrimary(key, st.primary_seq || 0)) return;
+     }
+     if (st.state === "loading" || st.rendering || st.worker_busy) {   // never a new model under a render going
+-      $("stStatus").textContent = "A model is loading or a render is going: Add to queue lines this one up behind " +
+-        "it (or Cancel the one going, then Render).";
++      $("stStatus").textContent = "模型正在加载或生成。可加入队列，或取消当前任务后重新生成。";
+       return;
+     }
+     S.st.ready = false;
+@@ -9443,14 +9423,14 @@ async function studioStart() {
+ async function studioSwapPrimary(key, seq) {
+   const p = $("stPrimary").value.trim(), L = S.st.layout;
+   if (S.st.eq && S.st.eq.primary) studioEq("primary", false);
+-  $("stStatus").textContent = "Loading the LoRA…";
++  $("stStatus").textContent = "正在加载 LoRA…";
+   const r = await api("/api/studio/primary", {path: p});
+   S.st.myLoad = r.load_id || S.st.myLoad;               // this tab's own change: another tab sees it as a new load
+   for (let i = 0; i < 600; i++) {                     // a LoRA file loads in seconds: two minutes is plenty
+     await new Promise((r) => setTimeout(r, 200));
+     const s = await api("/api/studio/status");
+     if ((s.primary_seq || 0) > seq) {
+-      if (s.primary !== p) { $("stStatus").textContent = s.status || "Couldn't load that LoRA."; studioPoll(); return true; }
++      if (s.primary !== p) { $("stStatus").textContent = s.status || "无法加载该 LoRA。"; studioPoll(); return true; }
+       // the primary's epochs / LoRA mix went with it; the donor's epoch blend stays (as Unload primary)
+       S.st.mix = {mode: "off", epochs: [], rows: []};
+       document.querySelector('input[name="stMixMode"][value="off"]').checked = true;
+@@ -9490,7 +9470,7 @@ function studioPaneBusy(st, going) {
+     const b = $("stBusy" + k);
+     if (!b) continue;
+     b.hidden = !on;
+-    if (on) b.lastElementChild.textContent = k === "Nol" && !going ? "Rendering…" : text;
++    if (on) b.lastElementChild.textContent = k === "Nol" && !going ? "正在生成…" : text;
+   }
+ }
+ 
+@@ -9517,8 +9497,7 @@ async function studioPollOnce() {
+   for (const id of ["stContinue", "stLoopBack", "stUpGo", "stUpPrev", "stKeepBtn"]) {
+     $(id).disabled = going || (S.st.split === "base" && !S.st.noLora) || !!S.st.noTweak;
+   }
+-  $("stStart").title = going ? "A model is loading or a render is going: Add to queue lines this one up behind it " +
+-    "(or Cancel the one going)." : "";
++  $("stStart").title = going ? "已有加载或生成任务。可加入队列，也可取消当前任务。" : "";
+   // another Studio tab (or window) loaded over this one's model or LoRA: Studio holds one at a time, so say so and
+   // keep this tab's own pictures, sliders and Cancel out of it - its loads and renders are that tab's (#395). This
+   // tab's model picker still shows its own setup, which Render loads again
+@@ -9529,11 +9508,11 @@ async function studioPollOnce() {
+     $("stStatus").textContent = "Another Studio tab or window has loaded its own model or LoRA over this one's " +
+       "(Studio holds one at a time)" + (st.status ? ": " + st.status : ".") +
+       " Render here loads this tab's setup again" + (going ? " once it's done." : ".");
+-    $("stBadge").textContent = going ? "Other tab" : "";
++    $("stBadge").textContent = going ? "其他页面" : "";
+     $("stBadge").dataset.state = going ? "running" : "idle";
+     $("stBar").style.width = going ? "100%" : "0";
+     $("stBar").parentElement.classList.toggle("indeterminate", going);
+-    $("stStart").textContent = "Render";
++    $("stStart").textContent = "生成";
+     $("stCancel").disabled = true;
+     return going || qActive;
+   }
+@@ -9568,7 +9547,7 @@ async function studioPollOnce() {
+   const p = st.progress;
+   $("stBar").style.width = p && p[1] ? `${Math.round(100 * p[0] / p[1])}%` : st.rendering || st.state === "loading" ? "100%" : "0";
+   $("stBar").parentElement.classList.toggle("indeterminate", !(p && p[1]) && (st.rendering || st.state === "loading"));
+-  $("stStart").textContent = S.st.ready ? "Render" : "Start";
++  $("stStart").textContent = S.st.ready ? "生成" : "启动";
+   $("stCancel").disabled = !(st.rendering || st.pending);
+   if (S.st.ready && !wasReady) {
+     studioActivity();
+@@ -9629,15 +9608,15 @@ async function studioPollOnce() {
+     studioMapsAfterRender(S.st.same);
+     studioDownloads(st, q);
+     const ps = Number($("stPScale").value) || 1;
+-    $("stBaseCap").textContent = noBase ? "Baseline (not rendered: it was hidden - press Render to fill it)" :
++    $("stBaseCap").textContent = noBase ? "基线（因隐藏未生成；点击「生成」补齐）" :
+       (ps === 1 ? "Baseline (LoRA at default 1.0)" : `Baseline (LoRA at ${ps})`) +
+       (st.donor ? " - the donor is not in the baseline" : "");
+-    $("stTweakCap").textContent = noTweak ? "Tweaked (not rendered: it was hidden - press Render to fill it)" :
+-      S.st.frankLoaded ? `The blend (${S.st.frankName}'s blocks at the sliders)` :
+-      !st.primary && !st.donor ? "The base model (no LoRA)" :
++    $("stTweakCap").textContent = noTweak ? "调整后（因隐藏未生成；点击「生成」补齐）" :
++      S.st.frankLoaded ? `混合结果（按滑块混入 ${S.st.frankName} 的块）` :
++      !st.primary && !st.donor ? "基础模型（无 LoRA）" :
+       "Tweaked (current sliders)" + (st.donor ? " - includes the donor" : "");
+-    if (!st.primary && st.donor) $("stBaseCap").textContent = "Baseline: the base model (no primary LoRA)";
+-    if (S.st.frankLoaded) $("stBaseCap").textContent = `Baseline: ${S.st.layout.name} as loaded`;
++    if (!st.primary && st.donor) $("stBaseCap").textContent = "基线：基础模型（无主 LoRA）";
++    if (S.st.frankLoaded) $("stBaseCap").textContent = `基线：${S.st.layout.name} 的加载状态`;
+   }
+   studioNoLoraPane(st);
+   studioAceNotes(st.notes);
+@@ -9645,7 +9624,7 @@ async function studioPollOnce() {
+   const pr = st.profile;
+   $("stProfile").style.display = pr ? "" : "none";
+   if (pr) {
+-    $("stProfileLine").textContent = `${pr.lora_name} · profiled ${pr.created} · most active blocks:`;
++    $("stProfileLine").textContent = `${pr.lora_name} · 已分析 ${pr.created} · 最活跃的块：`;
+     const col = {"Style+Comp": "blue", "Style/ID": "teal", Identity: "green", "ID/Detail": "olive", Details: "orange",
+       style_composition: "blue", style_ident_overlap: "teal", identity: "green", ident_details_overlap: "olive",
+       details: "orange"};
+@@ -9659,12 +9638,12 @@ async function studioPollOnce() {
+   const se = st.save_error;                    // a save that failed says so in its card, not "Saving…" for ever (#413)
+   if (se && se.n !== S.st.saveErrShown) {
+     S.st.saveErrShown = se.n;
+-    $("stSaveMsg").replaceChildren(el("div", {class: "problems", text: `Couldn't save: ${se.msg}`}));
++    $("stSaveMsg").replaceChildren(el("div", {class: "problems", text: `保存失败：${se.msg}`}));
+   }
+   const said = st.out_said ? JSON.stringify(st.out_said) : "";      // Save every render's latest files
+   if (said && said !== S.st.outSaid) {
+     S.st.outSaid = said;
+-    $("stDlMsg").textContent = st.out_said.error || `Saved: ${st.out_said.paths.join(" and ")}`;
++    $("stDlMsg").textContent = st.out_said.error || `已保存：${st.out_said.paths.join(" and ")}`;
+   }
+   return st.state === "loading" || st.rendering || !!st.pending || qActive;
+ }
+@@ -9696,9 +9675,9 @@ function studioNoLoraPane(st) {
+   const on = kind === "audio";                        // No LoRA: ACE-Step's song only (H3's clip was too slow)
+   $("stNolPane").style.display = on && kind === "video" ? "" : "none";     // a song's No LoRA is heard in the player
+   $("stPreview").classList.toggle("three", on && kind === "video");
+-  if (kind === "audio") $("stSongNolora").textContent = st.nolora_busy ? "▶ No LoRA (rendering…)" : "▶ No LoRA";
++  if (kind === "audio") $("stSongNolora").textContent = st.nolora_busy ? "▶ 无 LoRA（正在生成…）" : "▶ 无 LoRA";
+   if (!on) return;
+-  $("stNolCap").textContent = st.nolora_busy ? "No LoRA (rendering…)" : "No LoRA (base model, same seed)";
++  $("stNolCap").textContent = st.nolora_busy ? "无 LoRA（正在生成…）" : "无 LoRA（基础模型、同种子）";
+   if (st.nolora_gen && st.nolora_gen !== S.st.nolShown && st.media && st.media.nolora != null) {
+     S.st.nolShown = st.nolora_gen;
+     const q = (w) => `/api/studio/image?which=${w}&gen=${st.nolora_gen}&t=${encodeURIComponent(TOKEN)}`;
+@@ -9731,11 +9710,11 @@ async function studioSave(overwrite) {
+   try {
+     const r = await api("/api/studio/save", {out: $("stOut").value.trim(), state: st, include_donor: includeDonor, overwrite: !!overwrite});
+     if (r.exists) {
+-      $("stSaveMsg").replaceChildren(el("div", {class: "field-row"}, el("span", {class: "field-hint", text: "That file is there already."}),
+-        el("button", {class: "btn btn-sm btn-danger", text: "Replace it", onclick: () => studioSave(true)})));
++      $("stSaveMsg").replaceChildren(el("div", {class: "field-row"}, el("span", {class: "field-hint", text: "文件已存在。"}),
++        el("button", {class: "btn btn-sm btn-danger", text: "覆盖", onclick: () => studioSave(true)})));
+       return;
+     }
+-    $("stSaveMsg").replaceChildren(el("div", {class: "field-hint", text: "Saving…"}));
++    $("stSaveMsg").replaceChildren(el("div", {class: "field-hint", text: "正在保存…"}));
+     studioPoll();
+   } catch (e) { $("stSaveMsg").replaceChildren(el("div", {class: "problems", text: e.message})); }
+ }
+@@ -9758,9 +9737,9 @@ function studioDockClamp(dock) {                   // a floating panel stays on
+ function studioDockMode(pinned) {
+   const dock = $("stDock"), sv = stDockSaved();
+   dock.classList.toggle("pinned", pinned); dock.classList.toggle("floating", !pinned);
+-  $("stDockPin").textContent = pinned ? "⧉ Float" : "📌 Pin to top";
+-  $("stDockPin").title = pinned ? "Float the panel: move it anywhere and resize it from its corner" :
+-    "Lock the panel to the top of the tab, full width; drag its bottom edge to set how much room it takes";
++  $("stDockPin").textContent = pinned ? "⧉ 浮动" : "📌 固定到顶部";
++  $("stDockPin").title = pinned ? "让面板浮动，可任意拖动并从角落调整大小。" :
++    "将面板固定到页顶并占满宽度，拖动底边可调整占用空间。";
+   if (pinned) {                                    // in the tab's flow, stuck to the top as the page scrolls under it
+     $("tab-studio").prepend(dock);
+     Object.assign(dock.style, {left: "", top: "", width: "", height: (sv.pinH || 320) + "px"});
+@@ -9792,12 +9771,12 @@ function studioDock(open, remember = true) {
+   if (!dock) {
+     const btn = (id, text, title) => el("button", {class: "btn btn-sm", id, text, title});
+     dock = el("div", {class: "st-dock", id: "stDock"},
+-      el("div", {class: "st-dock-bar", id: "stDockBar"}, el("span", {class: "st-dock-title", text: "Output"}),
++      el("div", {class: "st-dock-bar", id: "stDockBar"}, el("span", {class: "st-dock-title", text: "输出"}),
+         btn("stDockPlay", "▶ Play together", "Play the clips or songs together"),
+         btn("stDockPin", "", ""), btn("stDockFold", "▁", "Collapse to the title bar / open it again"),
+         btn("stDockClose", "✕", "Close - the output goes back to its card")),
+       el("div", {class: "st-dock-body", id: "stDockBody"}),
+-      el("div", {class: "st-dock-grip", id: "stDockGrip", title: "Drag to set how much room the panel takes"}));
++      el("div", {class: "st-dock-grip", id: "stDockGrip", title: "拖动以调整面板占用空间"}));
+     $("tab-studio").append(dock);                  // in the page first: its buttons are found by id below
+     $("stDockClose").addEventListener("click", () => studioDock(false));
+     $("stDockPin").addEventListener("click", () => studioDockMode(!dock.classList.contains("pinned")));
+@@ -9902,13 +9881,13 @@ function wireStudio() {
+   for (const id of ["stH3W", "stH3H"]) $(id).addEventListener("change", () => Object.values(S.st.kfShows || {}).forEach((f) => f()));
+   // Upscale's own video: its row (a path, Choose, Upload, Clear), its Size, Crop, and the From / to boxes and sliders
+   {
+-    const input = el("input", {type: "text", class: "w-path", id: "stUpVideoPath", placeholder: "a video file (optional)"});
++    const input = el("input", {type: "text", class: "w-path", id: "stUpVideoPath", placeholder: "视频文件（可选）"});
+     const set = (p) => studioUpVideoSet(String(p || "").trim());
+     input.addEventListener("change", () => set(input.value));
+     const up = uploadButton({kind: "path", key: "STUDIO_upvideo", accept: "video/*,.mp4,.mov,.m4v,.mkv,.webm,.avi"}, input, set);
+     $("stUpVideoSlot").append(el("div", {class: "field-row"}, input,
+-      el("button", {class: "btn", type: "button", text: "Choose…", onclick: () => pick(input.value || S.imageFolder, false, set)}), up.btn,
+-      el("button", {class: "btn", type: "button", text: "Clear", onclick: () => set("")})), up.status);
++      el("button", {class: "btn", type: "button", text: "选择…", onclick: () => pick(input.value || S.imageFolder, false, set)}), up.btn,
++      el("button", {class: "btn", type: "button", text: "清空", onclick: () => set("")})), up.status);
+     const changed = (thumbs) => { studioUpVideoDraw(thumbs); studioUpSummary(); studioH3Remember(); };
+     $("stUpVideoSize").addEventListener("change", () => {
+       const v = $("stUpVideoSize").value;
+@@ -10000,7 +9979,7 @@ function wireStudio() {
+   $("stUpPresetSave").addEventListener("click", () => {
+     const host = $("stUpPresetSaveRow");
+     if (host.childNodes.length) { host.innerHTML = ""; return; }
+-    const name = el("input", {type: "text", class: "w-path", placeholder: "A name for these upscale settings"});
++    const name = el("input", {type: "text", class: "w-path", placeholder: "此组放大设置的名称"});
+     const msg = el("span", {class: "field-hint"});
+     const save = async (overwrite) => {
+       const u = studioUpscale(S.st.layout.video);
+@@ -10008,16 +9987,16 @@ function wireStudio() {
+         low: u.low, first: u.first_guide, last: u.last_guide, guide: u.guide[0], guideL: u.guide[1]};
+       try {
+         const r = await api("/api/studio/preset_save", {family: studioUpPresetKey(), name: name.value, blocks: data, overwrite: !!overwrite});
+-        if (r.exists) { msg.replaceChildren(document.createTextNode("That name is taken. "), el("button", {class: "btn btn-sm btn-danger", text: "Replace it", onclick: () => save(true)})); return; }
++        if (r.exists) { msg.replaceChildren(document.createTextNode("That name is taken. "), el("button", {class: "btn btn-sm btn-danger", text: "覆盖", onclick: () => save(true)})); return; }
+         const kept = name.value.trim();
+         host.innerHTML = "";
+         await studioUpPresets("u:" + kept);
+-        $("stStatus").textContent = "Upscale preset saved.";
++        $("stStatus").textContent = "已保存放大预设。";
+       } catch (e) { msg.textContent = e.message; }
+     };
+     host.append(el("div", {class: "field-row"}, el("span", {class: "field-label"}), name,
+-      el("button", {class: "btn btn-primary", text: "Save", onclick: () => save(false)}),
+-      el("button", {class: "btn", text: "Cancel", onclick: () => { host.innerHTML = ""; }}), msg));
++      el("button", {class: "btn btn-primary", text: "保存", onclick: () => save(false)}),
++      el("button", {class: "btn", text: "取消", onclick: () => { host.innerHTML = ""; }}), msg));
+     name.focus();
+   });
+   $("stUpPresetDel").addEventListener("click", async () => {
+@@ -10026,7 +10005,7 @@ function wireStudio() {
+     try { await api("/api/studio/preset_delete", {family: studioUpPresetKey(), name: v.slice(2)}); }
+     catch (e) { $("stStatus").textContent = e.message; return; }
+     await studioUpPresets("");
+-    $("stStatus").textContent = "Upscale preset deleted.";
++    $("stStatus").textContent = "已删除放大预设。";
+   });
+   // Advanced: the noise range bar. Dragging the section moves both ends, a handle moves one; the high end is Denoise
+   const upRange = () => { $("stUpPreset").value = ""; $("stUpPresetDel").hidden = true; studioUpSummary(); studioH3Remember(); if ($("stUpAuto").checked) studioPending(); };
+@@ -10123,8 +10102,8 @@ function wireStudio() {
+   // the note beside the length follows the two seconds boxes as they are typed in (the box itself moves to the
+   // nearest length when it is left)
+   for (const id of ["stH3LenS", "stH3PieceS"]) $(id).addEventListener("input", () => studioLenOther());
+-  $("stH3Model").addEventListener("change", () => { studioH3Remember(); studioSlots(); $("stStart").textContent = "Render"; });
+-  $("stH3Base").addEventListener("change", () => { studioH3Remember(); $("stStart").textContent = "Render"; });
++  $("stH3Model").addEventListener("change", () => { studioH3Remember(); studioSlots(); $("stStart").textContent = "生成"; });
++  $("stH3Base").addEventListener("change", () => { studioH3Remember(); $("stStart").textContent = "生成"; });
+   playTogether($("stPlayBothBtn"), () => {
+     const v = S.st.layout?.kind === "video";
+     const ids = (v ? ["stBaseVid", "stTweakVid"] : ["stBaseAud", "stTweakAud"])     // only the panes on screen
+@@ -10147,11 +10126,11 @@ function wireStudio() {
+       try { $(id).pause(); } catch (e) { /* nothing playing */ }
+     $("stPreview").classList.toggle("only-tweak", mode === "tweak");
+     $("stPreview").classList.toggle("only-base", mode === "base");
+-    $("stSplitL").title = mode === "base" ? "Show Tweaked again, beside the Baseline" : "Hide the Baseline: Tweaked takes the whole width";
+-    $("stSplitR").title = mode === "tweak" ? "Show the Baseline again, beside Tweaked" : "Hide Tweaked: the Baseline takes the whole width";
++    $("stSplitL").title = mode === "base" ? "重新显示调整后结果，与基线并排" : "隐藏基线，让调整后结果占满宽度";
++    $("stSplitR").title = mode === "tweak" ? "重新显示基线，与调整后结果并排" : "隐藏调整后结果，让基线占满宽度";
+     if (S.st.layout) studioMetrics();
+     if (mode !== "tweak" && S.st.noBase || mode !== "base" && S.st.noTweak)
+-      $("stStatus").textContent = "Press Render to fill the pane that was hidden.";
++      $("stStatus").textContent = "点击「生成」填充之前隐藏的窗格。";
+   };
+   // both panes each time the page opens: a pane hidden last time isn't remembered (it hid renders without a word)
+   try { localStorage.removeItem("fizgig_st_split"); } catch (e) { /* this browser keeps nothing */ }
+@@ -10210,7 +10189,7 @@ function wireStudio() {
+     () => fileOf(S.st.frankOut) || ((S.st.layout || {}).name || "model").replace(/\s+/g, "_") + "_frankenstein.safetensors"));
+   $("stFrankExport").addEventListener("click", async () => {
+     // Frankenstein mode: the blend at the sliders as a new base model; a file already there needs a second press
+-    if (!S.st.frankLoaded) { $("stStatus").textContent = "Press Render to load Frankenstein mode first: then the blend can be saved."; return; }
++    if (!S.st.frankLoaded) { $("stStatus").textContent = "请先点击「生成」加载 Frankenstein 模式，之后才能保存混合结果。"; return; }
+     const out = $("stFrankOut").value.trim();
+     const again = S.st.frankOverwrite === out;
+     try {
+diff --git a/src/fizgig/web/static/index.html b/src/fizgig/web/static/index.html
+index fc420c7..79a65d9 100644
+--- a/src/fizgig/web/static/index.html
++++ b/src/fizgig/web/static/index.html
+@@ -1045,4 +949,4 @@
+                       <span class="st-inline"><span class="field-hint" id="stUpVideoInfo"></span>
+-                        <span class="field-hint">Size</span><select id="stUpVideoSize" class="w-combo st-small-select" title="The size the video is made at, in its own shape as closely as the model's sizes allow (each side a multiple of 32). It fills the To boxes. Pick a smaller one for a video too large to work on at its own size, a larger one to upscale it."></select>
+-                        <button class="btn" id="stUpVideoCrop" type="button" title="Choose the part of the frame that is used, over a frame of the video. Drag the box anywhere on the frame to move it, and drag a corner to change its size and its shape. The To size then follows the box's shape, on the model's sizes. Until you place a box, the whole frame is used (trimmed by a few pixels where its shape is not one the model makes).">Crop…</button>
++                        <span class="field-hint">大小</span><select id="stUpVideoSize" class="w-combo st-small-select" title="设置模型重做视频的尺寸，宽高为 32 的倍数，尽量贴近原比例，并填入目标尺寸。处理不了原尺寸时选小一些，要放大则选更大的。"></select>
++                        <button class="btn" id="stUpVideoCrop" type="button" title="在视频画面上拖动裁剪框，或拖动角点改变大小与比例。目标尺寸会跟随裁剪比例；未指定时尽量使用整帧。">裁剪…</button>
+                         <span class="field-hint" id="stUpVideoCropSay"></span></span></div>
+@@ -1050,7 +954,7 @@
+                       <div class="st-up-video-ends">
+-                        <div><img id="stUpVideoAImg" alt=""><span class="st-inline"><span class="field-hint">From</span><input type="text" id="stUpVideoA" value="0" title="Where the part to upscale starts, in seconds from the start of the video"><span class="field-hint">s</span></span></div>
+-                        <div><img id="stUpVideoBImg" alt=""><span class="st-inline"><span class="field-hint">to</span><input type="text" id="stUpVideoB" value="" title="Where the part to upscale ends, in seconds from the start of the video"><span class="field-hint">s</span></span></div>
++                        <div><img id="stUpVideoAImg" alt=""><span class="st-inline"><span class="field-hint">从</span><input type="text" id="stUpVideoA" value="0" title="放大区段的起始秒数，以视频开头为 0"><span class="field-hint">s</span></span></div>
++                        <div><img id="stUpVideoBImg" alt=""><span class="st-inline"><span class="field-hint">到</span><input type="text" id="stUpVideoB" value="" title="放大区段的结束秒数，以视频开头为 0"><span class="field-hint">s</span></span></div>
+                       </div></div>
+                     <div class="field-row"><span class="field-label"></span>
+-                      <div class="st-film" id="stUpVideoFilm" title="The whole video, start to end. The bright section is the part that is upscaled: drag an end to set where it starts or stops, drag the section to move it, or click outside it to bring the nearer end there. The two pictures above follow.">
++                      <div class="st-film" id="stUpVideoFilm" title="亮色是会被放大的区段。拖动两端改变起止位置，拖动中间平移，或点外侧将较近一端移过去；上方两张图同步更新。">
+                         <div class="st-film-pics" id="stUpVideoPics"></div>
+@@ -1060,19 +964,19 @@
+                   </div>
+-                  <div class="field-row"><span class="field-label">To:</span>
+-                    <span class="st-inline"><input type="text" id="stUpW" placeholder="width" title="The width of the larger clip, in pixels (it moves to a multiple of 32). Empty: the clip's width times 1.5."><span class="field-hint">×</span><input type="text" id="stUpH" placeholder="height" title="The height of the larger clip, in pixels (it moves to a multiple of 32). Empty: the clip's height times 1.5.">
+-                      <button class="btn" id="stUp1" type="button" title="Fill the two boxes with the clip's own Width and Height: the clip is made again at the same size, to change it without making it larger (the creative presets, or a low denoise for a clean-up)">×1</button>
+-                      <button class="btn" id="stUp15" type="button" title="Fill the two boxes with the clip's Width and Height times 1.5">×1.5</button>
+-                      <button class="btn" id="stUp2" type="button" title="Fill the two boxes with the clip's Width and Height times 2">×2</button></span></div>
++                  <div class="field-row"><span class="field-label">目标尺寸：</span>
++                    <span class="st-inline"><input type="text" id="stUpW" placeholder="宽度" title="放大后的宽度，取 32 的倍数。留空为原宽的 1.5 倍。"><span class="field-hint">×</span><input type="text" id="stUpH" placeholder="高度" title="放大后的高度，取 32 的倍数。留空为原高的 1.5 倍。">
++                      <button class="btn" id="stUp1" type="button" title="填入原片宽高，在同尺寸重做画面；可用于创意改写或低去噪修复。">×1</button>
++                      <button class="btn" id="stUp15" type="button" title="填入原片宽高的 1.5 倍">×1.5</button>
++                      <button class="btn" id="stUp2" type="button" title="填入原片宽高的 2 倍">×2</button></span></div>
+                   <div class="field-row"><span class="field-label"></span>
+-                    <span class="st-inline"><span class="field-hint">Denoise</span><input type="text" id="stUpDen" value="0.4" title="How much of the stretched clip is made again, from 0 to 1. Low values (0.3) stay closest to the clip you rendered and add the least; higher values (0.5 and up) add more detail and change more.">
+-                      <span class="field-hint">Steps</span><input type="text" id="stUpSteps" value="3" title="The passes the larger clip is finished in. 3 is the tested value; more takes longer in proportion.">
+-                      <span class="field-hint">Sections of</span><input type="text" id="stUpSec" placeholder="5.2" title="How long each section is, in seconds (it moves to the nearest length the model can make; empty is 5.2). Longer sections mean fewer joins and need more memory."><span class="field-hint">s</span>
++                    <span class="st-inline"><span class="field-hint">去噪</span><input type="text" id="stUpDen" value="0.4" title="缩放后的片段重做多少，范围 0–1。0.3 等低值更贴近原片；0.5 及以上新增细节和改动更多。">
++                      <span class="field-hint">步数</span><input type="text" id="stUpSteps" value="3" title="处理放大视频的步数。测试值为 3；步数增加会按比例增加耗时。">
++                      <span class="field-hint">每段时长</span><input type="text" id="stUpSec" placeholder="5.2" title="段长（秒），自动调整为模型可生成的最近长度。留空为 5.2 秒。长段拼接更少，但更占内存。"><span class="field-hint">s</span>
+                       <span class="field-hint" id="stUpRoom"></span></span></div>
+                   <div class="field-row"><span class="field-label"></span>
+-                    <span class="st-inline"><span class="field-hint">Step weighting</span><input type="text" id="stUpBias" value="0" title="Where the steps are spent, from -1 to 1. 0 is the model's own spacing. Above 0 the steps crowd toward the low end, so more of them go on fine detail; below 0 they crowd toward the high end, so more go on the larger changes. The noise levels beside the box show the result. It matters more with 4 or more steps.">
++                    <span class="st-inline"><span class="field-hint">步数权重</span><input type="text" id="stUpBias" value="0" title="范围 -1 到 1。0 用模型默认间隔。正值将步数集中在低噪端以处理细节；负值偏向高噪端以处理较大的变化。旁边显示各步噪声；至少 4 步时作用更明显。">
+                       <span class="field-hint" id="stUpLevels"></span>
+-                      <label class="checkbox-label" title="Choose the range of noise the steps work in. A bar opens: drag the section, or its two ends. High noise is on the left and low noise on the right, so the steps run left to right. The high noise end is the Denoise above. The low noise end is where the last step is taken; from there the clip goes straight to clean. Unticked, the steps run all the way down, as usual."><input type="checkbox" id="stUpAdv"> Advanced: noise range</label></span></div>
++                      <label class="checkbox-label" title="选择采样步的噪声范围，可拖动区段或两端。左高右低，从左往右执行；高端对应上方去噪值，低端是最后一步所在噪声，此后直接去到干净结果。关闭则按默认范围运行。"><input type="checkbox" id="stUpAdv"> 高级：噪声范围</label></span></div>
+                   <div class="field-row" id="stUpRangeRow" hidden><span class="field-label"></span>
+                     <div class="st-range-box">
+-                      <div class="st-range" id="stUpRange" title="Drag the section to move it, or drag an end. The dots are the steps.">
++                      <div class="st-range" id="stUpRange" title="拖动区间或端点；圆点表示采样步。">
+                         <div class="st-range-sel" id="stUpRangeSel"><span class="st-range-h" data-end="hi"></span><span class="st-range-h" data-end="lo"></span></div>
+@@ -1080,3 +984,3 @@
+                       </div>
+-                      <div class="st-range-ends"><span>High noise: bigger changes</span><span>Low noise: fine detail</span></div>
++                      <div class="st-range-ends"><span>高噪声：改动更大</span><span>低噪声：精修细节</span></div>
+                       <div class="field-hint" id="stUpRangeSay"></div>
+@@ -1084,42 +988,41 @@
+                   <div class="field-row"><span class="field-label"></span>
+-                    <span class="st-inline"><span class="field-hint">Guide frames</span>
+-                      <label class="checkbox-label" title="The clip's first frame is upscaled on its own as a still and shown to the model as the first frame. Unticked, the first frame is made like every other frame, from the stretched clip. Untick it if the first frame's detail jumps against the second."><input type="checkbox" id="stUpFirst" checked> First</label>
+-                      <select id="stUpGuide" class="w-combo st-small-select" title="How the first guide frame is made from the clip's own frame. Refined lightly: the frame is made again on its own at the Denoise or 0.4, whichever is lower, so it gains the upscale's detail and stays that frame however high the Denoise goes. Refined at the Denoise: made again at the Denoise itself, which at high values is a new picture from the prompt, not the clip's frame. As the source: the frame as it is, only stretched to the size, so the clip starts (and each section ends) exactly on it; with a high Denoise that is a clip made from your first frame."><option value="light">refined lightly</option><option value="full">refined at the Denoise</option><option value="source">as the source</option></select>
+-                      <label class="checkbox-label" title="Each section's last frame is upscaled on its own as a still and shown to the model as the last frame. Unticked, it is made like every other frame, from the stretched clip. A section still starts on the finished last frame of the one before, so the joins stay."><input type="checkbox" id="stUpLast" checked> Last</label>
+-                      <select id="stUpGuideL" class="w-combo st-small-select" title="How each section's last guide frame is made from the clip's own frame. Refined lightly: the frame is made again on its own at the Denoise or 0.4, whichever is lower, so it gains the upscale's detail and stays that frame however high the Denoise goes. Refined at the Denoise: made again at the Denoise itself, which at high values is a new picture from the prompt, not the clip's frame. As the source: the frame as it is, only stretched to the size, so the clip starts (and each section ends) exactly on it; with a high Denoise that is a clip made from your first frame."><option value="light">refined lightly</option><option value="full">refined at the Denoise</option><option value="source">as the source</option></select></span></div>
++                    <span class="st-inline"><span class="field-hint">引导帧</span>
++                      <label class="checkbox-label" title="首帧单独放大成静态图，作为模型的首帧条件。关闭后首帧像其他帧一样从拉伸片段生成；如果首帧与下一帧细节跳变，可关闭。"><input type="checkbox" id="stUpFirst" checked> 首帧</label>
++                      <select id="stUpGuide" class="w-combo st-small-select" title="轻度精修：用设定去噪与 0.4 中较小的值，增加细节而尽量保留原帧。按去噪值：用当前值重做，高值可能按提示词生成新图。使用原帧：只拉伸，让片段从该帧原样开始。"><option value="light">轻度精修</option><option value="full">按去噪值重做</option><option value="source">使用原帧</option></select>
++                      <label class="checkbox-label" title="单独放大各段末帧并用作模型的末帧条件。关闭后从拉伸片段正常生成。为了衔接，下段仍从上一段处理好的末帧开始。"><input type="checkbox" id="stUpLast" checked> 末帧</label>
++                      <select id="stUpGuideL" class="w-combo st-small-select" title="轻度精修：用设定去噪与 0.4 中较小的值，尽量保留原帧。按去噪值：按当前值重做，高值可能根据提示词生成新帧。使用原帧：只拉伸，使片段准确停在该帧。"><option value="light">轻度精修</option><option value="full">按去噪值重做</option><option value="source">使用原帧</option></select></span></div>
+                   <div class="field-row"><span class="field-label"></span>
+-                    <span class="st-inline"><label class="checkbox-label" title="Give the upscale its own prompt. Unticked, it uses the main Prompt. Ticked, a box opens with a copy of the main Prompt for you to change: add detail words, or describe a clip that Continue or Loop back made on another prompt."><input type="checkbox" id="stUpOwnPrompt"> Edit prompt</label>
+-                      <button class="btn" id="stUpPromptCopy" type="button" hidden title="Replace the text below with the main Prompt as it is now">Copy the main Prompt</button></span></div>
++                    <span class="st-inline"><label class="checkbox-label" title="关闭时使用主提示词。启用时复制主提示词，可添加细节或重新描述通过续写、回环生成的片段。"><input type="checkbox" id="stUpOwnPrompt"> 编辑提示词</label>
++                      <button class="btn" id="stUpPromptCopy" type="button" hidden title="用当前主提示词替换下方内容">复制主提示词</button></span></div>
+                   <div class="field-row" id="stUpPromptRow" hidden><span class="field-label"></span>
+-                    <textarea id="stUpPrompt" rows="2" spellcheck="false" placeholder="The prompt the upscale uses"></textarea></div>
++                    <textarea id="stUpPrompt" rows="2" spellcheck="false" placeholder="放大使用的提示词"></textarea></div>
+                   <div class="field-row"><span class="field-label"></span>
+-                    <span class="st-inline"><select id="stUpWhich" class="w-combo st-small-select" title="Which clip is upscaled. Each larger clip goes to its own pane, and the other pane keeps the clip as rendered. Both takes twice as long (when no slider has moved the two are one clip, upscaled once)."><option value="tweaked">The Tweaked clip</option><option value="baseline">The Baseline clip</option><option value="both">Both clips</option></select>
+-                      <button class="btn" id="stUpGo" type="button" title="Upscale now, with these settings. The clip is not rendered again, and the clip as rendered stays what an upscale is made from: change the denoise or the size and press again to compare.">Upscale now</button>
+-                      <label class="checkbox-label" title="Every clip you render is upscaled straight after, and its pane shows the larger clip."><input type="checkbox" id="stUpAuto"> After every render</label></span></div>
+-                  <div class="field-row"><span class="field-label">Preview:</span>
+-                    <span class="st-inline"><select id="stUpPrevN" class="w-combo st-small-select" title="How much of the clip the preview is made of, always from its middle. 0.9 seconds is the shortest clip the model makes; 1.6 seconds is the next length up, and takes longer."><option value="22" selected>0.9 seconds</option><option value="39">1.6 seconds</option></select>
+-                      <button class="btn" id="stUpPrev" type="button" title="Try the settings above on a short piece from the middle of the clip before upscaling all of it. The Tweaked pane shows the preview and the Baseline pane the same frames as rendered, to compare. Your clips are kept: press again with other values, then Upscale now.">Preview</button>
+-                      <span class="field-hint">from the middle of the clip, with the settings above</span></span></div>
++                    <span class="st-inline"><select id="stUpWhich" class="w-combo st-small-select" title="各片段的放大结果放在对应窗格，另一窗格保留原生成结果。「两段」通常耗时翻倍；未动滑块且两段相同时只放大一次。"><option value="tweaked">调整后的片段</option><option value="baseline">基线片段</option><option value="both">两个片段</option></select>
++                      <button class="btn" id="stUpGo" type="button" title="按当前设置立即放大，不重新生成原片。仍以原生成片段为源，可调整去噪或尺寸后再次比较。">立即放大</button>
++                      <label class="checkbox-label" title="每次生成后自动放大，并在对应窗格展示大尺寸片段。"><input type="checkbox" id="stUpAuto"> 每次生成后</label></span></div>
++                  <div class="field-row"><span class="field-label">预览：</span>
++                    <span class="st-inline"><select id="stUpPrevN" class="w-combo st-small-select" title="预览截取片段中部。0.9 秒是模型支持的最短长度，1.6 秒为下一档且更耗时。"><option value="22" selected>0.9 秒</option><option value="39">1.6 秒</option></select>
++                      <button class="btn" id="stUpPrev" type="button" title="先用中部短片测试；调整后窗格显示放大预览，基线显示同一段原始画面。原片保留，可反复试验后再完整放大。">预览</button>
++                      <span class="field-hint">取片段中部，按上述设置生成</span></span></div>
+                 </details>
+               </div>
+-              <div class="field-row" id="stNegRow"><span class="field-label">Negative:</span>
++              <div class="field-row" id="stNegRow"><span class="field-label">负面提示词：</span>
+                 <textarea id="stNeg" rows="2" spellcheck="false"></textarea></div>
+-              <div class="field-row" id="stRefRow"><span class="field-label">Reference:</span>
+-                <input type="text" id="stRef" class="w-path" placeholder="optional: a reference picture">
+-                <button class="btn" id="stRefPick">Choose…</button><button class="btn" id="stRefClear">Clear</button>
++              <div class="field-row" id="stRefRow"><span class="field-label">参考：</span>
++                <input type="text" id="stRef" class="w-path" placeholder="可选，参考图片">
++                <button class="btn" id="stRefPick">选择…</button><button class="btn" id="stRefClear">清空</button>
+                 <span class="st-inline"><span class="field-hint">MP</span><select id="stRefMp" class="w-combo st-small-select"><option>0.25</option><option>0.5</option>
+                   <option selected>1.0</option><option>2.0</option></select>
+-                  <span class="field-hint" id="stRefStrLabel">Strength</span><input type="text" id="stRefStr" value="1"></span></div>
+-              <div class="field-row"><button class="btn btn-primary" id="stStart">Start</button>
+-                <button class="btn" id="stQAdd" disabled title="Lines this render up in Studio's own queue, exactly as it is set now (the model, LoRAs, sliders, prompt, seed and size), behind the render going now: the jobs render one after another and each is saved into the Studio outputs folder. A seed of 0 gets its own random seed for each job. Greyed while nothing is rendering and no jobs wait: press Render.">Add to queue</button>
+-                <button class="btn" id="stCancel" disabled title="Stop the render that's going. The model stays loaded.">Cancel</button>
+-                <button class="btn" id="stUnload">Unload model</button>
+-                <span class="field-hint" id="stStatus">Choose a LoRA and press Start: the model loads on the Fizgig machine
+-                  (the first time takes a minute).</span></div>
++                  <span class="field-hint" id="stRefStrLabel">强度</span><input type="text" id="stRefStr" value="1"></span></div>
++              <div class="field-row"><button class="btn btn-primary" id="stStart">启动</button>
++                <button class="btn" id="stQAdd" disabled title="把当前模型、LoRA、滑块、提示词、种子及尺寸加入工作室队列。任务依次生成并保存到工作室输出目录。种子为 0 时各任务独立随机。当前无任务时请直接生成。">加入队列</button>
++                <button class="btn" id="stCancel" disabled title="取消正在生成的任务，保留已加载的模型。">取消</button>
++                <button class="btn" id="stUnload">卸载模型</button>
++                <span class="field-hint" id="stStatus">选择 LoRA 后点击启动。模型在运行 Fizgig 的设备加载，首次约需一分钟。</span></div>
+               <div class="run-bar"><span id="stBar" style="width:0"></span></div>
+-              <div class="field-row st-setups"><span class="field-label">Setup:</span>
+-                <select id="stSetupList" class="w-combo" title="Restores a saved setup exactly - switching model if needed, loading its LoRAs and rendering.">
+-                  <option value="">Load a setup…</option></select>
+-                <input type="text" id="stSetupName" class="w-num st-setup-name" placeholder="name">
+-                <button class="btn" id="stSetupSave" title="Saves everything on this tab - the LoRAs, every slider and tick, the prompt, seed, length, photos and source - to one file you can load back later or share.">Save setup</button>
++              <div class="field-row st-setups"><span class="field-label">方案：</span>
++                <select id="stSetupList" class="w-combo" title="原样恢复保存的方案，需要时会切换模型、加载 LoRA 并生成。">
++                  <option value="">加载方案…</option></select>
++                <input type="text" id="stSetupName" class="w-num st-setup-name" placeholder="名称">
++                <button class="btn" id="stSetupSave" title="把当前 LoRA、滑块和勾选项、提示词、种子、时长、图片及来源保存成一个文件，可恢复或分享。">保存方案</button>
+                 <span class="field-hint" id="stSetupMsg"></span></div>
+@@ -1128,5 +1031,4 @@
+           <div class="section-card" id="stFrames" style="display:none">
+-            <div class="card-title" id="stFramesTitle">First / Last Frame</div>
+-            <div class="card-desc" id="stFramesDesc">Optional: photos the clip starts and ends on. Each is cropped to the
+-              clip's shape from its middle.</div>
++            <div class="card-title" id="stFramesTitle">首帧与末帧</div>
++            <div class="card-desc" id="stFramesDesc">可选，作为片段开始和结束时的画面。图片会按视频比例居中裁剪。</div>
+             <div class="card-content" id="stFrameSlots"></div>
+@@ -1152,7 +1054,7 @@
+           <div class="section-card">
+-            <div class="card-title">Output <button class="btn btn-sm" id="stDockOpen"
+-              title="Keeps Baseline and Tweaked in view while you scroll to the sliders: a panel you can move and resize, or pin to the top">⧉ Keep in view</button></div>
++            <div class="card-title">输出 <button class="btn btn-sm" id="stDockOpen"
++              title="滚动查看滑块时让两个输出保持可见。面板可移动、缩放或固定到顶部。">⧉ 保持可见</button></div>
+             <div class="card-content">
+-              <div class="st-dock-home" id="stDockHome" style="display:none">The output is in the panel kept in view.
+-                <button class="btn btn-sm" id="stDockBack">Put it back here</button></div>
++              <div class="st-dock-home" id="stDockHome" style="display:none">输出已移到浮动面板。
++                <button class="btn btn-sm" id="stDockBack">移回此处</button></div>
+               <div class="st-preview" id="stPreview">
+@@ -1160,12 +1062,12 @@
+                   style="display:none"></video><audio id="stNolAud" controls style="display:none"></audio>
+-                  <figcaption id="stNolCap">No LoRA (base model, same seed)</figcaption><div class="st-pane-busy" id="stBusyNol" hidden><span class="st-map-spin"></span><span></span></div></figure>
++                  <figcaption id="stNolCap">不使用 LoRA（基础模型、同种子）</figcaption><div class="st-pane-busy" id="stBusyNol" hidden><span class="st-map-spin"></span><span></span></div></figure>
+                 <figure class="gallery-item st-pane" id="stBasePane"><img id="stBase" alt=""><video id="stBaseVid" controls loop muted playsinline preload="auto"
+                   style="display:none"></video><audio id="stBaseAud" controls style="display:none"></audio>
+-                  <figcaption id="stBaseCap">Baseline (LoRA at default 1.0)</figcaption><div class="st-pane-busy" id="stBusyBase" hidden><span class="st-map-spin"></span><span></span></div></figure>
+-                <figure class="gallery-item st-pane st-tweak-pane"><div class="st-region" id="stRegion"></div><img id="stTweak" alt=""><canvas id="stMapCanvas" class="st-map-canvas" style="display:none"></canvas><div class="st-map-badge" id="stMapBadge" style="display:none"><span class="st-map-spin"></span>Making the map…</div><video id="stTweakVid" controls loop muted playsinline preload="auto"
++                  <figcaption id="stBaseCap">基线（LoRA 默认强度 1.0）</figcaption><div class="st-pane-busy" id="stBusyBase" hidden><span class="st-map-spin"></span><span></span></div></figure>
++                <figure class="gallery-item st-pane st-tweak-pane"><div class="st-region" id="stRegion"></div><img id="stTweak" alt=""><canvas id="stMapCanvas" class="st-map-canvas" style="display:none"></canvas><div class="st-map-badge" id="stMapBadge" style="display:none"><span class="st-map-spin"></span>正在绘制热图…</div><video id="stTweakVid" controls loop muted playsinline preload="auto"
+                   style="display:none"></video><audio id="stTweakAud" controls style="display:none"></audio>
+-                  <figcaption id="stTweakCap">Tweaked (current sliders)</figcaption><div class="st-pane-busy" id="stBusyTweak" hidden><span class="st-map-spin"></span><span></span></div></figure>
++                  <figcaption id="stTweakCap">调整后（当前滑块）</figcaption><div class="st-pane-busy" id="stBusyTweak" hidden><span class="st-map-spin"></span><span></span></div></figure>
+                 <div class="st-split" id="stSplit">
+-                  <button type="button" class="st-split-btn" id="stSplitL" title="Hide the Baseline: Tweaked takes the whole width">◀</button>
+-                  <button type="button" class="st-split-btn" id="stSplitR" title="Hide Tweaked: the Baseline takes the whole width">▶</button></div>
++                  <button type="button" class="st-split-btn" id="stSplitL" title="隐藏基线，让调整后结果占满宽度">◀</button>
++                  <button type="button" class="st-split-btn" id="stSplitR" title="隐藏调整后结果，让基线占满宽度">▶</button></div>
+               </div>
+@@ -1173,14 +1075,14 @@
+                 <div class="st-tool-group" id="stDownloads" style="display:none">
+-                  <a class="btn btn-sm" id="stDlBase" title="Saves the Baseline as rendered (the LoRA at its load strength, before your slider changes) into the Studio outputs folder set in Preferences, with the time in its name">💾 Save original</a>
+-                  <a class="btn btn-sm" id="stDlTweak" title="Saves the Tweaked render as it is now, with your slider changes, into the Studio outputs folder set in Preferences, with the time in its name. A picture keeps Studio's settings inside it (the LoRAs, every slider, the prompt and seed): drop it on this tab to get them all back.">💾 Save tweaked</a></div>
+-                <div class="st-tool-group"><label class="checkbox-label" title="Every finished render goes into the Studio outputs folder (Preferences) by itself: the Tweaked one each time, the Baseline when it rendered again (not when only the Tweaked one changed). Kept for each model on its own."><input type="checkbox" id="stAutoSave"> Save every render</label></div>
+-                <div class="st-tool-group" id="stPlayBoth" style="display:none"><button class="btn btn-sm" id="stPlayBothBtn">▶ Play together</button>
+-                  <span class="field-hint">Loop</span><select id="stLoopMode" class="w-combo st-small-select clip-loop-mode" title="Repeat plays the clip again from its start. Ping-pong plays it forward then backward (its sound on the way out only)."><option value="repeat">Repeat</option><option value="pingpong">Ping-pong</option></select></div>
+-                <span class="field-hint st-tool-hint" id="stPreviewHint">Click either picture to see both full size (← → switches between them).</span>
++                  <a class="btn btn-sm" id="stDlBase" title="保存未改动滑块的基线结果到偏好设置指定的工作室输出目录，文件名包含时间。">💾 保存基线</a>
++                  <a class="btn btn-sm" id="stDlTweak" title="保存当前调整后的结果到工作室输出目录，文件名包含时间。保存的图片带有 LoRA、滑块、提示词和种子，拖回此页可恢复设置。">💾 保存调整后结果</a></div>
++                <div class="st-tool-group"><label class="checkbox-label" title="自动保存每次完成的调整后结果；基线实际重生成时也保存。每个模型独立记住此选项。"><input type="checkbox" id="stAutoSave"> 自动保存每次生成</label></div>
++                <div class="st-tool-group" id="stPlayBoth" style="display:none"><button class="btn btn-sm" id="stPlayBothBtn">▶ 一起播放</button>
++                  <span class="field-hint">循环</span><select id="stLoopMode" class="w-combo st-small-select clip-loop-mode" title="重复：从头播放。往返：先正放再倒放，仅正放时有声音。"><option value="repeat">重复</option><option value="pingpong">往返</option></select></div>
++                <span class="field-hint st-tool-hint" id="stPreviewHint">点击任一图片可按原尺寸查看，← → 可切换。</span>
+               </div>
+               <div class="field-hint st-saved-line" id="stDlMsg"></div>
+-              <div class="st-metrics" id="stMetrics" style="display:none" title="Paired numbers for the two renders on screen (same seed and prompt, only the blocks differ - where such measures are honest). Likeness: face similarity to your reference photo (a person LoRA). Grid: the model's patch lattice showing through (rising = overbake). Detail: texture energy in the face, or the whole picture when there is none (down = plastic, up = fried). Clipped: blown pixels. Sat: saturation.">
+-                <span class="st-tool-group"><span class="st-tools-label">Measures</span>
+-                  <button class="btn btn-sm" id="stMetRefPick">📷 Reference…</button><span class="field-hint" id="stMetRefName">(none)</span>
+-                  <button class="btn btn-sm" id="stMetRefClear" title="No reference photo">✕</button></span>
++              <div class="st-metrics" id="stMetrics" style="display:none" title="对比同种子同提示词、仅块设置不同的两份结果。人脸相似度用于人物 LoRA；网格表示模型块状纹理（升高可能过拟合）；细节为脸部或整图的纹理强度（低则偏塑料感，高则可能过强）；截断表示过曝像素；Sat 表示饱和度。">
++                <span class="st-tool-group"><span class="st-tools-label">评估指标</span>
++                  <button class="btn btn-sm" id="stMetRefPick">📷 参考图…</button><span class="field-hint" id="stMetRefName">（无）</span>
++                  <button class="btn btn-sm" id="stMetRefClear" title="未选择参考图">✕</button></span>
+                 <span class="st-chip" id="stMetLike"></span><span class="st-chip" id="stMetGrid"></span>
+@@ -1190,4 +1092,4 @@
+                 <div class="st-maps-head"><span class="st-maps-title"
+-                  title="Heatmaps over the Tweaked picture, as Training maps draws them: the picture is noised at three levels and the model's prediction compared with and without the LoRA">Maps</span>
+-                  <span class="st-map-pill" id="stMapPill" style="display:none"><span class="st-map-spin"></span>Making the map…</span></div>
++                  title="在调整后的图片上叠加热图：对图片施加三种强度的噪声，对比启用和禁用 LoRA 时的模型预测。">热图</span>
++                  <span class="st-map-pill" id="stMapPill" style="display:none"><span class="st-map-spin"></span>正在绘制热图…</span></div>
+                 <div class="tm-row" id="stMapKinds"></div>
+@@ -1196,7 +1098,7 @@
+                   <div class="tm-row" id="stMapLevels"></div>
+-                  <div class="tm-row" id="stMapTrigRow" style="display:none"><label class="tm-auto">Trigger word
+-                    <input type="text" id="stMapTrig" class="st-map-trig" placeholder="from the LoRA" spellcheck="false"></label>
+-                    <button class="btn btn-sm" id="stMapGo" title="Make the trigger word's map for the word in the box (or press Enter)">Show</button></div>
+-                  <div class="tm-row"><label class="tm-auto">Opacity <input type="range" id="stMapOp" class="tm-opacity" min="0" max="150" step="5" value="100"></label>
+-                    <span class="st-map-key">Colour key:</span><span class="tm-legend-end">less</span><span class="tm-legend" id="stMapLegend"></span><span class="tm-legend-end">more</span></div>
++                  <div class="tm-row" id="stMapTrigRow" style="display:none"><label class="tm-auto">触发词
++                    <input type="text" id="stMapTrig" class="st-map-trig" placeholder="从 LoRA 读取" spellcheck="false"></label>
++                    <button class="btn btn-sm" id="stMapGo" title="按输入的触发词生成热图，也可按 Enter">显示</button></div>
++                  <div class="tm-row"><label class="tm-auto">不透明度 <input type="range" id="stMapOp" class="tm-opacity" min="0" max="150" step="5" value="100"></label>
++                    <span class="st-map-key">颜色图例：</span><span class="tm-legend-end">较少</span><span class="tm-legend" id="stMapLegend"></span><span class="tm-legend-end">较多</span></div>
+                 </div>
+@@ -1207,13 +1109,13 @@
+                   <div class="st-tool-group">
+-                    <button class="btn btn-sm" id="stSongBaseline" data-side="baseline">▶ Baseline</button>
+-                    <button class="btn btn-sm" id="stSongTweaked" data-side="tweaked">▶ Tweaked</button>
+-                    <button class="btn btn-sm" id="stSongNolora" data-side="nolora">▶ No LoRA</button>
+-                    <button class="btn btn-sm" id="stSongPause">⏸ Pause</button></div>
++                    <button class="btn btn-sm" id="stSongBaseline" data-side="baseline">▶ 播放基线</button>
++                    <button class="btn btn-sm" id="stSongTweaked" data-side="tweaked">▶ 播放调整后</button>
++                    <button class="btn btn-sm" id="stSongNolora" data-side="nolora">▶ 播放无 LoRA 版本</button>
++                    <button class="btn btn-sm" id="stSongPause">⏸ 暂停</button></div>
+                   <div class="st-tool-group">
+-                    <label class="checkbox-label" title="The song repeats - the section when one is set, else the whole song"><input type="checkbox" id="stSongLoop"> 🔁 Loop</label>
+-                    <label class="checkbox-label" title="Each new Tweaked render plays from the top (off: the song carries on at the same moment in its new version)"><input type="checkbox" id="stSongRestart"> ⏮ Restart on tweak</label></div>
++                    <label class="checkbox-label" title="重复播放选段；无选段时播放整首。"><input type="checkbox" id="stSongLoop"> 🔁 循环</label>
++                    <label class="checkbox-label" title="开启后每次新生成都从头播放；关闭时从当前时间点继续播放新版本。"><input type="checkbox" id="stSongRestart"> ⏮ 调整后从头播放</label></div>
+                   <div class="st-tool-group">
+-                    <a class="btn btn-sm" id="stSongSave" title="Saves the whole Tweaked song as rendered (48 kHz WAV) into the songs folder of the Studio outputs folder set in Preferences">💾 Save Tweaked WAV</a>
++                    <a class="btn btn-sm" id="stSongSave" title="将整首调整后的歌曲以 48 kHz WAV 保存到工作室输出目录内的 songs 文件夹。">💾 保存调整后的 WAV</a>
+                     <span id="stSongTools">
+-                      <button class="btn btn-sm" id="stKeepBtn" title="The Tweaked song becomes the song to start from, set to Repaint: drag across the waveform to choose a section to make new (the rest stays exactly as it is), or switch Use to Extend.">⤵ Use as source</button></span></div>
++                      <button class="btn btn-sm" id="stKeepBtn" title="把调整后的结果用作来源，并切到重绘。拖动波形可选定重做区域，其他内容不变；也可切到续写。">⤵ 用作来源</button></span></div>
+                   <span class="st-song-time" id="stSongTime">0:00 / 0:00</span>
+@@ -1222,3 +1124,3 @@
+                 <div class="field-row"><span class="field-hint" id="stRegionNote"></span>
+-                  <button class="btn btn-sm" id="stRegionClear">Whole song</button></div>
++                  <button class="btn btn-sm" id="stRegionClear">整首</button></div>
+               </div>

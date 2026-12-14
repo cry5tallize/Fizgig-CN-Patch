@@ -1,0 +1,315 @@
+diff --git a/src/fizgig/web/static/app.js b/src/fizgig/web/static/app.js
+index ec55b97..5b5cc1a 100644
+--- a/src/fizgig/web/static/app.js
++++ b/src/fizgig/web/static/app.js
+@@ -2732,7 +2725,7 @@ function starButton(it, fig) {
+   const b = el("button", {class: "star-btn", type: "button"});
+   const show = () => {
+     b.textContent = it.starred ? "★" : "☆";
+-    b.title = it.starred ? "Starred - click to unstar" : "Star this preview (its epoch's checkpoint gets a star too, and LoRA Royale can render just the starred epochs)";
++    b.title = it.starred ? "已收藏，点击取消" : "收藏此预览，其检查点也会加星；LoRA Royale 可仅生成收藏轮次。";
+     b.setAttribute("aria-pressed", it.starred ? "true" : "false");
+     fig.classList.toggle("starred", !!it.starred);
+   };
+@@ -2744,7 +2737,7 @@ function starButton(it, fig) {
+       it.starred = r.starred;
+       show();
+       if ($("checkpoints")) loadCheckpoints();
+-    } catch (err) { b.textContent = "!"; b.title = `Couldn't star it: ${err.message}`; }
++    } catch (err) { b.textContent = "!"; b.title = `收藏失败：${err.message}`; }
+   });
+   show();
+   return b;
+@@ -2765,7 +2758,7 @@ function previewFigure(it, prompts, eager, byEpoch) {
+ // the family's line on how this preview was made (the run's record), shown over it in the lightbox
+ function withMode(fig, it) {
+   const L = S.galleryLabels;
+-  if (L && it.epoch != null && (!it.run || it.run === L.run)) fig._mode = L.labels[String(it.epoch)] || "";
++  if (L && it.epoch != null && (!it.run || it.run === L.run)) fig._mode = zhLiteral(L.labels[String(it.epoch)]) || "";
+   return fig;
+ }
+ 
+@@ -2776,10 +2769,10 @@ function previewGrid(items, prompts, eager) {
+   const idxs = [...new Set(full.map((it) => it.idx))].sort((a, b) => a - b);
+   const at = new Map(full.map((it) => [it.epoch + ":" + it.idx, it]));
+   const table = el("table", {class: "prompt-grid"});
+-  table.append(el("tr", {}, el("th", {}), ...epochs.map((e) => el("th", {text: `Epoch ${e}`}))));
++  table.append(el("tr", {}, el("th", {}), ...epochs.map((e) => el("th", {text: `第 ${e} 轮`}))));
+   for (const i of idxs) {
+     table.append(el("tr", {},
+-      el("th", {class: "prompt-head"}, el("b", {text: `Prompt ${i + 1}`}),
++      el("th", {class: "prompt-head"}, el("b", {text: `提示词 ${i + 1}`}),
+         prompts[i] ? el("span", {class: "preview-prompt", text: prompts[i], title: prompts[i]}) : null),
+       ...epochs.map((e) => { const it = at.get(e + ":" + i);
+         if (!it) return el("td", {});
+@@ -2812,7 +2805,7 @@ async function galleryRefresh() {
+     $("galleryError").textContent = "";
+   } catch (e) {
+     console.error("[gallery] refresh failed", e);
+-    $("galleryError").textContent = `Previews couldn't refresh: ${e && e.message || e}. Press F5 to reload the page.`;
++    $("galleryError").textContent = `刷新预览失败：${e && e.message || e}。请按 F5 重新加载。`;
+   }
+ }
+ 
+@@ -2878,8 +2871,8 @@ async function loadGallery() {
+     `${g.items.length} preview${g.items.length === 1 ? "" : "s"} of ${run} in ${dir}` +
+     (others ? ` · ${others} other run${others === 1 ? "" : "s"} have previews here too (pick one above)` : "") :
+     vj ? `No previews of ${run} yet.` : "No previews yet. They appear here as the run makes them.";
+-  $("galleryInfo").replaceChildren(info, ...(vj ? [" · ", el("b", {text: "Showing the job you loaded."}), " ",
+-    el("a", {href: "#", text: "Back to the run training now", onclick: (e) => { e.preventDefault(); viewJob(null); }})] : []));
++  $("galleryInfo").replaceChildren(info, ...(vj ? [" · ", el("b", {text: "正在查看已加载的任务。"}), " ",
++    el("a", {href: "#", text: "返回正在训练的任务", onclick: (e) => { e.preventDefault(); viewJob(null); }})] : []));
+ }
+ 
+ // ---- the job the tabs show, and the pill that switches it --------------------------------------------------------
+@@ -3302,15 +3295,15 @@ async function styleShow(dir, items, run) {
+   catch (e) { return; }
+   S.sty = {dir, on: d.on};
+   $("styBtn").classList.toggle("active", d.on);
+-  $("styBtn").textContent = d.on ? "🎨 Style score: on" : "🎨 Style score";
++  $("styBtn").textContent = d.on ? "🎨 风格评分：开启" : "🎨 风格评分";
+   $("styStatus").textContent = d.on && d.status ? "🎨 " + d.status : "";
+   for (const fig of document.querySelectorAll("#gallery .gallery-item")) {
+     fig.querySelector(".sty-badge")?.remove();
+     if (!d.on || !(fig.title in d.scores)) continue;
+     const s = d.scores[fig.title];
+     fig.append(el("span", {class: `sty-badge ${s == null ? "na" : s >= 0.7 ? "good" : s >= 0.4 ? "mid" : "bad"}`,
+-      title: "Style score: how close this preview is to the training pictures' look", text: s == null ? "style ?" :
+-      `style ${Math.round(s * 100)}%`}));
++      title: "衡量此预览与训练图片的风格相似度", text: s == null ? "风格评分未知" :
++      `风格 ${Math.round(s * 100)}%`}));
+   }
+ }
+ 
+@@ -3363,7 +3356,7 @@ async function likenessShow(dir, items, run, view) {
+     const t = d.thresholds || {match: 0.42, borderline: 0.36};     // the embedder's own bands (AdaFace / DINOv2)
+     const cls = s === undefined || s === null ? "na" : s >= t.match ? "good" : s >= t.borderline ? "mid" : "bad";
+     fig.append(el("span", {class: `lik-badge ${cls}${it.epoch === bestEpoch && bestEpoch != null ? " best" : ""}`,
+-      text: s === undefined ? "…" : s === null ? "no face" : `${Math.round(s * 100)}%`}));
++      text: s === undefined ? "…" : s === null ? "未检测到人脸" : `${Math.round(s * 100)}%`}));
+   }
+   $("likPanel").style.display = epochs.length ? "" : "none";
+   if (!epochs.length) return;
+@@ -3374,16 +3367,16 @@ async function likenessShow(dir, items, run, view) {
+     `Your ${real.n} training photos score ${pc(real.median)} against the 3 reference photos (most between ` +
+     `${pc(real.p25)} and ${pc(real.p75)}). A preview there looks as much like the person as a real photo does - ` +
+     `nothing reaches 100%, real photos don't either.` : d.resumable ?
+-    `Scoring stopped early - "Resume" finishes it; your photos' top is not measured yet.` :
++    `评分提前终止。点击「继续」可完成剩余部分，目前尚未测得匹配上限。` :
+     adaPeak(d.embedder);
+   // the best epoch, and the mean over every trained epoch so far (epoch 0 - the model before training - left out)
+   const trained = avgs.filter((v, i) => epochs[i] > 0);
+   const mean = trained.length ? trained.reduce((a, b) => a + b, 0) / trained.length : null;
+-  const vs = (v) => !real ? "" : v >= real.p75 ? " - above most of your photos" :
+-    v >= real.median ? " - level with your photos" : v >= real.p25 ? " - within your photos' range" : "";
+-  $("likRun").textContent = `${run} - best so far: epoch ${bestEpoch} (${pc(avgs[best])} likeness${vs(avgs[best])})` +
+-    (mean == null ? "" : ` · average over ${trained.length} epoch${trained.length === 1 ? "" : "s"}: ` +
+-     `${pc(mean)}`) + (counted ? ` · from the prompts with "${d.trigger}" only` : "");
++  const vs = (v) => !real ? "" : v >= real.p75 ? "，高于大多数训练照片" :
++    v >= real.median ? "，与训练照片的典型水平相当" : v >= real.p25 ? "，在训练照片的范围内" : "";
++  $("likRun").textContent = `${run} · 目前最佳：第 ${bestEpoch} 轮（相似度 ${pc(avgs[best])}${vs(avgs[best])}）` +
++    (mean == null ? "" : ` · ${trained.length} 轮平均：${pc(mean)}`) +
++    (counted ? ` · 仅统计含触发词「${d.trigger}」的预览` : "");
+   const cv = $("likChart");
+   const w = cv.clientWidth || 900;
+   if (cv.width !== w) cv.width = w;
+@@ -3441,13 +3434,13 @@ async function likenessPicker() {
+ async function likGridShow(folder, picked) {
+   const royale = S.lik.mode !== "gallery";     // Royale's or the Profiler's subject photos: any folder, up to 3
+   S.lik.folder = folder; S.lik.paths = {};
+-  $("likTitle").textContent = `Likeness: pick ${royale ? "up to " : ""}3 photos of your subject`;
+-  $("likFrom").textContent = royale ? "this folder" : "the training images";
+-  $("likFolder").textContent = folder || (royale ? "no folder picked" :
+-    "this run's training folder isn't on record (set the training folder on the Start tab)");
++  $("likTitle").textContent = `人脸相似度：选择 ${royale ? "up to " : ""}3 张主体照片`;
++  $("likFrom").textContent = royale ? "此文件夹" : "训练图片";
++  $("likFolder").textContent = folder || (royale ? "尚未选择文件夹" :
++    "没有记录该任务的训练文件夹，请在「开始」页设置");
+   $("likFolderPick").style.display = royale ? "" : "none";
+   $("likClear").style.display = royale ? "none" : "";
+-  $("likStart").textContent = royale ? "Use these" : "Start scoring";
++  $("likStart").textContent = royale ? "使用这些照片" : "开始评分";
+   S.lik.picked = [...picked];
+   const grid = $("likGrid");
+   grid.innerHTML = "";
+@@ -3465,7 +3458,7 @@ async function likGridShow(folder, picked) {
+     fig.dataset.name = it.name;
+     grid.append(fig);
+   }
+-  if (!grid.children.length) grid.append(el("div", {class: "field-hint", text: `No pictures in ${royale ? "this" : "the training image"} folder.`}));
++  if (!grid.children.length) grid.append(el("div", {class: "field-hint", text: `${royale ? "this" : "the training image"} 文件夹中没有图片。`}));
+   likenessMarks();
+ }
+ function likenessMarks() {
+@@ -3476,10 +3469,10 @@ function likenessMarks() {
+     if (i >= 0) f.append(el("span", {class: "lik-num", text: String(i + 1)}));
+   }
+   $("likStart").disabled = S.lik.mode !== "gallery" ? !S.lik.picked.length : S.lik.picked.length !== 3;
+-  $("likPickStatus").textContent = `${S.lik.picked.length}/3 selected`;
++  $("likPickStatus").textContent = `已选 ${S.lik.picked.length}／3 张`;
+ }
+ async function likenessSet(names) {
+-  $("likPickStatus").textContent = "Starting…";
++  $("likPickStatus").textContent = "正在启动…";
+   try {
+     await api("/api/likeness", {dir: S.lik.dir, run: S.lik.run || "", dataset: S.galDataset || "", baselines: names});
+     $("likModal").classList.remove("active");
+@@ -3496,7 +3489,7 @@ function rvPictures() {
+ }
+ function rvOpen() {
+   const pics = rvPictures();
+-  if (!pics.length) { $("galleryInfo").textContent = "No preview pictures in this run yet."; return; }
++  if (!pics.length) { $("galleryInfo").textContent = "该任务还没有预览图。"; return; }
+   const slots = [...new Set(pics.map((it) => it.idx ?? 0))].sort((a, b) => a - b);
+   const keep = $("rvSlot").value;
+   $("rvSlot").replaceChildren(...slots.map((s) => el("option", {value: s, text: String(s + 1)})));
+@@ -3525,12 +3518,12 @@ function rvShow(i) {
+   $("rvSlider").value = S.rv.i;
+   $("rvEpoch").textContent = `Epoch ${fr.epoch}` + (typeof fr.sim === "number" ? `  ·  likeness ${Math.round(fr.sim * 100)}%` : "");
+ }
+-function rvStop() { clearTimeout(S.rv.timer); S.rv.timer = null; $("rvPlay").textContent = "▶ Play"; }
++function rvStop() { clearTimeout(S.rv.timer); S.rv.timer = null; $("rvPlay").textContent = "▶ 播放"; }
+ function rvPlay() {
+   if (S.rv.timer) return rvStop();
+   if (S.rv.frames.length < 2) return;
+   S.rv.dir = 1;
+-  $("rvPlay").textContent = "⏸ Pause";
++  $("rvPlay").textContent = "⏸ 暂停";
+   const tick = () => {
+     let next = S.rv.i + S.rv.dir;
+     if ($("rvPing").checked) { if (next >= S.rv.frames.length || next < 0) { S.rv.dir = -S.rv.dir; next = S.rv.i + S.rv.dir; } }
+@@ -3571,11 +3564,11 @@ function rvDownload(blob, name) {
+   setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+ }
+ async function rvClip() {
+-  if (S.rv.frames.length < 2) { $("rvStatus").textContent = "A clip needs at least two epochs."; return; }
++  if (S.rv.frames.length < 2) { $("rvStatus").textContent = "导出片段至少需要两轮。"; return; }
+   rvStop();
+-  $("rvStatus").textContent = "Preparing frames…";
++  $("rvStatus").textContent = "正在准备帧…";
+   const loaded = (await Promise.all(S.rv.frames.map(rvLoad))).filter(Boolean);
+-  if (loaded.length < 2) { $("rvStatus").textContent = "Couldn't load the frames."; return; }
++  if (loaded.length < 2) { $("rvStatus").textContent = "无法加载帧。"; return; }
+   const seq = $("rvPing").checked ? loaded.concat([...loaded].reverse().slice(1, -1)) : loaded;
+   const first = loaded[0].im, W = Math.min(1024, first.naturalWidth), H = Math.round(W * first.naturalHeight / first.naturalWidth);
+   const cv = el("canvas", {width: W, height: H}), g = cv.getContext("2d");
+@@ -3589,14 +3582,14 @@ async function rvClip() {
+   rec.start();
+   for (let i = 0; i < seq.length; i++) {
+     rvDraw(g, seq[i].im, seq[i].fr, W, H);
+-    $("rvStatus").textContent = `Recording… ${i + 1}/${seq.length}`;
++    $("rvStatus").textContent = `正在录制… ${i + 1}／${seq.length}`;
+     await new Promise((r) => setTimeout(r, step));
+   }
+   await new Promise((r) => setTimeout(r, 200));   // so the last frame lands
+   rec.stop(); await done;
+   const name = `${S.gal.run || "run"}_training_run.webm`;
+   rvDownload(new Blob(chunks, {type: "video/webm"}), name);
+-  $("rvStatus").textContent = `Saved ${name} (${seq.length} frames). LoRA Royale saves MP4 and GIF.`;
++  $("rvStatus").textContent = `已保存 ${name}（${seq.length} 帧）。LoRA Royale 支持 MP4、GIF。`;
+ }
+ async function rvFrame() {
+   const fr = S.rv.frames[S.rv.i];
+@@ -3610,8 +3603,8 @@ async function rvFrame() {
+ 
+ // a checkpoint's name, starred when its epoch's preview is (web/stars.starred_checkpoints)
+ const ckptName = (it) => el("span", {class: "checkpoint-name" + (it.starred ? " starred" : ""), text: it.name,
+-  title: it.starred ? "You starred this epoch's preview" : ""}, it.starred ? el("span", {class: "ckpt-star", text: " ★",
+-  "aria-label": "starred"}) : null);
++  title: it.starred ? "你已收藏本轮的预览" : ""}, it.starred ? el("span", {class: "ckpt-star", text: " ★",
++  "aria-label": "已收藏"}) : null);
+ async function loadCheckpoints() {
+   const out = S.run.output_dir || S.values.LORA_OUTPUT_DIR;
+   const host = $("checkpoints");
+@@ -3631,15 +3624,15 @@ async function loadCheckpoints() {
+       el("span", {class: "field-hint", text: `${it.kind === "finetune" ? "Fine-tune (whole model)" : "LoRA"} · ` +
+         `${size(it.size)} · ${new Date(it.time * 1000).toLocaleString()}`}),
+       it.kind === "finetune" ? null : studioButton(it.path, S.fam && S.fam.key),
+-      el("a", {class: "btn btn-sm btn-primary", href, download: it.name, text: "Download"})));
++      el("a", {class: "btn btn-sm btn-primary", href, download: it.name, text: "下载"})));
+   }
+   const others = S.ckptAll ? r.items.length - mine.length : (r.others || 0);   // filtered by run: the server counts the rest
+   $("checkpointsInfo").replaceChildren(
+     document.createTextNode(S.ckptAll ? `All ${r.items.length} saved in ${out}, newest first. ` :
+       mine.length ? `${mine.length} saved by ${run} in ${out}, newest first. ` :
+       `Nothing saved by ${run || "this run"} yet: checkpoints appear here as the run saves them. `),
+-    others ? el("a", {href: "#", class: "inline-link", text: S.ckptAll ? `Only ${run}'s` :
+-      `Show the ${others} from other runs in this folder`,
++    others ? el("a", {href: "#", class: "inline-link", text: S.ckptAll ? `仅显示 ${run} 的文件` :
++      `显示此目录里其他任务的 ${others} 个文件`,
+       onclick: (e) => { e.preventDefault(); S.ckptAll = !S.ckptAll; loadCheckpoints(); }}) : document.createTextNode(""));
+ }
+ 
+@@ -3655,16 +3648,16 @@ function previewMode(m) {
+       "For full-quality previews, set Turbo " +
+       "LoRA strength to 0 above (Steps and CFG go back with it); tick Change the previews of the run going now " +
+       "for it to apply from this run's next preview."
+-    : `Previews render on ${m.model || "the model being trained"}: ${how}, no Turbo LoRA.`;
++    : `预览使用 ${m.model || "the model being trained"}：${how}，无 Turbo LoRA。`;
+   // every setting the previews use, a row each (to-do #9, #330): what to set elsewhere (ComfyUI) to match them
+   if (m.settings && m.settings.length) {
+     const rows = el("table", {class: "data-table preview-settings"},
+       ...m.settings.map(([k, v]) => el("tr", {}, el("td", {text: k}), el("td", {text: v}))));
+-    const copy = el("button", {class: "btn btn-sm", text: "Copy", title: "Copy these settings as text",
++    const copy = el("button", {class: "btn btn-sm", text: "复制", title: "复制这些设置为文本",
+       onclick: () => navigator.clipboard.writeText(m.settings.map(([k, v]) => `${k}: ${v}`).join("\n"))
+-        .then(() => { copy.textContent = "Copied"; setTimeout(() => { copy.textContent = "Copy"; }, 1500); })});
++        .then(() => { copy.textContent = "已复制"; setTimeout(() => { copy.textContent = "复制"; }, 1500); })});
+     const det = el("details", {class: "preview-settings-box"},
+-      el("summary", {text: "Every setting these previews use"}), rows, copy);
++      el("summary", {text: "预览使用的全部设置"}), rows, copy);
+     det.open = !!S._previewSettingsOpen;
+     det.addEventListener("toggle", () => { S._previewSettingsOpen = det.open; });
+     box.append(det);
+diff --git a/src/fizgig/web/static/index.html b/src/fizgig/web/static/index.html
+index fc420c7..79a65d9 100644
+--- a/src/fizgig/web/static/index.html
++++ b/src/fizgig/web/static/index.html
+@@ -2178,17 +1984,17 @@
+     <div class="modal-window rv-window">
+-      <div class="modal-header"><span>Training Run Visualiser <span class="field-hint" id="rvRun"></span></span>
++      <div class="modal-header"><span>训练轮次浏览器 <span class="field-hint" id="rvRun"></span></span>
+         <button class="btn" data-close="rvModal">✕</button></div>
+       <div class="modal-body">
+-        <div class="field-row"><span class="field-hint">Prompt</span><select id="rvSlot" class="w-combo st-small-select"></select>
+-          <button class="btn btn-sm" id="rvPlay">▶ Play</button>
+-          <span class="field-hint">Speed</span><select id="rvSpeed" class="w-combo st-small-select">
+-            <option value="600">Slow</option><option value="350" selected>Normal</option><option value="180">Fast</option></select>
+-          <label class="checkbox-label"><input type="checkbox" id="rvPing" checked> Loop (ping-pong)</label>
+-          <label class="checkbox-label"><input type="checkbox" id="rvTicker" checked> Epoch ticker</label>
+-          <label class="checkbox-label"><input type="checkbox" id="rvTag" checked> Fizgig tag</label></div>
++        <div class="field-row"><span class="field-hint">提示词</span><select id="rvSlot" class="w-combo st-small-select"></select>
++          <button class="btn btn-sm" id="rvPlay">▶ 播放</button>
++          <span class="field-hint">速度</span><select id="rvSpeed" class="w-combo st-small-select">
++            <option value="600">慢</option><option value="350" selected>正常</option><option value="180">快</option></select>
++          <label class="checkbox-label"><input type="checkbox" id="rvPing" checked> 循环（往返）</label>
++          <label class="checkbox-label"><input type="checkbox" id="rvTicker" checked> 显示轮次</label>
++          <label class="checkbox-label"><input type="checkbox" id="rvTag" checked> Fizgig 标记</label></div>
+         <div class="rv-stage"><img id="rvImg" alt=""><div class="rv-epoch" id="rvEpoch"></div></div>
+         <input type="range" id="rvSlider" min="0" max="0" value="0" class="rv-slider">
+-        <div class="field-row"><button class="btn btn-sm" id="rvClip">⬇ Save clip (WebM)</button>
+-          <button class="btn btn-sm" id="rvFrame">⬇ Save frame (PNG)</button>
+-          <span class="field-hint" id="rvStatus">← → step, space plays. LoRA Royale renders any epoch on any prompt and saves MP4 or GIF.</span></div>
++        <div class="field-row"><button class="btn btn-sm" id="rvClip">⬇ 保存片段（WebM）</button>
++          <button class="btn btn-sm" id="rvFrame">⬇ 保存静帧（PNG）</button>
++          <span class="field-hint" id="rvStatus">← → 切换，空格播放。LoRA Royale 可用任意提示词生成各轮，并保存为 MP4 或 GIF。</span></div>
+       </div>
+@@ -2199,12 +2005,11 @@
+     <div class="modal-window" style="width: 860px;">
+-      <div class="modal-header"><span id="likTitle">Likeness: pick 3 photos of your subject</span>
++      <div class="modal-header"><span id="likTitle">人脸相似度：选择 3 张主体照片</span>
+         <button class="btn" data-close="likModal">✕</button></div>
+       <div class="modal-body">
+-        <div class="field-hint">From <span id="likFrom">the training images</span> (<span id="likFolder"></span>).
+-          <button class="btn btn-sm" id="likFolderPick">Another folder…</button> Faces only (a person, or an anime
+-          or furry character). Pick clear, typical shots of the face: each render is scored against every photo you pick and the mean shown, so one odd photo can't skew it.</div>
++        <div class="field-hint">从 <span id="likFrom">使用训练图片</span> (<span id="likFolder"></span>).
++          <button class="btn btn-sm" id="likFolderPick">其他文件夹…</button> 仅适用于有脸的主体（真人、动漫或兽设）。选择清晰、典型的人脸照；每张生成图与所有参考图对比取平均，避免个别照片影响结果。</div>
+         <div class="lik-grid" id="likGrid"></div>
+-        <div class="field-row"><button class="btn btn-primary" id="likStart" disabled>Start scoring</button>
+-          <button class="btn" id="likClear">Stop and clear scores</button>
+-          <span class="field-hint" id="likPickStatus">0/3 selected</span></div>
++        <div class="field-row"><button class="btn btn-primary" id="likStart" disabled>开始评分</button>
++          <button class="btn" id="likClear">停止并清除评分</button>
++          <span class="field-hint" id="likPickStatus">已选 0／3 张</span></div>
+       </div>

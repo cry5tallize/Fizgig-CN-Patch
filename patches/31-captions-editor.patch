@@ -1,0 +1,571 @@
+diff --git a/src/fizgig/web/static/app.js b/src/fizgig/web/static/app.js
+index ec55b97..5b5cc1a 100644
+--- a/src/fizgig/web/static/app.js
++++ b/src/fizgig/web/static/app.js
+@@ -10360,9 +10339,9 @@ function capAddLineSet(on) {
+ function capJobButtons() {
+   const c = S.ctx || {};
+   const job = c.kind === "capjob";
+-  $("capQueue").textContent = job ? `Save to queue (job ${c.n || ""})`.replace(" )", ")") : "Add to queue";
+-  $("capQueue").title = job ? "Keep these settings for the queued caption job; it keeps its place in the queue" :
+-    "Caption this folder with these settings when the queue gets to it: before the run you queue after it, or after the run training now";
++  $("capQueue").textContent = job ? `Save to queue (job ${c.n || ""})`.replace(" )", ")") : "加入队列";
++  $("capQueue").title = job ? "保留此标注任务的设置和排队位置" :
++    "排到此任务时按当前设置标注目录，在后续训练前或当前训练结束后执行";
+   if (S._capJobShown !== (job ? c.id : "")) { S._capJobShown = job ? c.id : ""; pollCaptions(); }   // Caption All's state
+ }
+ // the chosen captioner's description (fizgig/captioners/registry.py), and whether it follows an instruction
+@@ -10507,7 +10486,7 @@ function capOwnRows() {                          // Length with the captioner's
+   $("capLengthRow").style.display = on && capType() ? "" : "none";
+   $("capExtrasBox").style.display = on && (d.prompt_extras || []).length ? "" : "none";
+   // its own types aren't edited in place: Edit instructions copies one into Custom... to change it
+-  $("capEditInstr").textContent = capType() ? "Edit as Custom…" : "Edit instructions…";
++  $("capEditInstr").textContent = capType() ? "作为自定义任务编辑…" : "编辑指令…";
+   capSentShow();
+ }
+ 
+@@ -10519,7 +10498,7 @@ function fillTasks(want) {
+   for (const l of labels) task.append(el("option", {value: l, text: l}));
+   const own = (d.prompt_types || []).map((t) => t[0]);       // the captioner's own types, under a divider
+   if (own.length) {
+-    const g = el("optgroup", {label: `${d.label}'s own`});
++    const g = el("optgroup", {label: `${d.label} 自带任务`});
+     for (const l of own) g.append(el("option", {value: l, text: l}));
+     task.append(g);
+   }
+@@ -10578,7 +10557,7 @@ async function saveInstr(text) {
+   $("capTask").value = keep;
+   openInstr();
+   capSentShow();                                   // the "It's told" line follows the saved text
+-  $("capInstrStatus").textContent = "Saved.";
++  $("capInstrStatus").textContent = "已保存。";
+ }
+ 
+ const capExt = () => {                    // Training > Other Options > Caption Extension (.txt unless set)
+@@ -10637,7 +10616,7 @@ async function captionsLive() {
+     if (pic && pic.cap && pic.cap.ta === ta && $("lightbox").style.display !== "none" &&
+         !big.contains(document.activeElement) && big.value === (it.caption ?? "")) {
+       big.value = n.caption ?? "";                 // the line editor fits its lines itself
+-      $("lightboxCapNote").textContent = "Re-captioned";
++      $("lightboxCapNote").textContent = "已重新标注";
+     }
+     it.caption = n.caption;
+     if (ta) { ta.value = n.caption ?? ""; if (ta.tagName === "TEXTAREA") fitText(ta); }
+@@ -10685,7 +10664,7 @@ function captionModelsChanged() {
+ async function loadCaptions() {
+   if (!S.cap.opts || S.cap.optsFamily !== S.family) {        // a model change can bring the song card
+     await loadCaptionOptions().catch((e) => {        // said, and asked again next time the tab opens
+-      S.cap.opts = null; $("capModelHint").textContent = `Couldn't get the caption models: ${e.message}`; });
++      S.cap.opts = null; $("capModelHint").textContent = `无法获取标注模型：${e.message}`; });
+     S.cap.optsFamily = S.family;
+   }
+   pollCaptions();
+@@ -10695,8 +10674,8 @@ async function loadCaptions() {
+   $("dsZip").href = zipUrl(false); $("dsZipCaps").href = zipUrl(true);
+   for (const id of ["dsZip", "dsZipCaps"]) $(id).style.display = S.imageFolder ? "" : "none";
+   $("capFolder").textContent = (S.imageFolder ? `Folder: ${S.imageFolder}  (set on the Start tab)` :
+-    "Choose the training folder on the Start tab first.") + subfoldersHint();
+-  if (!S.imageFolder) { $("captionsSummary").textContent = "Choose the training folder on the Start tab."; return; }
++    "请先在「开始」页选择训练文件夹。") + subfoldersHint();
++  if (!S.imageFolder) { $("captionsSummary").textContent = "请在「开始」页选择训练文件夹。"; return; }
+   const ext = $("captionExt").value.trim() || ".txt";
+   const r = await api(`/api/captions?folder=${encodeURIComponent(capFolder())}` +
+     `&ext=${encodeURIComponent(ext)}&family=${encodeURIComponent(S.family || "")}`);
+@@ -10718,7 +10697,7 @@ function capLossFilterFill() {
+     if (v) counts[v.verdict || "mid"] = (counts[v.verdict || "mid"] || 0) + 1;
+   }
+   const names = {mid: "normal"};
+-  sel.replaceChildren(el("option", {value: "", text: "All pictures"}),
++  sel.replaceChildren(el("option", {value: "", text: "全部图片"}),
+     ...IL_ORDER.filter((k) => counts[k]).map((k) => el("option", {value: k, text: `${names[k] || k} (${counts[k]})`})));
+   sel.disabled = !Object.keys(counts).length;
+   sel.value = counts[was] ? was : "";
+@@ -10735,15 +10714,15 @@ function capLossTag(it) {
+   if (!v) return null;
+   const [col, say] = IL_VERDICTS[v.verdict] || IL_VERDICTS.mid;
+   const run = L.run || {};
+-  const from = `${run.live ? "Training now" : "Last run here"}: ${run.lora || "the run"}` +
+-    (run.epoch != null ? `, epoch ${run.epoch}` : "");
++  const from = `${run.live ? "正在训练" : "本目录上一次训练"}: ${run.lora || "当前任务"}` +
++    (run.epoch != null ? `，第 ${run.epoch} 轮` : "");
+   // a mini pill: the verdict's colour as a small square, the words beside it in the card's own text colour
+-  const pill = (colour, text, tip) => el("span", {class: "cap-lw-pill", "data-tip": tip},
++  const pill = (colour, text, tip) => el("span", {class: "cap-lw-pill", "data-tip": tip, tabindex: 0, "aria-label": tip},
+     el("span", {class: "cap-lw-sq", style: `background:${colour}`}), el("span", {text}));
+   return el("span", {class: "cap-loss"},
+-    pill(col, "Loss watch: " + (v.verdict || "mid") + (v.multiplier != null && v.multiplier !== 1 ? ` ×${v.multiplier}` : ""),
++    pill(col, "损失监测：" + (IL_LABELS_ZH[v.verdict] || IL_LABELS_ZH.mid) + (v.multiplier != null && v.multiplier !== 1 ? ` ×${v.multiplier}` : ""),
+       `${say}\n${from}`),
+-    v.queued ? pill("var(--accent)", "Caption queued", "Waiting for the next epoch, when the trainer re-encodes it") : null);
++    v.queued ? pill("var(--accent)", "标注已入队", "等待进入下一轮，训练器会重新编码") : null);
+ }
+ // a pill's words on hover: one box for the page, placed under the pill (above it near the window's foot) and kept
+ // inside the window, so no card edge cuts it off
+@@ -10767,7 +10746,7 @@ function capSavedSay(r, it) {
+     if (v) v.queued = true;
+     return `Saved · trains from the next epoch of ${r.queued}`;
+   }
+-  return it.crop ? "Saved, at every crop size" : "Saved";
++  return it.crop ? "已保存到各个裁剪尺寸" : "已保存";
+ }
+ 
+ function renderCaptions() {
+@@ -10817,7 +10796,7 @@ function renderCaptions() {
+       it.caption = ta.value;
+       status.textContent = capSavedSay(r, it);
+     };
+-    const save = el("button", {class: "btn btn-sm", text: "Save", onclick: saveCap});
++    const save = el("button", {class: "btn btn-sm", text: "保存", onclick: saveCap});
+     const kind = it.name.split(".").pop().toLowerCase();
+     const isAudio = ["wav", "mp3", "flac", "m4a"].includes(kind);
+     const trainsPictures = !S.fam || !S.fam.media || S.fam.media.includes("photo") || kind === "mp4";
+@@ -10829,10 +10808,9 @@ function renderCaptions() {
+         add_line: $("capAddLine").checked, first_line: capMulti() && capLines(ta.value) > 1}));
+       if (r && r.error) say(r.error);
+     };
+-    const recap = isAudio || !trainsPictures ? null : el("button", {class: "btn btn-sm", text: "Re-caption",
+-      title: capMulti() && capLines(it.caption) > 1 ? "Write this file's first caption again with the model and " +
+-        "task above (its other lines stay; with Add as another line ticked, it adds one more line instead)" :
+-        "Write this file's caption again with the model and task above", onclick: () => recapRun()});
++    const recap = isAudio || !trainsPictures ? null : el("button", {class: "btn btn-sm", text: "重新标注",
++      title: capMulti() && capLines(it.caption) > 1 ? "用当前模型和任务重写首行，其他行保留。如果启用「另起一行追加」，则新增一行。" :
++        "用当前模型和任务重写此文件的标注", onclick: () => recapRun()});
+     // a clip with its sound (not Gizmo's _mute): Whisper its speech onto the caption, "... saying "words""
+     const speechRun = kind === "mp4" && !/_mute$/i.test(it.name.replace(/\.[^.]+$/, "")) ? async (say = (t) => { status.textContent = t; }) => {
+       say("Transcribing… (the first time downloads Whisper, ~300 MB)");
+@@ -10846,32 +10824,32 @@ function renderCaptions() {
+         return ta.value;
+       } catch (e) { say(e.message); }
+     } : null;
+-    const speech = speechRun ? el("button", {class: "btn btn-sm", text: "🎤 Append speech",
+-      title: "Whisper this clip's speech and add it to the end of the caption: … saying \"the words\"", onclick: () => speechRun()}) : null;
++    const speech = speechRun ? el("button", {class: "btn btn-sm", text: "🎤 追加语音转录",
++      title: "用 Whisper 转录语音并追加到标注末尾，格式如 … saying \"the words\"", onclick: () => speechRun()}) : null;
+     const media = mediaFor(it);
+     const card = el("div", {class: "caption-card"});
+     // the big view edits, saves, re-captions and removes the same caption
+     card._cap = {ta, it, save: saveCap, recap: recap ? recapRun : null, speech: speechRun,
+       remove: it.crop ? null : () => capRemove(it, card, status)};
+-    const remove = it.crop ? null : el("button", {class: "btn btn-sm", text: "Remove",
+-      title: "Take it out of the training set: it and its caption move into the folder's removed subfolder (nothing is deleted).",
++    const remove = it.crop ? null : el("button", {class: "btn btn-sm", text: "移除",
++      title: "把此文件及标注移入 removed 子目录，从训练集排除，不会删除。",
+       onclick: () => capRemove(it, card, status)});
+     const size = it.size ? `${it.size[0]}×${it.size[1]} · ${(it.size[0] * it.size[1] / 1e6).toFixed(1)} MP` : "";
+     // masked training: the picture's mask (photo-masklabel.png), shown in its place on a click
+     const pic = it.mask ? media.querySelector("img") || (media.tagName === "IMG" ? media : null) : null;
+-    const maskBtn = pic ? el("button", {class: "btn btn-sm", text: "Show mask",
+-      title: `${it.mask}: white trains fully, black only as much as the Training tab's Masked training card says.`,
++    const maskBtn = pic ? el("button", {class: "btn btn-sm", text: "显示遮罩", "aria-pressed": "false",
++      title: `${it.mask}：白色区域完全参与训练；黑色区域按训练页「遮罩训练」所设的强度处理。`,
+       onclick: () => {
+-        const on = maskBtn.textContent === "Show mask";
++        const on = maskBtn.getAttribute("aria-pressed") !== "true";
++        maskBtn.setAttribute("aria-pressed", String(on));
+         if (on && !pic.dataset.picture) pic.dataset.picture = pic.src;
+         pic.src = on ? `/api/media?path=${encodeURIComponent(it.path.slice(0, it.path.length - it.name.length) + it.mask)}&t=${encodeURIComponent(TOKEN)}` : pic.dataset.picture;
+-        maskBtn.textContent = on ? "Show picture" : "Show mask";
++        maskBtn.textContent = on ? "显示图片" : "显示遮罩";
+       }}) : null;
+     card.append(media, el("div", {class: "caption-card-body"},
+-      el("div", {class: "caption-card-title", text: mediaLabel(it) + (it.crop ? " · detail crop" : ""),
+-        title: it.crop ? "This picture's detail crop (Image Prep's Detail crops), the largest size: its caption is " +
+-          "copied to the crop at every other size" : ""}),
+-      size ? el("div", {class: "field-hint caption-card-size", text: size + (it.mask ? " · has a mask" : "")}) : null,
++      el("div", {class: "caption-card-title", text: mediaLabel(it) + (it.crop ? " · 细节裁剪" : ""),
++        title: it.crop ? "此图的最大细节裁剪。标注会复制到其他尺寸的对应裁剪。" : ""}),
++      size ? el("div", {class: "field-hint caption-card-size", text: size + (it.mask ? " · 有遮罩" : "")}) : null,
+       capLossTag(it), ta,
+       el("div", {class: "field-row"}, save, recap, speech, maskBtn, remove, status)));
+     host.append(card);
+@@ -10933,9 +10911,8 @@ const capHlPlace = (ta) => {
+ function captionLines(text, extra = "") {
+   const list = el("div", {class: "prompt-lines caption-lines" + (extra ? " " + extra : "")});
+   const boxes = () => [...list.querySelectorAll("textarea")];
+-  const join = el("button", {type: "button", class: "cap-join", text: "Join lines",
+-    title: "Make this one caption: its lines joined with spaces (for a caption that was only wrapped over several " +
+-      "lines, not several captions). Save keeps it."});
++  const join = el("button", {type: "button", class: "cap-join", text: "合并为一行",
++    title: "用空格连接多行，适合只是换行排版的单条标注；多条独立标注不宜合并。保存后生效。"});
+   const renumber = () => {
+     list.querySelectorAll(".prompt-num").forEach((n, i) => { n.textContent = i + 1; });
+     list.classList.toggle("several", boxes().length > 1);
+@@ -10948,7 +10925,7 @@ function captionLines(text, extra = "") {
+     changed();
+   });
+   function line(t, after) {
+-    const box = el("textarea", {rows: 1, class: "fit-text", spellcheck: "false", "aria-label": "Caption line"});
++    const box = el("textarea", {rows: 1, class: "fit-text", spellcheck: "false", "aria-label": "标注行"});
+     box.value = t;
+     const item = el("div", {class: "prompt-line"}, el("span", {class: "prompt-num"}), box);
+     // a caption line follows its text both ways: deleting shrinks it at once (the document's listener only grows)
+@@ -11009,16 +10986,16 @@ function capLinesWarn() {
+ // the table view: one row a file, sorted by a click on a column's head (again: the other way)
+ const capWords = (i) => (i.caption || "").trim() ? (i.caption || "").trim().split(/\s+/).length : 0;
+ const CAP_COLS = [
+-  {key: "name", label: "File", sort: (i) => i.name.toLowerCase()},
+-  {key: "caption", label: "Caption", sort: (i) => (i.caption || "").toLowerCase()},
+-  {key: "words", label: "Words", sort: capWords},
+-  {key: "size", label: "Size", sort: (i) => (i.size ? i.size[0] * i.size[1] : -1)},
+-  {key: "mask", label: "Mask", sort: (i) => (i.mask ? 1 : 0)},
++  {key: "name", label: "文件", sort: (i) => i.name.toLowerCase()},
++  {key: "caption", label: "标注", sort: (i) => (i.caption || "").toLowerCase()},
++  {key: "words", label: "词数", sort: capWords},
++  {key: "size", label: "尺寸", sort: (i) => (i.size ? i.size[0] * i.size[1] : -1)},
++  {key: "mask", label: "遮罩", sort: (i) => (i.mask ? 1 : 0)},
+ ];
+ function captionsTable(items, ext) {
+   const ts = S.cap.tsort || {key: "name", dir: 1};
+   const head = el("tr", {}, el("th", {}), ...CAP_COLS.map((c) => el("th", {class: "cap-th",
+-    text: c.label + (ts.key === c.key ? (ts.dir > 0 ? " ▲" : " ▼") : ""), title: "Sort by this column",
++    text: c.label + (ts.key === c.key ? (ts.dir > 0 ? " ▲" : " ▼") : ""), title: "按此列排序",
+     onclick: () => { S.cap.tsort = {key: c.key, dir: ts.key === c.key ? -ts.dir : 1}; S.cap.page = 0; renderCaptions(); }})));
+   const rows = items.map((it) => {
+     const ta = captionLines(it.caption ?? "", "cap-cell-text");
+@@ -11034,10 +11011,10 @@ function captionsTable(items, ext) {
+     const thumb = it.size ? el("img", {class: "cap-thumb", loading: "lazy",
+       src: `/api/thumb?path=${encodeURIComponent(it.path)}&t=${encodeURIComponent(TOKEN)}`}) : el("span", {text: ""});
+     return el("tr", {}, el("td", {}, thumb), el("td", {class: "cap-name", text: mediaLabel(it) +
+-      (it.crop ? " · detail crop" : ""), title: it.name}),
++      (it.crop ? " · 细节裁剪" : ""), title: it.name}),
+       el("td", {}, ta), words,
+       el("td", {class: "cap-num", text: it.size ? `${it.size[0]}×${it.size[1]}` : ""}),
+-      el("td", {class: "cap-num", text: it.mask ? "yes" : ""}));
++      el("td", {class: "cap-num", text: it.mask ? "是" : ""}));
+   });
+   return el("table", {class: "captions-table"}, head, ...rows);
+ }
+@@ -11049,8 +11026,8 @@ async function addText(apply) {
+       end: $("frEnd").value, trigger: $("capTrigger").value, apply, ext: capExt(),
+       each_line: $("frEachLine").checked});
+     host.innerHTML = "";
+-    $("frStatus").textContent = r.changes.length ? (apply ? `Added to ${r.changes.length} captions.` :
+-      `${r.changes.length} captions would change:`) : "Every caption already has that.";
++    $("frStatus").textContent = r.changes.length ? (apply ? `已追加到 ${r.changes.length} 条标注。` :
++      `${r.changes.length} 条标注将改变：`) : "所有标注均已包含这些内容。";
+     if (!apply) for (const c of r.changes.slice(0, 100)) host.append(el("div", {class: "checkpoint-row"},
+       el("span", {class: "checkpoint-name", text: c.name}),
+       el("span", {class: "field-hint", text: "Before: " + c.old}), el("span", {class: "field-hint", text: "After: " + c.new})));
+@@ -11064,15 +11041,15 @@ async function capRemove(it, card, status) {
+   try {
+     const r = await api("/api/captions/remove", {folder, name: it.name, ext: $("captionExt").value.trim() || ".txt"});
+     S.cap.items = S.cap.items.filter((x) => x !== it);
+-    const undo = el("button", {class: "btn btn-sm", text: "Undo", onclick: async () => {
++    const undo = el("button", {class: "btn btn-sm", text: "撤销", onclick: async () => {
+       try {
+         await api("/api/captions/restore", {folder, moved: r.moved});
+         S.cap.items.push(it); S.cap.items.sort((a, b) => a.name.localeCompare(b.name)); renderCaptions();
+       } catch (e) { note.textContent = e.message; }
+     }});
+-    const note = el("span", {class: "field-hint", text: `${it.name} moved to removed.`});
++    const note = el("span", {class: "field-hint", text: `已将 ${it.name} 移入 removed。`});
+     card.replaceChildren(el("div", {class: "caption-card-body caption-removed"}, note, el("div", {class: "field-row"}, undo)));
+-    $("captionsSummary").textContent = `${S.cap.items.length} files · ${it.name} removed`;
++    $("captionsSummary").textContent = `${S.cap.items.length} 个文件 · 已移出 ${it.name} 个`;
+     return true;
+   } catch (e) { status.textContent = e.message; return false; }
+ }
+@@ -11083,8 +11060,8 @@ async function findReplace(apply) {
+     const r = await api("/api/captions/replace", {family: S.family, folder: capFolder(), find: $("frFind").value,
+       replace: $("frReplace").value, apply, ext: capExt()});
+     host.innerHTML = "";
+-    $("frStatus").textContent = r.changes.length ? (apply ? `Replaced in ${r.changes.length} captions.` :
+-      `${r.changes.length} captions would change:`) : "No caption contains that.";
++    $("frStatus").textContent = r.changes.length ? (apply ? `已替换 ${r.changes.length} 条标注。` :
++      `${r.changes.length} 条标注将改变：`) : "没有标注包含此内容。";
+     if (!apply) for (const c of r.changes.slice(0, 100)) host.append(el("div", {class: "checkpoint-row"},
+       el("span", {class: "checkpoint-name", text: c.name}),
+       el("span", {class: "field-hint", text: "Before: " + c.old}), el("span", {class: "field-hint", text: "After: " + c.new})));
+@@ -11158,11 +11135,11 @@ function wireCaptions() {
+   });
+   $("capStatic").addEventListener("click", async () => {
+     const r = await capRun("/api/captions/static", capJobBody());
+-    if (r && !r.error) { $("capStatus").textContent = `${r.written} written, ${r.skipped} kept.`; loadCaptions(); }
++    if (r && !r.error) { $("capStatus").textContent = `写入 ${r.written} 条，保留 ${r.skipped} 条。`; loadCaptions(); }
+   });
+   $("capSongs").addEventListener("click", async () => {
+     const r = await capRun("/api/captions/songs", capJobBody({words: $("capSongWords").value}));
+-    if (r && !r.error) { $("capStatus").textContent = `${r.written} songs captioned "${r.caption}", ${r.skipped} kept.`; loadCaptions(); }
++    if (r && !r.error) { $("capStatus").textContent = `为 ${r.written} 首歌曲写入“${r.caption}”，保留 ${r.skipped} 首。`; loadCaptions(); }
+   });
+   $("capTranslate").addEventListener("click", () =>
+     capRun("/api/captions/translate", capJobBody({skip_existing: $("capSkipCjk").checked})));
+@@ -11178,7 +11155,13 @@ function wireCaptions() {
+   $("capLossFilter").addEventListener("change", () => { S.cap.page = 0; renderCaptions(); });
+   $("captionsGrid").addEventListener("mouseover", capLossTip);       // a loss-watch pill's words, on hover
+   $("captionsGrid").addEventListener("mouseleave", capLossTip);
+-  window.addEventListener("scroll", () => { const t = $("capLossTip"); if (t) t.remove(); }, true);
++  $("captionsGrid").addEventListener("focusin", capLossTip);
++  $("captionsGrid").addEventListener("focusout", () => $("capLossTip")?.remove());
++  window.addEventListener("scroll", () => {
++    const active = document.activeElement;
++    if (active?.matches(".cap-lw-pill[data-tip]")) capLossTip({target: active});
++    else $("capLossTip")?.remove();
++  }, true);
+   $("capPrev").addEventListener("click", () => { S.cap.page--; renderCaptions(); window.scrollTo(0, 0); });
+   $("capNext").addEventListener("click", () => { S.cap.page++; renderCaptions(); });
+   const goto = () => {                          // the desktop's Go to page: a number, kept within the pages there are
+diff --git a/src/fizgig/web/static/index.html b/src/fizgig/web/static/index.html
+index fc420c7..79a65d9 100644
+--- a/src/fizgig/web/static/index.html
++++ b/src/fizgig/web/static/index.html
+@@ -593,19 +525,18 @@
+           <div class="tab-banner">
+-            <h1>Captions</h1>
+-            <p>Write a caption for every file in the training folder with an AI model, a trigger word or the words
+-              every song shares; translate them, find and replace, and read or edit each one below.</p>
++            <h1>标注</h1>
++            <p>为训练目录中的每个文件生成标注。可使用 AI 模型、触发词或所有歌曲共享的描述，也可翻译、查找替换或逐条编辑。</p>
+           </div>
+           <div class="section-card">
+-            <div class="card-title">Settings</div>
++            <div class="card-title">设置</div>
+             <div class="card-content">
+               <div class="field-hint" id="capFolder"></div>
+-              <div class="field-row"><span class="field-label">Trigger word:</span>
+-                <input type="text" id="capTrigger" class="w-combo" placeholder="e.g. ohwx">
+-                <span class="field-hint">Put at the start of every caption.</span></div>
+-              <div class="field-row"><span class="field-label">Model:</span>
++              <div class="field-row"><span class="field-label">触发词：</span>
++                <input type="text" id="capTrigger" class="w-combo" placeholder="例如 ohwx">
++                <span class="field-hint">放在每条标注的开头。</span></div>
++              <div class="field-row"><span class="field-label">模型：</span>
+                 <select id="capModel" class="w-combo-lg"></select></div>
+               <div class="field-hint" id="capModelHint"></div>
+-              <div class="field-row"><span class="field-label">Task:</span>
++              <div class="field-row"><span class="field-label">任务：</span>
+                 <select id="capTask" class="w-combo-lg"></select>
+-                <button class="btn" id="capEditInstr">Edit instructions…</button></div>
++                <button class="btn" id="capEditInstr">编辑指令…</button></div>
+               <div id="capInstrBox" style="display:none">
+@@ -613,54 +544,43 @@
+                 <textarea id="capInstr" rows="8"></textarea>
+-                <div class="field-row"><button class="btn btn-primary" id="capInstrSave">Save instructions</button>
+-                  <button class="btn" id="capInstrReset">Back to the shipped text</button>
++                <div class="field-row"><button class="btn btn-primary" id="capInstrSave">保存指令</button>
++                  <button class="btn" id="capInstrReset">恢复内置指令</button>
+                   <span class="field-hint" id="capInstrStatus"></span></div>
+               </div>
+-              <div class="field-row" id="capLengthRow" style="display:none"><span class="field-label">Length:</span>
++              <div class="field-row" id="capLengthRow" style="display:none"><span class="field-label">长度：</span>
+                 <select id="capLength" class="w-combo"></select>
+-                <span class="field-hint">A length word, or at most this many words.</span></div>
++                <span class="field-hint">可指定长度等级或最多词数。</span></div>
+               <div id="capExtrasBox" style="display:none">
+-                <div class="field-hint">Also tell it to (added after the main instruction and your own):</div>
++                <div class="field-hint">追加指令（放在主指令和自定义指令之后）：</div>
+                 <div class="cap-extras" id="capExtras"></div>
+-                <div class="field-hint">Your own, added straight after the main instruction (before the ticked ones):
+-                  write each as a plain sentence telling it what to do, one or more, in the order you want them.</div>
++                <div class="field-hint">在主指令后、勾选项前追加自定义指令。用自然语言逐句写下要求，按顺序执行。</div>
+                 <textarea id="capExtraOwn" rows="2"
+-                  placeholder="e.g. Mention the colour of her eyes. Describe the jewellery in detail. Do not describe the background."></textarea>
++                  placeholder="例如：Mention the colour of her eyes. Describe the jewellery in detail. Do not describe the background."></textarea>
+                 <div class="field-hint cap-sent" id="capSent"></div>
+               </div>
+-              <div class="field-row" id="capConceptRow" style="display:none"><span class="field-label">The concept is:</span>
+-                <input type="text" id="capConcept" class="w-path" placeholder='a few plain words, e.g. "a backflip" or "a double exposure"'></div>
+-              <div class="field-hint" id="capConceptHint" style="display:none;margin-bottom:12px">Every caption names it in exactly these
+-                words, after the trigger word, and describes everything else in the picture. Auto-recaption uses them
+-                too when it picks this task.</div>
+-              <div class="field-hint" id="capTaskHint">Each length comes in two versions: for a person or character
+-                (viewpoint, face, pose, clothing), and for an object or product (shape, colours, materials). For a pose,
+-                an action or an effect, pick the concept task and say what it is; for a style, pick Style - it leaves the look unnamed so the trigger word carries it; for anything else,
+-                Edit instructions.</div>
+-              <div class="field-row" id="capFramesRow" style="display:none"><span class="field-label">Frames per clip:</span>
++              <div class="field-row" id="capConceptRow" style="display:none"><span class="field-label">要描述的概念：</span>
++                <input type="text" id="capConcept" class="w-path" placeholder='几个简单的词，例如 a backflip 或 a double exposure'></div>
++              <div class="field-hint" id="capConceptHint" style="display:none;margin-bottom:12px">每条标注在触发词后原样写出这些词，再描述图片中的其他内容。自动重标注选中此任务时也会使用这些词。</div>
++              <div class="field-hint" id="capTaskHint">每种长度有人物与物体两版。人物版关注视角、脸部、姿势和服装；物体版关注形状、颜色和材质。动作、姿势或效果请选择概念任务；风格训练选「风格」，用触发词承载风格；其他需求可编辑指令。</div>
++              <div class="field-row" id="capFramesRow" style="display:none"><span class="field-label">每段视频的取帧数：</span>
+                 <select id="capFrames" class="w-combo st-small-select"
+-                  title="How much of each clip the captioner sees. Several frames let it describe the movement and what happens; 1 is the middle frame only, as before.">
+-                  <option value="1">1 (the middle frame)</option><option value="4">4</option><option value="8">8</option></select>
+-                <span class="field-hint">Several frames from through each clip, so the caption says what happens in it, not just how
+-                  one moment looks. Pictures are captioned as before.</span></div>
+-              <div class="field-row"><span class="field-label">Max tokens:</span>
++                  title="决定标注模型能看到视频中的多少画面。多帧可描述动作和事件，1 帧则只看中间帧。">
++                  <option value="1">1 帧（中间帧）</option><option value="4">4</option><option value="8">8</option></select>
++                <span class="field-hint">从每段视频多处取帧，标注可描述视频中的变化，而不仅是单帧。图片仍按原方式标注。</span></div>
++              <div class="field-row"><span class="field-label">最大 token 数：</span>
+                 <input type="number" id="capTokens" class="w-num" value="120">
+-                <span class="field-hint">How long a caption may be.</span></div>
++                <span class="field-hint">限制单条标注的长度。</span></div>
+               <div id="capTagRows" style="display:none">
+-                <div class="field-row"><span class="field-label">Keep tags scoring:</span>
++                <div class="field-row"><span class="field-label">保留标签的最低分：</span>
+                   <input type="number" id="capThreshold" class="w-num" min="0.05" max="0.95" step="0.05" value="0.35">
+-                  <span class="field-hint">or more (0 to 1). Higher keeps only the tags it's sure of; lower adds more tags,
+-                    and more mistakes.</span></div>
+-                <div class="field-row"><span class="field-label">Leave out:</span>
+-                  <input type="text" id="capLeaveOut" class="w-path" placeholder="tags never to write, e.g. watermark, signature, blurry"></div>
++                  <span class="field-hint">范围 0 到 1。越高只保留越确定的标签；越低标签越多，但更容易误标。</span></div>
++                <div class="field-row"><span class="field-label">排除：</span>
++                  <input type="text" id="capLeaveOut" class="w-path" placeholder="不生成这些标签，例如 watermark, signature, blurry"></div>
+                 <label class="checkbox-label"><input type="checkbox" id="capUnderscores">
+-                  Keep underscores in tags (long_hair rather than long hair)</label>
++                  保留标签中的下划线（long_hair，而不是 long hair）</label>
+               </div>
+               <label class="checkbox-label"><input type="checkbox" id="capOverwrite" checked>
+-                Overwrite existing captions (untick to caption only the files without one)</label>
+-              <label class="checkbox-label" title="Keeps each file's caption and adds this model's caption on a new line, so every picture gets a caption from each model you caption with. Caption first with the model whose style you prompt with most: its caption becomes line 1."><input type="checkbox" id="capAddLine">
+-                Add as another line</label>
+-              <div class="field-hint" id="capAddLineNote" hidden>Each file keeps its caption, and this model's caption goes
+-                on a new line (trigger word first). Training uses each line as its own caption when Several captions per
+-                picture is ticked on the Training tab. Caption first with the model whose style you prompt with most: its
+-                caption becomes line 1.</div>
++                覆盖已有标注（不勾选则仅处理未标注的文件）</label>
++              <label class="checkbox-label" title="保留每个文件原有的标注，另起一行追加当前模型的标注。建议让最常用于写提示词风格的模型先标注，其结果会成为第 1 行。"><input type="checkbox" id="capAddLine">
++                另起一行追加</label>
++              <div class="field-hint" id="capAddLineNote" hidden>保留原标注，并在新行追加当前模型的标注，触发词放在开头。训练页启用「每张图使用多条标注」后，每行会作为独立标注参与训练。最常用的模型应先标注，让它的结果放在第 1 行。</div>
+               <div class="field-hint" id="capLinesWarn" hidden></div>
+@@ -669,13 +589,11 @@
+           <div class="section-card accent-card">
+-            <div class="card-title">Generate captions</div>
+-            <div class="card-desc">Caption All writes a caption for each picture (and clip) with the model above.
+-              Static gives every file just the trigger word. The model stays loaded for quick re-captions; Unload
+-              frees its memory (it unloads itself before a run starts).</div>
++            <div class="card-title">生成标注</div>
++            <div class="card-desc">「AI 批量标注」为每张图片或视频生成标注；「仅填触发词」只写触发词。模型会保持加载以便重新标注，卸载可以释放内存；训练开始前也会自动卸载。</div>
+             <div class="card-content">
+               <div class="field-row">
+-                <button class="btn btn-primary" id="capAll">Caption All (AI)</button>
+-                <button class="btn" id="capQueue" title="Caption this folder with these settings when the queue gets to it: before the run you queue after it, or after the run training now">Add to queue</button>
+-                <button class="btn" id="capStatic">Static Caption All</button>
+-                <button class="btn btn-warning" id="capStop">Stop</button>
+-                <button class="btn" id="capUnload">Unload Model</button></div>
++                <button class="btn btn-primary" id="capAll">AI 批量标注</button>
++                <button class="btn" id="capQueue" title="按这些设置将当前文件夹加入标注队列；在后续入队训练前执行，或在当前训练完成后执行。">加入队列</button>
++                <button class="btn" id="capStatic">仅填触发词</button>
++                <button class="btn btn-warning" id="capStop">停止</button>
++                <button class="btn" id="capUnload">卸载模型</button></div>
+               <div class="fetch-bar"><div id="capBar" style="width:0%"></div></div>
+@@ -685,10 +603,8 @@
+           <div class="section-card" id="capSongCard" style="display:none">
+-            <div class="card-title">Caption every song</div>
+-            <div class="card-desc">Gives every song the same caption: the trigger word, then the words that describe the whole
+-              set - genre, instruments, mood, vocals. Use the same words in your sample prompts. The Overwrite tick above decides
+-              whether songs that already have a caption are rewritten.</div>
++            <div class="card-title">为歌曲生成标注</div>
++            <div class="card-desc">为所有歌曲写入相同标注：触发词加上描述曲风、乐器、情绪和人声的共用词。请在预览提示词中使用相同描述。是否覆盖已有标注取决于上方勾选项。</div>
+             <div class="card-content">
+-              <div class="field-row"><span class="field-label">Words every song shares:</span>
++              <div class="field-row"><span class="field-label">所有歌曲共用的描述：</span>
+                 <input type="text" id="capSongWords" class="w-path"></div>
+-              <div class="field-row"><button class="btn btn-primary" id="capSongs">Caption every song</button></div>
++              <div class="field-row"><button class="btn btn-primary" id="capSongs">为歌曲生成标注</button></div>
+             </div>
+@@ -696,9 +612,8 @@
+           <div class="section-card">
+-            <div class="card-title">Bilingual (English + Chinese)</div>
+-            <div class="card-desc">Adds a Chinese translation to each caption (not songs' lyrics), as "english - chinese", keeping the
+-              trigger word first. Uses Helsinki-NLP/opus-mt-en-zh (about 300 MB, downloaded the first time).</div>
++            <div class="card-title">双语（英文 + 中文）</div>
++            <div class="card-desc">为每条标注追加中文译文，格式为「英文 - 中文」，触发词仍在最前。歌词不翻译。首次使用会下载 Helsinki-NLP/opus-mt-en-zh（约 300 MB）。</div>
+             <div class="card-content">
+               <label class="checkbox-label"><input type="checkbox" id="capSkipCjk" checked>
+-                Skip captions that already contain Chinese</label>
+-              <div class="field-row"><button class="btn" id="capTranslate">Translate captions</button></div>
++                跳过已包含中文的标注</label>
++              <div class="field-row"><button class="btn" id="capTranslate">翻译标注</button></div>
+             </div>
+@@ -706,26 +621,22 @@
+           <div class="section-card">
+-            <div class="card-title">Find, Replace &amp; Add</div>
+-            <div class="card-desc">Across every .txt caption in the training folder (not songs' .lyrics.txt), ignoring upper and lower case.
+-              Preview shows each change first; nothing is written until Replace or Add.</div>
++            <div class="card-title">查找、替换与追加</div>
++            <div class="card-desc">处理训练目录内所有 .txt 标注，不区分大小写，但不包含歌曲的 .lyrics.txt。可先预览；只有点击替换或追加才会写入文件。</div>
+             <div class="card-content">
+-              <div class="field-row"><span class="field-label">Find:</span>
++              <div class="field-row"><span class="field-label">查找：</span>
+                 <input type="text" id="frFind" class="w-path"></div>
+-              <div class="field-row"><span class="field-label">Replace with:</span>
++              <div class="field-row"><span class="field-label">替换为：</span>
+                 <input type="text" id="frReplace" class="w-path"></div>
+-              <div class="field-row"><button class="btn" id="frPreview">Preview</button>
+-                <button class="btn btn-primary" id="frApply">Replace in all captions</button>
++              <div class="field-row"><button class="btn" id="frPreview">预览</button>
++                <button class="btn btn-primary" id="frApply">替换所有标注中的匹配项</button>
+                 <span class="field-hint" id="frStatus"></span></div>
+-              <div class="field-row"><span class="field-label">Add to the start:</span>
+-                <input type="text" id="frStart" class="w-path" placeholder="after the trigger word, e.g. photo"></div>
+-              <div class="field-row"><span class="field-label">Add to the end:</span>
+-                <input type="text" id="frEnd" class="w-path" placeholder="e.g. soft window light"></div>
+-              <div class="field-hint">Added after the trigger word when a caption starts with it, so the trigger stays
+-                first. A caption that already has the words is left as it is.</div>
++              <div class="field-row"><span class="field-label">添加到开头：</span>
++                <input type="text" id="frStart" class="w-path" placeholder="放在触发词后，例如 photo"></div>
++              <div class="field-row"><span class="field-label">添加到末尾：</span>
++                <input type="text" id="frEnd" class="w-path" placeholder="例如 soft window light"></div>
++              <div class="field-hint">如果标注以触发词开头，新词会加在触发词之后。已有这些词的标注不会改变。</div>
+               <div id="frEachLineRow" hidden><label class="checkbox-label"><input type="checkbox" id="frEachLine">
+-                Add to every line</label>
+-                <div class="field-hint">Unticked: the words go at the start or end of the caption (if it has more than
+-                one line: the start of the first line, the end of the last). Ticked: they go on every line (a line that
+-                already has them is skipped).</div></div>
+-              <div class="field-row"><button class="btn" id="frAddPreview">Preview</button>
+-                <button class="btn btn-primary" id="frAdd">Add to all captions</button></div>
++                添加到每一行</label>
++                <div class="field-hint">未勾选时只加到整条标注的开头或末尾（多行标注取首行开头或末行末尾）；勾选后每行都添加，已有该文字的行会跳过。</div></div>
++              <div class="field-row"><button class="btn" id="frAddPreview">预览</button>
++                <button class="btn btn-primary" id="frAdd">添加到所有标注</button></div>
+               <div id="frChanges" class="checkpoint-list"></div>
+@@ -734,30 +645,30 @@
+           <div class="section-card">
+-            <div class="card-title"><span>The captions</span>
+-              <button class="btn btn-sm" id="captionsReload" title="Read the captions from the folder again (while captioning runs they also fill in by themselves)">↻ Refresh captions</button></div>
++            <div class="card-title"><span>标注列表</span>
++              <button class="btn btn-sm" id="captionsReload" title="从目录重新读取标注；批量标注时也会自动更新">↻ 刷新标注</button></div>
+             <div class="card-content">
+-              <div class="field-row"><span class="field-label">Caption extension:</span>
++              <div class="field-row"><span class="field-label">标注扩展名：</span>
+                 <input type="text" id="captionExt" class="w-num" value=".txt">
+-                <a class="btn" id="dsZip" title="The training folder's pictures, clips and songs with their captions, in one zip">⬇ Folder (.zip)</a>
+-                <a class="btn" id="dsZipCaps" title="Just the caption files, in one zip">⬇ Captions only (.zip)</a></div>
+-              <div class="field-row"><span class="field-label">Search:</span>
+-                <input type="text" id="capSearch" class="w-path" placeholder="file name or caption text"></div>
+-              <div class="field-row"><span class="field-label">Sort:</span>
+-                <select id="capSort" class="w-combo" title="Smallest first finds pictures too small to train on.">
+-                  <option value="name">By file name</option><option value="small">By size, smallest first</option>
+-                  <option value="large">By size, largest first</option></select></div>
+-              <div class="field-row"><span class="field-label">Loss watch:</span>
++                <a class="btn" id="dsZip" title="将训练目录内的媒体及其标注打包为一个 ZIP">⬇ 文件夹（ZIP）</a>
++                <a class="btn" id="dsZipCaps" title="只将标注文件打包为一个 ZIP">⬇ 仅标注（ZIP）</a></div>
++              <div class="field-row"><span class="field-label">搜索：</span>
++                <input type="text" id="capSearch" class="w-path" placeholder="文件名或标注内容"></div>
++              <div class="field-row"><span class="field-label">排序：</span>
++                <select id="capSort" class="w-combo" title="按尺寸从小到大查看，便于找到太小而不适合训练的图片。">
++                  <option value="name">按文件名</option><option value="small">按尺寸从小到大</option>
++                  <option value="large">按尺寸从大到小</option></select></div>
++              <div class="field-row"><span class="field-label">损失监测：</span>
+                 <select id="capLossFilter" class="w-combo" disabled
+-                  title="Show only the pictures the loss watch put in one group (from the run training on this folder, or its last run)">
+-                  <option value="">All pictures</option></select></div>
+-              <div class="field-row"><span class="field-label">View:</span>
+-                <select id="capView" class="w-combo" title="Table: one row each, sortable by any column">
+-                  <option value="cards">Cards</option><option value="table">Table</option></select></div>
+-              <div class="field-row"><span class="field-label">Per page:</span>
++                  title="只显示损失监测分到同一组的图片，使用此目录当前或最近一次训练的记录。">
++                  <option value="">全部图片</option></select></div>
++              <div class="field-row"><span class="field-label">视图：</span>
++                <select id="capView" class="w-combo" title="表格中每张图占一行，可按任一列排序">
++                  <option value="cards">卡片</option><option value="table">表格</option></select></div>
++              <div class="field-row"><span class="field-label">每页：</span>
+                 <select id="capPerPage" class="w-combo"><option>12</option><option>24</option><option>48</option>
+                   <option>96</option><option>200</option></select></div>
+-              <div class="field-row"><button class="btn btn-sm" id="capPrev">‹ Prev</button>
++              <div class="field-row"><button class="btn btn-sm" id="capPrev">‹ 上一页</button>
+                 <span class="field-hint" id="captionsSummary"></span>
+-                <button class="btn btn-sm" id="capNext">Next ›</button>
+-                <span class="field-label">Go to page:</span><input type="text" id="capGoto" class="w-num">
+-                <button class="btn btn-sm" id="capGo">Go</button></div>
++                <button class="btn btn-sm" id="capNext">下一页 ›</button>
++                <span class="field-label">跳到：</span><input type="text" id="capGoto" class="w-num">
++                <button class="btn btn-sm" id="capGo">跳转</button></div>
+             </div>
+@@ -766,3 +677,3 @@
+           <div class="section-card">
+-            <div class="card-title">Log</div>
++            <div class="card-title">日志</div>
+             <div class="card-content"><pre class="console-terminal" id="capLog"></pre></div>

@@ -1,0 +1,663 @@
+diff --git a/src/fizgig/web/static/app.js b/src/fizgig/web/static/app.js
+index ec55b97..5b5cc1a 100644
+--- a/src/fizgig/web/static/app.js
++++ b/src/fizgig/web/static/app.js
+@@ -2,6 +2,7 @@
+ // (fizgig/families/form.py). Nothing here names a family, a setting or a preset - a new one appears by itself.
+ "use strict";
+ 
++const zhLiteral = (text) => window.FizgigZh?.literal(text) ?? text;
+ const TOKEN = document.querySelector('meta[name="fizgig-token"]').content;
+ const $ = (id) => document.getElementById(id);
+ // a colour of the theme (style.css :root), for what CSS can't colour itself: a canvas. themeColor("--accent", 0.5)
+@@ -46,7 +47,7 @@ async function api(path, body) {
+   const r = await fetch(path, opt);
+   const data = await r.json().catch(() => ({}));
+   if (r.status === 401 && data.login) { showLogin(); throw new Error("login"); }
+-  if (!r.ok && !data.problems) throw new Error(data.error || r.statusText);
++  if (!r.ok && !data.problems) throw new Error(zhLiteral(data.error || r.statusText));
+   return data;
+ }
+ const debounce = (fn, ms) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; };
+@@ -11838,8 +11821,8 @@ function phoneCard() {
+   const toPrefs = () => {
+     showTab("prefs");
+     setTimeout(() => {
+-      const t = [...document.querySelectorAll("#tab-prefs .card-title span")].find((e) => e.textContent === "Web UI");
+-      if (t) t.closest(".section-card").scrollIntoView({block: "start", behavior: "smooth"});
++      const t = $("prefs-web-ui");
++      if (t) t.scrollIntoView({block: "start", behavior: "smooth"});
+     }, 300);
+   };
+   const hidden = () => {                     // a blurred stand-in where the code goes
+@@ -11856,8 +11839,8 @@ function phoneCard() {
+   const ready = () => {
+     clearInterval(timer);
+     hidden();
+-    note.textContent = "The code shows for 30 seconds. Each one works once.";
+-    btns.replaceChildren(el("button", {class: "btn btn-primary btn-sm", text: "Show QR code", onclick: show}));
++    note.textContent = "二维码显示 30 秒，每个仅能使用一次。";
++    btns.replaceChildren(el("button", {class: "btn btn-primary btn-sm", text: "显示二维码", onclick: show}));
+   };
+   const show = async () => {
+     let r;
+@@ -11865,26 +11848,25 @@ function phoneCard() {
+     box.innerHTML = qrSvg(r.url);
+     box.classList.remove("blurred");
+     let left = r.seconds || 30;
+-    const tick = () => { note.textContent = `Scan it now: it hides in ${left} s. Each code works once.`; };
++    const tick = () => { note.textContent = `请扫码，还剩 ${left} 秒。每个码仅能使用一次。`; };
+     tick();
+-    btns.replaceChildren(el("button", {class: "btn btn-sm", text: "Hide", onclick: ready}));
++    btns.replaceChildren(el("button", {class: "btn btn-sm", text: "隐藏", onclick: ready}));
+     clearInterval(timer);
+     timer = setInterval(() => { left--; if (left <= 0) ready(); else tick(); }, 1000);
+   };
+   if (!S.passwordOn) {
+-    if (S.pw.saved) return message("Restart Fizgig to use the password you set, and the QR code appears here.",
+-      "Restart Fizgig", toPrefs);
+-    return message("Set a password on this Fizgig to open it on your phone: scan a QR code here and you're straight in.",
+-      "Set a password", toPrefs);
++    if (S.pw.saved) return message("重启 Fizgig 以启用已设置的密码，之后二维码会出现在这里。",
++      "重启 Fizgig", toPrefs);
++    return message("设置密码后，即可用手机在此扫码登录 Fizgig。",
++      "设置密码", toPrefs);
+   }
+   ready();
+   if (S.onPod || !navigator.platform.startsWith("Win")) return;
+   api("/api/lan/firewall").then((d) => {     // at home on Windows: a phone can't reach a Fizgig the firewall keeps out
+     if (d && d.windows !== false && !d.error && !(d.allowed && !d.blocked))
+-      message("Windows Firewall doesn't let your phone in yet. Allow Fizgig on your network (private networks only), " +
+-        "then the QR code appears here.", "Allow on my network", async () => {
+-          note.textContent = "Waiting for Windows (it asks for an administrator's OK)...";
+-          try { const r = await api("/api/lan/firewall", {}); if (r.allowed && !r.blocked) ready(); else note.textContent = "Still not allowed."; }
++      message("Windows 防火墙目前阻止手机访问。允许 Fizgig 在专用网络通信后，这里会显示二维码。", "Allow on my network", async () => {
++          note.textContent = "正在等待 Windows 管理员确认…";
++          try { const r = await api("/api/lan/firewall", {}); if (r.allowed && !r.blocked) ready(); else note.textContent = "仍未允许访问。"; }
+           catch (e) { note.textContent = e.message; }
+         });
+   }).catch(() => {});
+@@ -11902,20 +11884,20 @@ function fileManagerLinks(fm) {
+   $("uploadFm").style.display = fm ? "" : "none";
+   // the login pill above the button: admin, and the password on Show (asked of the pod only then, never kept)
+   const pw = $("sideFilesPw"), show = $("sideFilesShow");
+-  const hide = () => { pw.textContent = "••••••"; pw.classList.remove("fm-note"); show.textContent = "Show"; };
++  const hide = () => { pw.textContent = "••••••"; pw.classList.remove("fm-note"); show.textContent = "显示"; show.setAttribute("aria-expanded", "false"); };
+   hide();
+   show.onclick = async () => {
+-    if (show.textContent === "Hide") return hide();
++    if (show.getAttribute("aria-expanded") === "true") return hide();
+     try {
+       const d = await api("/api/pod/files_login");
+-      pw.textContent = d.password || (d.login === "none" ? "not set up: see the pod's log on RunPod"
+-        : "in the pod's log on RunPod");
++      pw.textContent = d.password || (d.login === "none" ? "尚未设置，请查看 RunPod 上的实例日志"
++        : "见 RunPod 实例日志");
+       pw.classList.toggle("fm-note", !d.password);
+-    } catch (e) { pw.textContent = "in the pod's log on RunPod"; pw.classList.add("fm-note"); }
+-    show.textContent = "Hide";
++    } catch (e) { pw.textContent = "见 RunPod 实例日志"; pw.classList.add("fm-note"); }
++    show.textContent = "隐藏"; show.setAttribute("aria-expanded", "true");
+   };
+   for (const a of [$("sideFiles"), ...document.querySelectorAll(".fm-link")]) {
+-    if (fm) { a.href = fm.url; a.title = `Big files in and out, by drag and drop. ${how}.`; }
++    if (fm) { a.href = fm.url; a.title = `拖放即可上传或下载大文件。${how}。`; }
+     else if (a.classList.contains("fm-text")) a.removeAttribute("href");
+   }
+ }
+@@ -12568,12 +12541,12 @@ function showAbout(a) {
+   if (pv && pv.pinned && pv.pinned === a.commit) {
+     const say = el("span", {class: "field-hint"});
+     $("aboutUpdate").replaceChildren(`This pod runs the same Fizgig as ${pv.by || "the computer that last used it"}, so ` +
+-      "the two work together, and keeps it at every start. ", el("button", {class: "btn btn-sm", text: "Use the newest Fizgig",
+-      title: "Start this pod's Fizgig again on the newest version (the computer switches it back when it next opens it)",
++      "the two work together, and keeps it at every start. ", el("button", {class: "btn btn-sm", text: "使用最新版 Fizgig",
++      title: "让此实例以最新版本重启；下次本机连接时会切回原版本。",
+       onclick: async () => {
+         try {
+           await api("/api/pod/newest", {});
+-          say.textContent = " Starting again on the newest Fizgig: the page reloads when it's back.";
++          say.textContent = " 正在用最新版 Fizgig 重启，恢复后页面会重新加载。";
+           for (let i = 0; i < 200; i++) {
+             await new Promise((res) => setTimeout(res, 3000));
+             const r = await fetch("/api/about", {headers: {"X-Fizgig-Token": TOKEN}}).catch(() => null);
+@@ -12587,12 +12560,12 @@ function showAbout(a) {
+   }
+   const r = a.release || {}, newer = r.status === "update_available";
+   $("aboutRelease").replaceChildren(...(newer ? [el("div", {class: "about-banner"},
+-    el("strong", {text: `⬆ Fizgig ${r.tag} is available`}),
+-    el("div", {class: "field-hint", text: `You're on ${a.version}. ${a.update}`}),
++    el("strong", {text: `⬆ Fizgig ${r.tag} 已发布`}),
++    el("div", {class: "field-hint", text: `当前版本：${a.version}。${a.update}`}),
+     el("a", {href: "https://github.com/shootthesound/Fizgig/releases/latest", target: "_blank", rel: "noopener",
+-      text: "📖 Read the release notes"}))] : []));
++      text: "📖 查看版本说明"}))] : []));
+   $("aboutBtn").classList.toggle("update", newer);
+-  $("aboutBtn").querySelector("span").textContent = newer ? "⬆ Update Available" : "About";
++  $("aboutBtn").querySelector("span").textContent = newer ? "⬆ 有可用更新" : "关于";
+ }
+ 
+ // ---- login -------------------------------------------------------------------------------------------------
+@@ -12601,7 +12574,7 @@ async function login() {
+   const r = await fetch("/api/login", {method: "POST", headers: {"X-Fizgig-Token": TOKEN, "Content-Type": "application/json"},
+     body: JSON.stringify({password: $("loginPassword").value, remember: $("loginRemember").checked})});
+   if (r.ok) { $("loginModal").classList.remove("active"); boot(); }
+-  else $("loginError").textContent = (await r.json().catch(() => ({}))).error || "Wrong password.";
++  else $("loginError").textContent = (await r.json().catch(() => ({}))).error || "密码不正确。";
+ }
+ 
+ // ---- tabs and wiring ---------------------------------------------------------------------------------------
+@@ -13400,7 +13376,7 @@ function wire() {
+     const box = $("runTrainMaps"), id = S.run && S.run.history_id;
+     if (!id) return;
+     if (box.style.display !== "none") { box.style.display = "none"; return; }
+-    box.style.display = ""; box.textContent = "Loading…";
++    box.style.display = ""; box.textContent = "正在加载…";
+     try { const load = trainMapsLoad(id); trainMapsPanel(box, await load(), {...S.run, id}, load); }
+     catch (e) { box.replaceChildren(el("div", {class: "problems", text: e.message})); }
+   });
+@@ -13408,7 +13384,7 @@ function wire() {
+     const box = $("runImageLoss"), id = S.run && S.run.history_id;
+     if (!id || $("btnImageLoss").classList.contains("is-off")) return;
+     if (box.style.display !== "none") { box.style.display = "none"; return; }
+-    box.style.display = ""; box.textContent = "Loading…";
++    box.style.display = ""; box.textContent = "正在加载…";
+     try { const load = imageLossLoad(id); imageLossPanel(box, await load(), {...S.run, id}, load); }
+     catch (e) { box.replaceChildren(el("div", {class: "problems", text: e.message})); }
+   });
+@@ -13451,7 +13427,7 @@ function wire() {
+     if (!entries.some((en) => en.isDirectory)) return uploadFiles([...e.dataTransfer.files]);
+     const dirs = entries.filter((en) => en.isDirectory);
+     if (dirs.length === 1) nameFromFolder(dirs[0].name);
+-    $("uploadStatus").textContent = "Reading the folder…";
++    $("uploadStatus").textContent = "正在读取文件夹…";
+     const files = [];
+     for (const en of entries) await collect(en, files);
+     uploadFiles(files);
+@@ -13491,7 +13467,7 @@ function wire() {
+       const r = await api("/api/mkdir", {parent: $("pickerPath").value, name: $("pickerNewName").value});
+       newRow(false);
+       await browse(r.path);
+-      $("pickerNewMsg").textContent = "Made it. Press Use this folder to choose it.";
++      $("pickerNewMsg").textContent = "已创建，点击「使用此文件夹」选中。";
+     } catch (e) { $("pickerNewMsg").textContent = e.message; }
+   };
+   $("pickerNewMake").addEventListener("click", makeFolder);
+@@ -13502,7 +13478,7 @@ function wire() {
+     S.outputsOpen = !S.outputsOpen;
+     for (const id of ["outBody", "outRuns"]) $(id).style.display = S.outputsOpen ? "" : "none";
+     $("outFolded").style.display = S.outputsOpen ? "none" : "";
+-    $("outToggle").textContent = S.outputsOpen ? "Hide" : "Show";
++    $("outToggle").textContent = S.outputsOpen ? "隐藏" : "显示";
+     if (S.outputsOpen) loadOutputs();
+   });
+   $("runsReload").addEventListener("click", loadRuns);
+@@ -13516,7 +13492,7 @@ function wire() {
+     try { showAbout(await api("/api/about")); } catch (e) { /* the box still reads well without them */ }
+   });
+   $("aboutCheck").addEventListener("click", async () => {      // the desktop's Check for updates
+-    $("aboutCheckSay").textContent = "Checking…";
++    $("aboutCheckSay").textContent = "正在检查…";
+     await api("/api/about?check=1").catch(() => null);
+     for (let i = 0; i < 30; i++) {
+       await new Promise((r) => setTimeout(r, 1000));
+@@ -13548,7 +13524,7 @@ function wire() {
+   $("likResume").addEventListener("click", async () => {
+     const d = S.lik.data || {};
+     $("likResume").style.display = "none";
+-    $("likStatus").textContent = "🎯 Starting…";
++    $("likStatus").textContent = "🎯 正在启动…";
+     try { await likenessSet(d.baselines || []); }
+     catch (e) { $("likStatus").textContent = "🎯 " + (e.message || "couldn't start"); }
+   });
+@@ -13620,7 +13596,7 @@ function wire() {
+   $("gizmoCard").style.display = gizmoHere ? "" : "none";
+   $("gizmoAway").style.display = gizmoHere ? "none" : "";
+   $("gizmoOpen").addEventListener("click", async () => {
+-    try { await api("/api/gizmo/open", {}); $("gizmoNote").textContent = "Gizmo is opening in its own window."; }
++    try { await api("/api/gizmo/open", {}); $("gizmoNote").textContent = "Gizmo 正在独立窗口中打开。"; }
+     catch (e) { $("gizmoNote").textContent = e.message; }
+   });
+   $("podStopKeep").addEventListener("click", () => api("/api/pod/keep", {}).then(pollRun).catch(() => {}));
+@@ -13676,18 +13652,18 @@ function wire() {
+         const queued = ((S.run.web_queue || {}).items || []).some((i) => i.id === r.id);
+         if (ed && queued) {                                   // saved: still that queued run, as it now is
+           queueEditing({...ed, n: r.position || ed.n});
+-          $("queueEditText").replaceChildren(el("b", {text: `Saved: queued run ${r.position || ed.n}`}),
++          $("queueEditText").replaceChildren(el("b", {text: `已保存到队列：任务 ${r.position || ed.n}`}),
+             el("span", {text: (ed.lora ? `: ${ed.lora}. ` : ". ") + "Change more and Save to queue again, or leave with the pill."}));
+         } else if (ed) queueEditing(null);                    // it started meanwhile: it is the run now
+       } else {
+         showProblems(r.problems || (r.error ? [r.error] : []));
+-        if (ed) $("queueEditText").replaceChildren(el("b", {text: `Not saved: `}),   // the bar is where you pressed it
++        if (ed) $("queueEditText").replaceChildren(el("b", {text: `未保存： `}),   // the bar is where you pressed it
+           el("span", {text: (r.problems || [r.error]).join(" ")}));
+       }
+       pollRun();
+     } catch (e) {
+       showProblems([e.message]);
+-      if (S.editQueue) $("queueEditText").replaceChildren(el("b", {text: "Not saved: "}), el("span", {text: e.message}));
++      if (S.editQueue) $("queueEditText").replaceChildren(el("b", {text: "未保存： "}), el("span", {text: e.message}));
+     }
+   });
+   $("queueEditSave").addEventListener("click", () => $("btnQueue").click());
+@@ -13697,7 +13673,7 @@ function wire() {
+     const c = S.ctx || {};
+     if (c.kind === "queue") await ctxSwitch({kind: "draft"});
+     else queueEditing(null);
+-    $("runStatus").textContent = "Edit cancelled: the queued run is as it was, and the form is your own setup again.";
++    $("runStatus").textContent = "已取消编辑。队列任务未修改，表单已恢复为你的设置。";
+   });
+   $("webQueueStart").addEventListener("click", () => api("/api/queue/start", {}).then(pollRun)
+     .catch((e) => { $("runStatus").textContent = e.message; }));
+@@ -13706,11 +13682,11 @@ function wire() {
+     const b = $("webQueueClear"), ids = S.queueIds || [];
+     if (!ids.length) return;
+     if (!b.dataset.sure) {
+-      b.dataset.sure = "1"; b.textContent = `Clear ${ids.length} queued run${ids.length > 1 ? "s" : ""}?`;
+-      setTimeout(() => { delete b.dataset.sure; b.textContent = "Clear queue"; }, 4000);
++      b.dataset.sure = "1"; b.textContent = `清空 ${ids.length} 个排队任务？`;
++      setTimeout(() => { delete b.dataset.sure; b.textContent = "清空队列"; }, 4000);
+       return;
+     }
+-    delete b.dataset.sure; b.textContent = "Clear queue";
++    delete b.dataset.sure; b.textContent = "清空队列";
+     if (S.editQueue) queueEditing(null);
+     for (const id of ids) await api("/api/queue/remove", {id}).catch(() => {});
+     pollRun();
+@@ -13727,18 +13703,17 @@ function wire() {
+     if (!STOP_CONFIRM.timer) {
+       const b = $("btnStop");
+       const held = b.dataset.idle === "Stop paused run";
+-      b.textContent = "Confirm stop";
+-      b.title = held ? "Click again within 30 s to end the pause, so the queue can start. Its saves stay: Continue " +
+-                       "on its card in Runs & outputs carries it on later"
+-                     : "Click again within 30 s to stop the run now (it won't save a restore point; Pause does)";
++      b.textContent = "确认停止";
++      b.title = held ? "30 秒内再次点击以结束暂停，让队列继续。已保存的文件会保留；以后可在「任务与输出」的任务卡片上继续训练。"
++                     : "30 秒内再次点击以立即停止。停止不会保存恢复点，暂停才会保存。";
+       STOP_CONFIRM.timer = setTimeout(stopConfirmReset, 30000);
+       return;
+     }
+     stopConfirmReset();
+     // its own request, never start()'s: start() ignores a press while another of its requests is still out, and a
+     // Start, Pause or Resume that hadn't answered left Stop doing nothing
+-    $("btnStop").textContent = "Stopping…";
+-    api("/api/stop", {}).then((r) => { if (!r.ok) showProblems(["Nothing was stopped: the server has no run going."]); })
++    $("btnStop").textContent = "正在停止…";
++    api("/api/stop", {}).then((r) => { if (!r.ok) showProblems(["没有停止任何任务：服务上没有正在运行的训练。"]); })
+       .catch((e) => showProblems([`Stop didn't reach the server: ${e.message}`])).finally(pollRun);
+   });
+   $("btnResume").addEventListener("click", resumeClick);
+@@ -13804,7 +13779,7 @@ wireTheme();
+ 
+ boot().catch((e) => {             // a start that fails says so, rather than sitting on "Starting Fizgig…"
+   if (e && e.message === "login") return;
+-  $("bootCoverText").textContent = "Fizgig didn't finish starting: " + (e && e.message || e) +
++  $("bootCoverText").textContent = "Fizgig 未能完成启动：" + (e && e.message || e) +
+     ". Reload the page; if it happens again, the console window says why.";
+   document.querySelector("#bootCover .boot-spin").style.display = "none";
+ });
+diff --git a/src/fizgig/web/static/index.html b/src/fizgig/web/static/index.html
+index fc420c7..79a65d9 100644
+--- a/src/fizgig/web/static/index.html
++++ b/src/fizgig/web/static/index.html
+@@ -1,3 +1,3 @@
+ <!DOCTYPE html>
+-<html lang="en">
++<html lang="zh-CN">
+ <head>
+@@ -40,3 +40,3 @@
+       <img src="/icon.png" class="window-title-icon" alt="" onerror="this.style.display='none'">
+-      <span class="window-title-text">Fizgig — LoRA &amp; Fine-tune Studio</span>
++      <span class="window-title-text">Fizgig — LoRA 与全量微调工作台</span>
+     </div>
+@@ -45,4 +45,4 @@
+   <div class="boot-cover" id="bootCover"><span class="me-spin boot-spin"></span>
+-    <span id="bootCoverText">Starting Fizgig…</span>
+-    <p class="boot-tip"><b>Tip</b><span id="bootTip"></span></p></div>
++    <span id="bootCoverText">正在启动 Fizgig…</span>
++    <p class="boot-tip"><b>提示</b><span id="bootTip"></span></p></div>
+   <script>
+@@ -51,14 +51,14 @@
+       var tips = [
+-        "Preferences → Theme: ten looks for Fizgig.",
+-        "Colour-blind safe, High contrast and Dim: Preferences → Theme.",
+-        "Each device keeps its own theme.",
+-        "Pause frees the GPU; Resume carries on.",
+-        "Runs & outputs: Start again with these settings.",
+-        "Judge a run by its previews, not its loss.",
+-        "Studio fixes a finished LoRA block by block.",
+-        "Image Prep's Look Filter finds faces that don't match.",
+-        "Masked training learns your subject, not the room.",
+-        "LoRA Royale: pick the best epoch by eye.",
+-        "Context LoRA: train alongside another LoRA.",
+-        "Watch a run from your phone: Preferences → Web UI."
++        "在「偏好设置 → 主题」中切换 Fizgig 的外观。",
++        "「偏好设置 → 主题」提供色觉友好、高对比度和柔暗主题。",
++        "每台设备各自保存主题设置。",
++        "暂停可释放显卡，继续训练可从暂停处接着运行。",
++        "在「任务与输出」中可用已有设置开始新任务。",
++        "评估训练效果时，先看预览，不要只看损失。",
++        "在工作室里可以逐块调整训练完成的 LoRA。",
++        "图像预处理中的外貌筛选可以找出不像训练主体的人脸。",
++        "遮罩训练可以让模型重点学习主体而不是背景。",
++        "用 LoRA Royale 对比每轮效果，挑选合适的检查点。",
++        "上下文 LoRA 允许你在启用现有 LoRA 的同时训练。",
++        "在「偏好设置 → Web 界面」中设置手机访问。"
+       ];
+@@ -72,5 +72,5 @@
+         <div class="side-brand"><img src="/icon.png" alt="" onerror="this.style.display='none'">
+-          <span>Fizgig<small>LoRA &amp; Fine-tune Studio</small></span></div>
++          <span>Fizgig<small>LoRA 与全量微调工作台</small></span></div>
+         <button class="tabs-toggle" id="tabsToggle" aria-expanded="false" aria-controls="tabs"
+-          title="The tabs"><span class="tabs-toggle-icon">☰</span><span id="tabsToggleName">1. Start</span>
++          title="切换页面"><span class="tabs-toggle-icon">☰</span><span id="tabsToggleName">1. 开始</span>
+           <span class="tabs-toggle-caret">▾</span></button>
+@@ -78,4 +78,4 @@
+           <details class="side-section" data-side-section="train" open>
+-            <summary class="side-label side-section-toggle" aria-label="Toggle Train navigation">
+-              <span class="side-section-chevron" aria-hidden="true"></span><span>Train</span>
++            <summary class="side-label side-section-toggle" aria-label="展开或收起训练流程">
++              <span class="side-section-chevron" aria-hidden="true"></span><span>训练流程</span>
+             </summary>
+@@ -83,7 +83,7 @@
+ 
+-          <button class="tab-item active" data-tab="start"><i></i><span>1. Start</span></button>
+-          <button class="tab-item" data-tab="prep"><i></i><span>2. Image Prep</span></button>
+-          <button class="tab-item" data-tab="captions"><i></i><span>3. Captions</span></button>
+-          <button class="tab-item" data-tab="samples"><i></i><span>4. Samples</span></button>
+-          <button class="tab-item" data-tab="training"><i></i><span>5. Training</span></button>
++          <button class="tab-item active" data-tab="start"><i></i><span>1. 开始</span></button>
++          <button class="tab-item" data-tab="prep"><i></i><span>2. 图像预处理</span></button>
++          <button class="tab-item" data-tab="captions"><i></i><span>3. 标注</span></button>
++          <button class="tab-item" data-tab="samples"><i></i><span>4. 预览</span></button>
++          <button class="tab-item" data-tab="training"><i></i><span>5. 训练</span></button>
+             </div>
+@@ -91,4 +91,4 @@
+           <details class="side-section" data-side-section="after" open>
+-            <summary class="side-label side-section-toggle" aria-label="Toggle After navigation">
+-              <span class="side-section-chevron" aria-hidden="true"></span><span>After</span>
++            <summary class="side-label side-section-toggle" aria-label="展开或收起工具与结果">
++              <span class="side-section-chevron" aria-hidden="true"></span><span>工具与结果</span>
+             </summary>
+@@ -96,12 +96,12 @@
+ 
+-          <button class="tab-item" data-tab="outputs"><i></i><span>Runs &amp; outputs</span></button>
+-          <button class="tab-item" data-tab="profiler"><i></i><span>Profiler</span></button>
+-          <button class="tab-item" data-tab="studio"><i></i><span>Studio</span></button>
++          <button class="tab-item" data-tab="outputs"><i></i><span>任务与输出</span></button>
++          <button class="tab-item" data-tab="profiler"><i></i><span>性能分析</span></button>
++          <button class="tab-item" data-tab="studio"><i></i><span>工作室</span></button>
+           <button class="tab-item" data-tab="royale"><i></i><span>LoRA Royale</span></button>
+-          <button class="tab-item" data-tab="refmod"><i></i><span>RefMod Toolkit</span></button>
+-          <button class="tab-item" data-tab="extract"><i></i><span>Extract</span></button>
+-          <button class="tab-item" data-tab="metadata"><i></i><span>Metadata</span></button>
+-          <button class="tab-item" data-tab="prefs"><i></i><span>Preferences</span></button>
+-          <button class="tab-item" data-tab="pods" id="podsTabBtn" style="display:none"><i></i><span>Pods</span></button>
+-          <button class="tab-item" data-tab="helpers"><i></i><span>Helpers</span></button>
++          <button class="tab-item" data-tab="refmod"><i></i><span>RefMod 工具箱</span></button>
++          <button class="tab-item" data-tab="extract"><i></i><span>提取</span></button>
++          <button class="tab-item" data-tab="metadata"><i></i><span>元数据</span></button>
++          <button class="tab-item" data-tab="prefs"><i></i><span>偏好设置</span></button>
++          <button class="tab-item" data-tab="pods" id="podsTabBtn" style="display:none"><i></i><span>云实例</span></button>
++          <button class="tab-item" data-tab="helpers"><i></i><span>协作节点</span></button>
+             </div>
+@@ -129,4 +129,4 @@
+         </script>
+-        <button class="side-run" id="sideRun" data-goto="training" title="The run - open the Training tab">
+-          <span class="side-queue-title">Training</span>
++        <button class="side-run" id="sideRun" data-goto="training" title="在训练页查看当前任务">
++          <span class="side-queue-title">训练</span>
+           <span class="side-run-top"><span class="run-badge" id="runBadge"></span><span id="sideRunName"></span></span>
+@@ -136,8 +136,8 @@
+         </button>
+-        <div class="side-queue" id="sideQueue" role="button" tabindex="0" title="The queue - open it on Runs &amp; outputs">
+-          <div class="side-queue-head"><span class="side-queue-title">Queue</span><span class="run-badge" id="sideQueueBadge"></span></div>
++        <div class="side-queue" id="sideQueue" role="button" tabindex="0" title="在「任务与输出」中查看队列">
++          <div class="side-queue-head"><span class="side-queue-title">队列</span><span class="run-badge" id="sideQueueBadge"></span></div>
+           <div class="side-queue-list" id="sideQueueList"></div>
+           <div class="side-queue-held" id="sideQueueHeld"></div>
+-          <button class="btn btn-sm btn-primary" id="sideQueueStart" style="display:none">Start queue</button>
+-          <span class="side-queue-open">Manage the queue ›</span>
++          <button class="btn btn-sm btn-primary" id="sideQueueStart" style="display:none">启动队列</button>
++          <span class="side-queue-open">管理队列 ›</span>
+         </div>
+@@ -145,13 +145,13 @@
+         <a class="runpod-btn" id="sideDeploy" href="https://console.runpod.io/deploy?type=GPU&amp;gpu=RTX+5090&amp;count=1&amp;template=bdrdew7hxw&amp;ref=vkb387ep"
+-          target="_blank" rel="noopener" title="Run Fizgig on a rented GPU: the Pods tab's Rent a pod (pick a card, then add a 300 GB Volume disk on RunPod's page)"><i></i><span>Deploy on RunPod</span></a>
+-        <div class="fm-login" id="sideFilesLogin" style="display:none" title="The file manager's login">
+-          <span class="fm-login-head">File manager login</span>
+-          <span>User <b>admin</b></span>
+-          <span>Password <b id="sideFilesPw">••••••</b></span>
+-          <button class="fm-eye" id="sideFilesShow" type="button" title="Show the password">Show</button>
++          target="_blank" rel="noopener" title="租用 GPU 运行 Fizgig：在「云实例」页选择「租用实例」，然后在 RunPod 上添加 300 GB 数据卷。"><i></i><span>部署到 RunPod</span></a>
++        <div class="fm-login" id="sideFilesLogin" style="display:none" title="文件管理器登录信息">
++          <span class="fm-login-head">文件管理器登录</span>
++          <span>用户名 <b>admin</b></span>
++          <span>密码 <b id="sideFilesPw">••••••</b></span>
++          <button class="fm-eye" id="sideFilesShow" type="button" title="显示密码">显示</button>
+         </div>
+-        <a class="runpod-btn files-btn" id="sideFiles" target="_blank" rel="noopener" style="display:none"><i></i><span>File manager</span></a>
+-        <button class="about-btn" id="aboutBtn" title="About Fizgig"><i></i><span>About</span></button>
++        <a class="runpod-btn files-btn" id="sideFiles" target="_blank" rel="noopener" style="display:none"><i></i><span>文件管理器</span></a>
++        <button class="about-btn" id="aboutBtn" title="关于 Fizgig"><i></i><span>关于</span></button>
+         <a class="coffee-btn" href="https://buymeacoffee.com/lorasandlenses" target="_blank" rel="noopener"
+-          title="Fizgig is free: a coffee keeps it going"><i></i><span>Buy me a coffee</span></a>
++          title="Fizgig 免费使用，欢迎赞助作者"><i></i><span>赞助作者</span></a>
+       </aside>
+@@ -159,7 +159,7 @@
+       <div class="notebook-pane">
+-        <div class="queue-edit-bar" id="queueEditBar" style="display:none" role="region" aria-label="Editing a queued run">
++        <div class="queue-edit-bar" id="queueEditBar" style="display:none" role="region" aria-label="正在编辑排队任务">
+           <span id="queueEditText"></span>
+           <span class="queue-edit-actions">
+-            <button class="btn btn-primary" id="queueEditSave">Save to queue</button>
+-            <button class="btn" id="btnQueueCancel">Cancel edit</button>
++            <button class="btn btn-primary" id="queueEditSave">保存到队列</button>
++            <button class="btn" id="btnQueueCancel">取消编辑</button>
+           </span>
+@@ -167,10 +167,8 @@
+         <div class="section-card warning-card pod-stop-bar" id="podStopBar" style="display:none">
+-          <div class="card-content"><b>Training finished.</b> <span id="podStopText"></span>
+-            <button class="btn btn-primary" id="podStopKeep">Keep the pod running</button>
+-            <div class="field-hint">Your LoRA and everything else under /workspace stays on the volume for next time.</div></div>
++          <div class="card-content"><b>训练已结束。</b> <span id="podStopText"></span>
++            <button class="btn btn-primary" id="podStopKeep">保持云实例运行</button>
++            <div class="field-hint">LoRA 和 /workspace 下的其他数据都会保留在数据卷上。</div></div>
+         </div>
+         <div class="section-card warning-card" id="outdatedBanner" style="display:none">
+-          <div class="card-content">Fizgig was updated while this web UI kept running: restart the web UI (close and reopen
+-            the Fizgig window, or Fizgig in browser), then reload this page. Until then some
+-            new parts won't work.</div>
++          <div class="card-content">Fizgig 已更新，但服务仍在运行旧版。请关闭并重新打开 Fizgig 窗口或浏览器版服务，再刷新此页；重启前部分新功能不可用。</div>
+         </div>
+@@ -2248,3 +2053,3 @@
+       <div class="modal-header"><span id="startupTitle"></span>
+-        <button class="btn" id="startupLater" title="Decide later: nothing starts, and the queue stays held">✕</button></div>
++        <button class="btn" id="startupLater" title="稍后再决定；不会开始任务，队列保持挂起。">✕</button></div>
+       <div class="modal-body">
+@@ -2287,3 +2091,3 @@
+     <div class="modal-window about-window">
+-      <div class="modal-header"><span>About Fizgig</span>
++      <div class="modal-header"><span>关于 Fizgig</span>
+         <button class="btn" data-close="aboutModal">✕</button></div>
+@@ -2291,3 +2095,3 @@
+         <h2>Fizgig</h2>
+-        <div class="about-sub">LoRA &amp; Fine-tune Studio — by Peter Neill</div>
++        <div class="about-sub">LoRA 与全量微调工作台 — 作者 Peter Neill</div>
+         <div class="about-version" id="aboutVersion"></div>
+@@ -2295,22 +2099,13 @@
+         <div class="about-release" id="aboutRelease"></div>
+-        <p><button class="btn btn-sm" id="aboutCheck">Check for updates</button> <span class="field-hint" id="aboutCheckSay"></span></p>
+-        <p>By trade I'm a photographer and videographer — mostly live music, portraits, and a bit of teaching — and an
+-          AI tinkerer by night. I build a lot of open-source tooling for ComfyUI and Klein/Flux workflows.</p>
+-        <p class="about-links"><a href="https://shootthesound.com" target="_blank" rel="noopener">Photography —
+-          shootthesound.com</a><br><a href="https://github.com/shootthesound" target="_blank" rel="noopener">Code &amp;
+-          ComfyUI nodes — github.com/shootthesound</a></p>
+-        <p class="about-muted">(Realtime-LoRA, LongLook, Angelo, mesh and a couple of dozen more — Fizgig grew out of
+-          that world.)</p>
++        <p><button class="btn btn-sm" id="aboutCheck">检查更新</button> <span class="field-hint" id="aboutCheckSay"></span></p>
++        <p>我的本职是摄影和摄像，主要拍现场音乐、人像，也做一点教学；业余时间喜欢折腾 AI，开发了不少 ComfyUI 和 Klein／Flux 工作流的开源工具。</p>
++        <p class="about-links"><a href="https://shootthesound.com" target="_blank" rel="noopener">摄影 — shootthesound.com</a><br><a href="https://github.com/shootthesound" target="_blank" rel="noopener">代码与 ComfyUI 节点 — github.com/shootthesound</a></p>
++        <p class="about-muted">（Realtime-LoRA、LongLook、Angelo、mesh 等几十个工具孕育了 Fizgig。）</p>
+         <hr>
+-        <p class="about-note">A quiet note: a lot of this got built in the small hours. The last year has been a hard one
+-          for our family — one of my children has been facing some serious health challenges — and honestly, losing
+-          myself in making and obsessing over tools like this is how I carve out a little headspace. It keeps my hands
+-          busy and my head somewhere steady.</p>
+-        <p>Fizgig is free and always will be. If it's useful to you and you'd like to drop a coffee in the tip jar, it
+-          genuinely means a lot right now — but it's in no way an obligation. Using it and enjoying it is more than
+-          enough. Thank you for being here.</p>
++        <p class="about-note">想说几句心里话：不少代码是在凌晨写的。过去一年我们家不容易，我的一个孩子遇到了严重的健康问题。专心做工具能给我一点喘息的空间，让手头有事做，心里也安稳一点。</p>
++        <p>Fizgig 免费，而且会一直免费。如果它对你有用，愿意请我喝杯咖啡，我会很感激；但这绝不是义务。你愿意使用、喜欢它，就已经足够。谢谢你来到这里。</p>
+         <p class="about-links"><a href="https://github.com/shootthesound/Fizgig/releases/latest" target="_blank"
+-          rel="noopener">📖 Release notes</a></p>
++          rel="noopener">📖 版本说明</a></p>
+       </div>
+-      <div class="modal-footer"><button class="btn btn-primary" data-close="aboutModal">Close</button></div>
++      <div class="modal-footer"><button class="btn btn-primary" data-close="aboutModal">关闭</button></div>
+     </div>
+@@ -2321,4 +2116,4 @@
+     <div class="modal-window welcome-window">
+-      <div class="modal-header"><span>Welcome to Fizgig 8</span>
+-        <button class="btn btn-sm" id="welcomeX" title="Close">✕</button></div>
++      <div class="modal-header"><span>欢迎使用 Fizgig 8</span>
++        <button class="btn btn-sm" id="welcomeX" title="关闭">✕</button></div>
+       <div class="modal-body welcome-body">
+@@ -2326,21 +2121,18 @@
+         <div class="welcome-text">
+-          <p><b>The steps haven't changed.</b> Start → Image Prep → Captions → Samples → Training, numbered down the
+-            left instead of across the top. The tools you use afterwards (Runs &amp; outputs, Studio, Profiler and the
+-            rest) sit below them.</p>
+-          <p><b>Its own window, or your browser.</b> <code>Launch Fizgig.bat</code> opens it in its own window,
+-            <code>Launch Fizgig in browser.bat</code> in your browser: the same app either way.</p>
+-          <p class="welcome-new">New in Fizgig 8:</p>
++          <p><b>训练流程不变。</b> 开始 → 图像预处理 → 标注 → 预览 → 训练，都在左侧按顺序排列；任务与输出、工作室和性能分析等工具位于下方。</p>
++          <p><b>桌面和浏览器使用同一套界面。</b> 运行 <code>Launch Fizgig.bat</code> 打开桌面窗口，或运行 <code>Launch Fizgig in browser.bat</code> 在浏览器中打开。</p>
++          <p class="welcome-new">Fizgig 8 的新增功能：</p>
+           <ul>
+-            <li><b>Up next</b> in the sidebar: what's training and what's queued, from any tab.</li>
+-            <li><b>Pods</b>: use your other computers' GPUs on your network, or a RunPod pod, right here.</li>
+-            <li><b>Runs &amp; outputs</b>: every run, with its files and its settings to start again.</li>
+-            <li><b>Your phone</b>: set a password in Preferences → Web UI and watch a run from it.</li>
++            <li><b>侧栏队列</b>：从任意页面查看正在训练和排队的任务。</li>
++            <li><b>云实例</b>：在这里连接同一网络中其他电脑的显卡，或连接 RunPod 实例。</li>
++            <li><b>任务与输出</b>：查看所有训练任务的文件和设置，也可用原设置重新训练。</li>
++            <li><b>手机访问</b>：在「偏好设置 → Web 界面」中设置密码，即可在手机上查看训练进度。</li>
+           </ul>
+-          <p class="field-hint">Coming from Fizgig 7? Your folders, settings, presets and queued runs came across.</p>
+-          <p class="welcome-guides">Guides:
+-            <a href="https://github.com/shootthesound/Fizgig/blob/master/docs/WEB_UI.md#your-other-computers-use-ones-gpu-from-another" target="_blank" rel="noopener">Your other computers</a> ·
+-            <a href="https://github.com/shootthesound/Fizgig/blob/master/docs/HELPERS.md" target="_blank" rel="noopener">Helpers</a> ·
+-            <a href="https://github.com/shootthesound/Fizgig/blob/master/docker/README.md" target="_blank" rel="noopener">Pods on RunPod</a> ·
+-            <a href="https://github.com/shootthesound/Fizgig/blob/master/docs/WEB_UI.md#on-your-phones-home-screen" target="_blank" rel="noopener">Your phone</a> ·
+-            <a href="https://github.com/shootthesound/Fizgig/blob/master/docs/WEB_UI.md" target="_blank" rel="noopener">Everything else</a></p>
++          <p class="field-hint">从 Fizgig 7 升级时，文件夹、设置、预设和排队任务会保留。</p>
++          <p class="welcome-guides">指南：
++            <a href="https://github.com/shootthesound/Fizgig/blob/master/docs/WEB_UI.md#your-other-computers-use-ones-gpu-from-another" target="_blank" rel="noopener">连接其他设备</a> ·
++            <a href="https://github.com/shootthesound/Fizgig/blob/master/docs/HELPERS.md" target="_blank" rel="noopener">协作节点</a> ·
++            <a href="https://github.com/shootthesound/Fizgig/blob/master/docker/README.md" target="_blank" rel="noopener">RunPod 云实例</a> ·
++            <a href="https://github.com/shootthesound/Fizgig/blob/master/docs/WEB_UI.md#on-your-phones-home-screen" target="_blank" rel="noopener">手机访问</a> ·
++            <a href="https://github.com/shootthesound/Fizgig/blob/master/docs/WEB_UI.md" target="_blank" rel="noopener">其他功能</a></p>
+         </div>
+@@ -2348,4 +2140,4 @@
+       <div class="modal-footer">
+-        <label class="checkbox-label welcome-never"><input type="checkbox" id="welcomeNever"> Don't show this again</label>
+-        <button class="btn btn-primary" id="welcomeClose">Get started</button>
++        <label class="checkbox-label welcome-never"><input type="checkbox" id="welcomeNever"> 不再显示</label>
++        <button class="btn btn-primary" id="welcomeClose">开始使用</button>
+       </div>
+@@ -2356,3 +2148,3 @@
+   <div class="job-pill" id="jobPill" style="display:none">
+-    <span class="job-pill-grip" id="jobPillGrip" aria-hidden="true" title="Drag to move it; double-click puts it back"><i></i><i></i><i></i><i></i><i></i><i></i></span>
++    <span class="job-pill-grip" id="jobPillGrip" aria-hidden="true" title="拖动可移动，双击可归位"><i></i><i></i><i></i><i></i><i></i><i></i></span>
+     <button class="job-pill-text" id="jobPillText" aria-haspopup="true"></button>
+@@ -2365,18 +2157,13 @@
+     <div class="modal-window sysmem-window">
+-      <div class="modal-header"><span>For full training speed on Windows</span>
+-        <button class="btn btn-sm" id="sysmemX" title="Close">✕</button></div>
++      <div class="modal-header"><span>在 Windows 上保持训练速度</span>
++        <button class="btn btn-sm" id="sysmemX" title="关闭">✕</button></div>
+       <div class="modal-body sysmem-body">
+-        <p>NVIDIA's driver can quietly move part of a training run into system RAM when the card fills up. Nothing
+-          crashes, but training can run several times slower, and a driver or Windows update can switch it on.</p>
+-        <p><b>To turn it off:</b> open <b>NVIDIA Control Panel</b> → <b>Manage 3D settings</b> → <b>Global Settings</b>,
+-          set <b>CUDA - Sysmem Fallback Policy</b> to <b>Prefer No Sysmem Fallback</b>, click Apply, and restart
+-          Fizgig.</p>
+-        <p class="field-hint">Use Global Settings, not Program Settings: Fizgig's Python there is only a launcher, so a
+-          per-program setting never reaches it. With it off, a run too big for your card stops with an out-of-memory
+-          message instead of slowing down, and Fizgig retries it lighter by itself.
+-          <a href="https://github.com/shootthesound/Fizgig/blob/master/docs/INSTALL.md#training-suddenly-several-times-slower-windows-shared-gpu-memory" target="_blank" rel="noopener">More in the install guide</a></p>
++        <p>显存耗尽时，NVIDIA 驱动可能将部分训练转入系统内存，训练虽然不会崩溃，速度却可能慢数倍。更新驱动或 Windows 后可能会自动启用此功能。</p>
++        <p><b>关闭方法：</b> 打开 <b>NVIDIA 控制面板</b> → <b>管理 3D 设置</b> → <b>全局设置</b>，将 <b>CUDA - 系统内存回退策略</b> 到 <b>优先不使用系统内存回退</b>，应用后重启 Fizgig。</p>
++        <p class="field-hint">请改全局设置，不要改程序设置：程序列表中的 Fizgig Python 只是启动器，按程序设置不会传入实际训练进程。关闭回退后，显存不足会明确报错，Fizgig 会自动用较轻的设置重试。
++          <a href="https://github.com/shootthesound/Fizgig/blob/master/docs/INSTALL.md#training-suddenly-several-times-slower-windows-shared-gpu-memory" target="_blank" rel="noopener">阅读安装指南</a></p>
+       </div>
+       <div class="modal-footer">
+-        <label class="checkbox-label"><input type="checkbox" id="sysmemNever"> Don't show this again</label>
+-        <button class="btn btn-primary" id="sysmemClose">OK</button>
++        <label class="checkbox-label"><input type="checkbox" id="sysmemNever"> 不再显示</label>
++        <button class="btn btn-primary" id="sysmemClose">确定</button>
+       </div>
+@@ -2387,12 +2174,8 @@
+     <div class="modal-window" style="width: 380px;">
+-      <div class="modal-header"><span>Log in</span></div>
++      <div class="modal-header"><span>登录</span></div>
+       <div class="modal-body">
+-        <div class="card-desc">Fizgig's password. On a rented GPU (RunPod or Vast.ai) it's the FIZGIG_PASSWORD (or
+-          VNC_PASSWORD) set in the template, or, if none was set, the one printed in its log. Opened from Fizgig on
+-          your own computer, with your RunPod API key on its Pods tab, a pod logs you in by itself. On your own computer
+-          it's the one in Preferences &gt; Web UI. No user name is needed.</div>
++        <div class="card-desc">请输入 Fizgig 的密码。RunPod 或 Vast.ai 使用模板中的 FIZGIG_PASSWORD 或 VNC_PASSWORD，未设置时请查看实例的日志。从本机 Fizgig 打开且已在「云实例」页保存 RunPod API 密钥时，会自动登录。访问本机时，使用「偏好设置 → Web 界面」中的密码，无需用户名。</div>
+         <div class="field-row"><input type="password" id="loginPassword" class="w-path" autocomplete="current-password">
+-          <button class="btn btn-primary" id="loginButton">Log in</button></div>
+-        <label class="checkbox-label login-remember"><input type="checkbox" id="loginRemember" checked> Keep me logged in on this device
+-          (30 days)</label>
++          <button class="btn btn-primary" id="loginButton">登录</button></div>
++        <label class="checkbox-label login-remember"><input type="checkbox" id="loginRemember" checked> 在此设备保持登录（30 天）</label>
+         <div class="field-hint" id="loginError"></div>
+diff --git a/src/fizgig/web/static/manifest.webmanifest b/src/fizgig/web/static/manifest.webmanifest
+index 923f68e..f5a0380 100644
+--- a/src/fizgig/web/static/manifest.webmanifest
++++ b/src/fizgig/web/static/manifest.webmanifest
+@@ -1,7 +1,7 @@
+ {
+   "name": "Fizgig",
+   "short_name": "Fizgig",
+-  "description": "LoRA and fine-tune trainer and workbench",
++  "description": "LoRA 与全量微调训练工作台",
+   "start_url": "/",
+   "scope": "/",
+   "display": "standalone",
+diff --git a/src/fizgig/web/static/style.css b/src/fizgig/web/static/style.css
+index 9bb0ec4..195f29c 100644
+--- a/src/fizgig/web/static/style.css
++++ b/src/fizgig/web/static/style.css
+@@ -1238,7 +1238,7 @@ input[type="range"] {
+ }
+ .section-card[id^="sec-"] .form-row.row-featured .field-label, .form-row.row-featured .field-label { color: var(--accent-hover); font-weight: 600; }
+ .form-row.row-featured .field-label::after {
+-  content: "New"; margin-left: 8px; padding: 1px 7px; border-radius: 999px; vertical-align: 1px;
++  content: "新增"; margin-left: 8px; padding: 1px 7px; border-radius: 999px; vertical-align: 1px;
+   font-size: 7.5pt; font-weight: 600; letter-spacing: 0.04em; color: var(--text-on-color); background: var(--accent);
+ }
+ /* a paused run: the rows Resume takes from the form (app.js resumeMarks) */
+@@ -1247,7 +1247,7 @@ input[type="range"] {
+   background: color-mix(in srgb, var(--accent) 8%, transparent); border-left: 3px solid var(--accent);
+ }
+ .form-row.row-resume .field-label::after {
+-  content: "Applies on Resume"; margin-left: 8px; padding: 1px 7px; border-radius: 999px; vertical-align: 1px;
++  content: "继续时生效"; margin-left: 8px; padding: 1px 7px; border-radius: 999px; vertical-align: 1px;
+   font-size: 7.5pt; font-weight: 600; letter-spacing: 0.02em; color: var(--text-on-color); background: var(--accent);
+ }
+ /* the Captions tab's table view */
+@@ -1647,7 +1647,7 @@ input[type="radio"] { accent-color: var(--accent); width: 16px; height: 16px; ma
+ .run-card .card-title { display: flex; align-items: center; justify-content: space-between; }
+ .run-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+ .run-name { font-size: 16px; font-weight: 700; color: var(--text-primary); overflow-wrap: anywhere; }
+-.run-name:empty::before { content: "No run yet"; color: var(--text-muted); font-weight: 600; }
++.run-name:empty::before { content: "暂无训练任务"; color: var(--text-muted); font-weight: 600; }
+ .run-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 10px; margin-bottom: 14px; }
+ .run-tiles:empty { display: none; }
+ .run-tile { background: var(--bg-inset); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 8px 11px; }

@@ -1,0 +1,362 @@
+diff --git a/src/fizgig/web/static/app.js b/src/fizgig/web/static/app.js
+index ec55b97..5b5cc1a 100644
+--- a/src/fizgig/web/static/app.js
++++ b/src/fizgig/web/static/app.js
+@@ -2200,13 +2198,11 @@ function renderChoiceDraw(id, L) {
+   };
+   const opt = (v, text, title) => el("label", {class: "radio-label", title},
+     el("input", {type: "radio", name: id, ...(rc.value === v ? {checked: true} : {}), onchange: pick(v)}), " " + text);
+-  box.replaceChildren(el("span", {class: "field-label", text: "Render with:"}),
+-    opt("checkpoint", rc.checkpoint, "Renders on the model most people generate with (the default). The Samples tab's " +
+-        "previews are on your Base"),
+-    opt("samples", "Follow Samples tab settings", "Renders as the Samples tab's previews do: your Base" +
+-        (rc.look ? ", with the SFT look LoRA" : "") + ", at the Samples tab's steps and CFG"),
+-    el("span", {class: "field-hint", text: "Applies at Studio's next Start or Update, and the next Royale or Profiler " +
+-      "render (the model reloads, so that one takes longer)"}));
++  box.replaceChildren(el("span", {class: "field-label", text: "生成模型："}),
++    opt("checkpoint", zhLiteral(rc.checkpoint), "使用该模型通常用于生成的版本（默认）。「预览」页仍使用 Base。"),
++    opt("samples", "跟随预览设置", "使用「预览」页的 Base" +
++        (rc.look ? " 和 SFT 外观 LoRA" : "") + "，并沿用该页的步数与 CFG。"),
++    el("span", {class: "field-hint", text: "在下次启动或更新工作室，以及下次 Royale 或性能分析生成时生效；模型需重载，因此那次较慢。"}));
+ }
+ 
+ // every tab's box (and Studio's note) after a change, or a tab's model changing
+@@ -6940,8 +6927,7 @@ async function studioOpen() {
+     let r;
+     try { r = await api("/api/studio/families"); }
+     catch (e) {                                 // a server started before Studio existed: the page is newer than it
+-      $("stStatus").textContent = "This web UI was started before Studio was added: restart it (close and reopen " +
+-        "the Fizgig window, or Fizgig in browser), then reload this page.";
++      $("stStatus").textContent = "当前服务早于工作室功能。请关闭再打开 Fizgig，然后刷新此页。";
+       return;
+     }
+     const sel = $("stFamily");
+@@ -6973,7 +6959,7 @@ async function studioOpen() {
+ async function studioQueueAdd() {
+   const L = S.st.layout;
+   if (!L) return;
+-  if (!$("stPrompt").value.trim()) { $("stStatus").textContent = "Enter a prompt first."; return; }
++  if (!$("stPrompt").value.trim()) { $("stStatus").textContent = "请先输入提示词。"; return; }
+   const state = studioState();
+   if (state.seed === 0) state.seed = 1 + Math.floor(Math.random() * (2 ** 31 - 2));    // each job its own
+   const extra = {...studioExtra(), ...studioMixExtra()};
+@@ -6988,7 +6974,7 @@ async function studioQueueAdd() {
+   try {
+     const r = await api("/api/studio/queue/add", {load: studioLoadBody(), render: {state, extra}, label, lora, model});
+     studioQueueDraw(r.queue);
+-    $("stStatus").textContent = `Added to the Studio queue (${r.queue.left} waiting).`;
++    $("stStatus").textContent = `已加入工作室队列（${r.queue.left} 项等待）。`;
+     studioPoll();
+   } catch (e) { $("stStatus").textContent = e.message; }
+ }
+@@ -6997,12 +6983,11 @@ function studioQueueDraw(q) {
+   S.stq = q;
+   const card = $("stQueueCard");                      // always there: one slim line, opened from its head
+   if (!q.items.length) {
+-    $("stQBadge").textContent = "Empty";
++    $("stQBadge").textContent = "空";
+     card.classList.remove("busy");
+-    $("stQPause").textContent = "⏸ Pause"; $("stQPause").disabled = true; $("stQClear").disabled = true;
++    $("stQPause").textContent = "⏸ 暂停"; $("stQPause").disabled = true; $("stQClear").disabled = true;
+     $("stQSay").textContent = "";
+-    $("stQList").replaceChildren(el("div", {class: "field-hint", text: "Nothing queued. While a render is going, " +
+-      "Add to queue (beside Render) lines the next one up; finished jobs stay listed here with their files."}));
++    $("stQList").replaceChildren(el("div", {class: "field-hint", text: "队列为空。已有任务生成时，可用「加入队列」安排下一项。完成的任务及其文件仍会显示。"}));
+     return false;
+   }
+   $("stQClear").disabled = !q.items.some((i) => ["done", "failed"].includes(i.status));
+@@ -7010,9 +6995,9 @@ function studioQueueDraw(q) {
+   $("stQBadge").textContent = [q.job ? "Rendering a job" : q.paused && q.left ? "Paused" : q.left ? "Waiting" : "",
+     q.left ? `${q.left} waiting` : "", done ? `${done} saved` : "", bad ? `${bad} failed` : ""].filter(Boolean).join(" · ");
+   card.classList.toggle("busy", !!q.job);
+-  $("stQPause").textContent = q.paused ? "▶ Resume" : "⏸ Pause";
++  $("stQPause").textContent = q.paused ? "▶ 继续" : "⏸ 暂停";
+   $("stQPause").disabled = !q.paused && !q.left;
+-  $("stQSay").textContent = q.paused ? `Paused. ${q.reason || ""}` : q.waiting || (q.job ? "Rendering…" : q.left ? "" : "Done.");
++  $("stQSay").textContent = q.paused ? `已暂停。${q.reason || ""}` : q.waiting || (q.job ? "正在生成…" : q.left ? "" : "已完成。");
+   const word = {waiting: "Waiting", loading: "Loading model", swapping: "Loading LoRA", rendering: "Rendering", done: "Saved", failed: "Failed"};
+   const act = (path, body) => async () => {
+     try { studioQueueDraw(await api(path, body)); } catch (e) { $("stQSay").textContent = e.message; }
+@@ -7020,12 +7005,12 @@ function studioQueueDraw(q) {
+   $("stQList").replaceChildren(...q.items.map((it) => el("div", {class: "stq-row " + it.status},
+     el("span", {class: "stq-state", text: word[it.status] || it.status}),
+     el("span", {class: "stq-label", text: `${it.model ? it.model + " · " : ""}${it.lora ? it.lora + " · " : ""}${it.label}`}),
+-    it.status === "waiting" ? el("button", {class: "btn btn-sm", text: "↑", title: "Earlier",
++    it.status === "waiting" ? el("button", {class: "btn btn-sm", text: "↑", title: "向前移",
+       onclick: act("/api/studio/queue/move", {id: it.id, delta: -1})}) : null,
+-    it.status === "waiting" ? el("button", {class: "btn btn-sm", text: "↓", title: "Later",
++    it.status === "waiting" ? el("button", {class: "btn btn-sm", text: "↓", title: "向后移",
+       onclick: act("/api/studio/queue/move", {id: it.id, delta: 1})}) : null,
+     ["loading", "swapping", "rendering"].includes(it.status) ? null : el("button", {class: "btn btn-sm", text: "✕",
+-      title: it.status === "waiting" ? "Remove this job" : "Take this line off the list (its saved files stay)",
++      title: it.status === "waiting" ? "移除此任务" : "从列表移除本项，保留输出文件",
+       onclick: act("/api/studio/queue/remove", {id: it.id})}),
+     it.paths && it.paths.length ? el("div", {class: "stq-files"}, ...it.paths.flatMap((p, k) => [k ? "  ·  " : null,
+       el("a", {href: `/api/studio/output?path=${encodeURIComponent(p)}&t=${encodeURIComponent(TOKEN)}`, target: "_blank",
+@@ -7038,7 +7023,7 @@ function studioQueueDraw(q) {
+ // model when the file can't tell), on the Studio tab. Nothing loads until Start.
+ function studioButton(path, family) {
+   if (training()) return null;                    // Studio's model would share the card with the run
+-  return el("button", {class: "btn btn-sm", text: "Studio", title: "Open this LoRA in Studio, on the model it was trained for",
++  return el("button", {class: "btn btn-sm", text: "工作室", title: "在工作室以此 LoRA 的训练模型打开",
+     onclick: () => { S.st.openWith = {path, family}; showTab("studio"); }});
+ }
+ 
+@@ -7055,11 +7040,11 @@ async function studioTake() {
+   try { key = (await api("/api/studio/lorafamily?path=" + encodeURIComponent(path))).key; } catch (e) { /* the run's */ }
+   const has = (k) => k && [...$("stFamily").options].some((o) => o.value === k);
+   const fam = has(key) ? key : has(family) ? family : "";
+-  if (!fam) { $("stStatus").textContent = "Studio doesn't work on this LoRA's model."; return; }
++  if (!fam) { $("stStatus").textContent = "工作室不支持此 LoRA 对应的模型。"; return; }
+   if (fam !== $("stFamily").value) { $("stFamily").value = fam; await studioFamily(); }
+   $("stPrimary").value = path;
+   stRemember();
+-  $("stStatus").textContent = `${path.split(/[\\/]/).pop()} is the primary LoRA.`;
++  $("stStatus").textContent = `${path.split(/[\\/]/).pop()} 为主 LoRA。`;
+ }
+ 
+ async function studioFamily(res, w, h) {
+@@ -7142,8 +7127,8 @@ function studioKind(L, sv) {
+   else studioDock(!!$("stDock"));
+   $("stSizeRow").style.display = video || audio ? "none" : "";                          // a picture's width and height
+   document.querySelectorAll(".st-pane").forEach((p) => p.classList.toggle("audio", audio));
+-  $("stPreviewHint").textContent = video ? "Each clip plays with its sound; the picture is its middle frame." :
+-    audio ? "Play any song; the picture is its waveform." : "Click either picture to see both full size (← → switches between them).";
++  $("stPreviewHint").textContent = video ? "视频可播放原声；缩略图是中间帧。" :
++    audio ? "歌曲可以播放；图片显示波形。" : "点击任一图可查看两张原尺寸图，← → 切换。";
+   $("stPlayBoth").style.display = video ? "" : "none";
+   // Hold structure: only for a model whose block map marks the bands (lucky_zones), and on there
+   $("stLuckyHoldBox").style.display = (L.lucky_zones || []).length ? "" : "none";
+@@ -7227,13 +7212,11 @@ function studioKind(L, sv) {
+ function studioSlots() {
+   const ref = !!S.st.layout.video.references[$("stH3Model").value];
+   const lastToo = (S.st.layout.video.frame_slots || ["first", "last"]).includes("last");
+-  $("stFramesTitle").textContent = ref ? "Reference Images" : lastToo ? "First / Last Frame" : "Start Frame";
++  $("stFramesTitle").textContent = ref ? "参考图" : lastToo ? "首帧与末帧" : "起始帧";
+   $("stFramesDesc").textContent = ref ? "Optional: up to two photos the clip should look like (this checkpoint's " +
+     "references), each cropped to the clip's shape - you place the crop when you pick one. Say <Picture 1> and " +
+     "<Picture 2> in the prompt for them, e.g. \"the woman in <Picture 1> walks along the beach in <Picture 2>\"." :
+-    lastToo ? "Optional: photos the clip starts and ends on (a still uses the first only), each cropped to the clip's " +
+-    "shape - you place the crop when you pick one." : "Optional: a photo the clip starts on (image-to-video; a still " +
+-    "ignores it), cropped to the clip's shape - you place the crop when you pick one.";
++    lastToo ? "可选片段起止画面；静态图只读取首帧。选择照片时可按片段比例裁剪。" : "可选起始画面（图生视频）；静态图不读取。选择照片时可按片段比例裁剪。";
+   const host = $("stFrameSlots");
+   host.innerHTML = "";
+   const fs = S.st.layout.video.frame_slots || ["first", "last"];
+@@ -7251,14 +7234,14 @@ function studioSlots() {
+       tick, " Set aspect from photo")));
+   }
+   for (const [slot, label] of slots) {
+-    const input = el("input", {type: "text", class: "w-path", value: (S.st.kf[slot] || ""), placeholder: "a photo (optional)"});
++    const input = el("input", {type: "text", class: "w-path", value: (S.st.kf[slot] || ""), placeholder: "照片（可选）"});
+     const thumb = el("canvas", {width: 1, height: 1});
+     const info = el("span", {class: "field-hint"});
+     const show = () => {
+       const free = !!(S.st.kfFree || {})[slot];
+       const p = S.st.kf[slot], r = free ? S.st.kfRect[slot] : stFitRect(S.st.kfRect[slot], Number($("stH3W").value) / Number($("stH3H").value));
+       input.value = p || "";
+-      info.textContent = p && r ? `crop ${r[2] - r[0]}×${r[3] - r[1]}` : "";
++      info.textContent = p && r ? `裁剪 ${r[2] - r[0]}×${r[3] - r[1]}` : "";
+       studioSlotThumb(thumb, p, r);
+     };
+     shows[slot] = show;
+@@ -7279,10 +7262,10 @@ function studioSlots() {
+     const up = uploadButton({kind: "path", key: "STUDIO_" + slot}, input, set);
+     host.append(el("div", {class: "st-slot"}, el("span", {class: "field-label", text: label + ":"}), thumb,
+       el("div", {}, el("div", {class: "field-row"}, input,
+-        el("button", {class: "btn", text: "Choose…", onclick: () => pick(input.value || stDir(slot) || S.imageFolder, false,
++        el("button", {class: "btn", text: "选择…", onclick: () => pick(input.value || stDir(slot) || S.imageFolder, false,
+           (p) => { stDirKeep(slot, p); set(p); })}), up.btn,
+-        el("button", {class: "btn", text: "Re-crop", onclick: () => S.st.kf[slot] && set(S.st.kf[slot])}),
+-        el("button", {class: "btn", text: "Clear", onclick: () => set("")}), info), up.status)));
++        el("button", {class: "btn", text: "重新裁剪", onclick: () => S.st.kf[slot] && set(S.st.kf[slot])}),
++        el("button", {class: "btn", text: "清空", onclick: () => set("")}), info), up.status)));
+     show();
+   }
+ }
+@@ -7342,7 +7325,7 @@ async function studioFrameShape(slot, path, shows) {
+   stShapeTo("stH3W", "stH3H", mine[0], mine[1], mine[1] > mine[0]);
+   const W = Number($("stH3W").value), H = Number($("stH3H").value);
+   if ([W, H].join() === was.join()) return null;
+-  $("stStatus").textContent = `Clip set to ${W}×${H}, the shape of the photo.`;
++  $("stStatus").textContent = `片段已设为照片比例 ${W}×${H}。`;
+   if (theirs) {
+     const [pw, ph] = theirs, a = W / H, bw = pw / ph >= a ? ph * a : pw, bh = bw / a;
+     S.st.kfRect[other] = [(pw - bw) / 2, (ph - bh) / 2, (pw + bw) / 2, (ph + bh) / 2].map(Math.round);
+@@ -7410,15 +7393,14 @@ function studioCrop(path, initial, ok, cancel, opt) {
+   $("cropFreeBox").classList.toggle("disabled", locked);
+   const fb = $("cropFreeBox");
+   if (!fb.dataset.tip) fb.dataset.tip = fb.title;
+-  fb.title = locked ? "The shape is locked (the lock beside Aspect): unlock it to crop to another shape." :
+-    o.freeKeep ? "Any shape: the reference is used just as you crop it - part of the photo, at its own shape (the model " +
+-    "scales a reference to the clip's area, not its shape). The clip's Width and Height don't change." : fb.dataset.tip;
++  fb.title = locked ? "宽高比已锁定；解锁「宽高比」旁的锁可按其他比例裁剪。" :
++    o.freeKeep ? "参考图会按裁剪后的比例使用，模型只按目标像素量缩放，不改变片段宽高。" : fb.dataset.tip;
+   const freeOn = () => !!o.freeShape && !locked && freeTick.checked;
+   const W = o.W || Number($("stH3W").value) || 640, H = o.H || Number($("stH3H").value) || 768, aspect = W / H;
+   const freeSize = (r) => stShapePick("stH3W", "stH3H", r[2] - r[0], r[3] - r[1], r[3] - r[1] > r[2] - r[0]) || [W, H];
+   const cv = $("cropCanvas"), ctx = cv.getContext("2d"), img = new Image();
+-  $("cropTitle").textContent = o.title || `Crop to the clip's shape (${W}×${H})`;
+-  img.onerror = () => { $("stStatus").textContent = "Couldn't open that photo."; if (cancel) cancel(); };
++  $("cropTitle").textContent = o.title || `按片段比例裁剪（${W}×${H}）`;
++  img.onerror = () => { $("stStatus").textContent = "无法打开照片。"; if (cancel) cancel(); };
+   img.onload = () => {
+     const sw = o.sw || img.naturalWidth, sh = o.sh || img.naturalHeight;
+     const scale = Math.min((window.innerWidth * 0.9 - 40) / sw, (window.innerHeight * 0.85 - 200) / sh, 1);
+@@ -7444,7 +7426,7 @@ function studioCrop(path, initial, ok, cancel, opt) {
+       const r = src();
+       const to = o.fit ? o.fit(r[2] - r[0], r[3] - r[1]) : freeOn() && o.freeKeep ? stRefCanvas(r[2] - r[0], r[3] - r[1], W, H) :
+         freeOn() ? freeSize(r) : [W, H];
+-      $("cropSize").textContent = `crop ${r[2] - r[0]}×${r[3] - r[1]} of ${sw}×${sh} → ${to[0]}×${to[1]}`;
++      $("cropSize").textContent = `从 ${r[2] - r[0]}×${r[3] - r[1]} 裁剪（原图 ${sw}×${sh}）→ ${to[0]}×${to[1]}`;
+     };
+     const at = (e) => { const b = cv.getBoundingClientRect(); return [(e.clientX - b.left) * dw / b.width, (e.clientY - b.top) * dh / b.height]; };
+     let drag = null;
+diff --git a/src/fizgig/web/static/index.html b/src/fizgig/web/static/index.html
+index fc420c7..79a65d9 100644
+--- a/src/fizgig/web/static/index.html
++++ b/src/fizgig/web/static/index.html
+@@ -902,13 +808,12 @@
+           <div class="tab-banner">
+-            <h1>Studio</h1>
+-            <p>Tweak a finished LoRA block by block and see it live: the baseline beside your change, rendered on the
+-              Fizgig machine. Save the result as a new LoRA.</p>
++            <h1>工作室</h1>
++            <p>逐块调整已训练的 LoRA，实时对比调整前后效果。由运行 Fizgig 的设备生成预览，可将结果保存为新的 LoRA。</p>
+           </div>
+           <div class="section-card">
+-            <div class="card-title"><span>Setup</span><span class="run-badge" id="stBadge"></span></div>
++            <div class="card-title"><span>设置</span><span class="run-badge" id="stBadge"></span></div>
+             <div class="card-content">
+-              <div class="field-row"><span class="field-label">Model:</span><select id="stFamily" class="w-combo"></select>
++              <div class="field-row"><span class="field-label">模型：</span><select id="stFamily" class="w-combo"></select>
+                 <span class="field-hint" id="stDitNote"></span></div>
+-              <div class="field-row" id="stFrankRow" style="display:none"><span class="field-label">Studio mode:</span>
+-                <span class="seg" id="stModeSeg"><button class="btn btn-sm active" data-frank="0" title="Tweak a LoRA block by block (or render the model with no LoRA)">LoRA</button><button class="btn btn-sm" data-frank="1" id="stModeFrank" title="Blend another base model into this one, block by block: each block slider is how much of that block comes from the other model (0 = this model as loaded, 1 = the other's block). No LoRA. Baseline is this model on its own; Tweaked is the blend.">Frankenstein</button></span>
++              <div class="field-row" id="stFrankRow" style="display:none"><span class="field-label">工作室模式：</span>
++                <span class="seg" id="stModeSeg"><button class="btn btn-sm active" data-frank="0" title="逐块调整 LoRA，或不加载 LoRA 直接用基础模型生成。">LoRA</button><button class="btn btn-sm" data-frank="1" id="stModeFrank" title="逐块混合另一基础模型。滑块从 0（当前模型）到 1（供体模型）。不使用 LoRA；基线是当前模型，调整后是混合模型。">Frankenstein</button></span>
+                 <input type="checkbox" id="stFrank" hidden>
+@@ -917,39 +822,39 @@
+               <div id="stOpts" style="display:none"></div>
+-              <div class="field-row" id="stDitRow"><span class="field-label">Render with:</span>
++              <div class="field-row" id="stDitRow"><span class="field-label">生成模型：</span>
+                 <label class="radio-label"><input type="radio" name="stDit" value="fast" checked> <span id="stDitFast"></span></label>
+                 <label class="radio-label"><input type="radio" name="stDit" value="full"> <span id="stDitFull"></span></label></div>
+-              <div class="field-row st-lora-row"><span class="field-label">Primary LoRA:</span>
+-                <input type="text" id="stPrimary" class="w-path" title="Leave it empty to render the base model on its own (Studio as a generator)" placeholder="the LoRA to tweak (.safetensors) - empty: the base model on its own">
+-                <button class="btn" id="stPrimaryPick">Choose…</button>
+-                <button class="btn" id="stPrimaryUnload" title="Takes the primary LoRA out without reloading the model: Studio renders the base model on its own (and against the donor, if one is loaded)">Unload primary</button>
+-                <span class="field-label" title="The strength this LoRA is meant to be used at (not always 1.0). The block sliders are relative to it: a block at 1.0 is that block at this strength, 0.5 is half of it. The saved file keeps the LoRA's own scale, so use it at this strength and it looks exactly like the render here.">at strength</span><input type="text" id="stPScale" class="w-num" value="1" title="The strength this LoRA is meant to be used at (not always 1.0). The block sliders are relative to it: a block at 1.0 is that block at this strength, 0.5 is half of it. The saved file keeps the LoRA's own scale, so use it at this strength and it looks exactly like the render here.">
+-                <button class="btn" id="stEqP" style="display:none" title="Model EQ Mode: this row becomes the model's own weights (the Model EQ LoRA set in Preferences) at strength 1 - every block slider then reads 1.0 = the stock model, below 1 turns that block's main directions down, above 1 up. Press it again for your own LoRA back.">Model EQ Mode</button></div>
++              <div class="field-row st-lora-row"><span class="field-label">主 LoRA：</span>
++                <input type="text" id="stPrimary" class="w-path" title="留空则直接用基础模型生成。" placeholder="要调整的 LoRA（.safetensors）；留空使用基础模型。">
++                <button class="btn" id="stPrimaryPick">选择…</button>
++                <button class="btn" id="stPrimaryUnload" title="无需重新加载模型即可卸载主 LoRA；之后使用基础模型，以及已加载的供体进行对比。">卸载主 LoRA</button>
++                <span class="field-label" title="LoRA 的使用强度不一定为 1.0。各块滑块是相对此强度的倍数；1.0 表示原强度，0.5 表示一半。保存文件保留自身缩放设置，以此强度加载可重现预览效果。">强度</span><input type="text" id="stPScale" class="w-num" value="1" title="LoRA 的使用强度不一定为 1.0。各块滑块是相对此强度的倍数；1.0 表示原强度，0.5 表示一半。保存文件保留自身缩放设置，以此强度加载可重现预览效果。">
++                <button class="btn" id="stEqP" style="display:none" title="模型均衡模式：改用偏好设置中指定的 Model EQ LoRA，强度为 1。块滑块 1.0 对应原模型，低于 1 减弱该块的主要方向，高于 1 增强；再点一次恢复你的 LoRA。">模型均衡模式</button></div>
+               <div id="stMixRows" style="display:none">
+-                <div class="field-row"><span class="field-label">Mix:</span>
+-                  <label class="radio-label" title="The primary file alone."><input type="radio" name="stMixMode" value="off" checked> Off</label>
+-                  <label class="radio-label" title="The saved epochs beside the primary, mixed as a moving average: Up to = the newest epoch in it, History = how much of the earlier ones comes with it. Block sliders apply to the whole mix; Save bakes it into one LoRA."><input type="radio" name="stMixMode" value="epochs"> Epochs of this run</label>
+-                  <label class="radio-label" title="The primary plus any LoRAs of this model, each at its own amount - e.g. funk 1.0 + synthwave 0.5 - then shaped with the block sliders. Save bakes it into one LoRA."><input type="radio" name="stMixMode" value="mix"> LoRA mix</label></div>
++                <div class="field-row"><span class="field-label">混合：</span>
++                  <label class="radio-label" title="仅使用主 LoRA。"><input type="radio" name="stMixMode" value="off" checked> 关闭</label>
++                  <label class="radio-label" title="对主 LoRA 旁的各轮检查点做移动平均。「截至轮次」指定最新轮次，「历史权重」控制早期轮次占比。块滑块影响整个混合结果，保存时合成一个 LoRA。"><input type="radio" name="stMixMode" value="epochs"> 本任务的各轮检查点</label>
++                  <label class="radio-label" title="将主 LoRA 与同一模型的其他 LoRA 按强度混合，例如 funk 1.0 + synthwave 0.5，再用块滑块调节。保存时合成一个 LoRA。"><input type="radio" name="stMixMode" value="mix"> LoRA 混合</label></div>
+                 <div class="field-row" id="stMixEpochs" style="display:none"><span class="field-label"></span>
+-                  <span class="st-inline" title="Mixes the saved epochs of the primary's run (the files beside it) as an exponential moving average, live. Up to: the newest epoch in the mix. History: how much of the earlier epochs comes with it (0 = that epoch alone). The primary's block sliders apply to the whole mix, and Save bakes it into the LoRA.">
+-                    <span class="field-hint">Up to</span><input type="range" id="stMixUpto" min="0" max="1" step="1" value="1">
++                  <span class="st-inline" title="实时对主 LoRA 对应任务的检查点做指数移动平均。「截至轮次」是最新轮次，「历史权重」为早期轮次占比（0 表示只用指定轮次）。主 LoRA 的块滑块应用于整个混合结果，保存时合成一个 LoRA。">
++                    <span class="field-hint">截至轮次</span><input type="range" id="stMixUpto" min="0" max="1" step="1" value="1">
+                     <span class="field-hint st-mix-txt" id="stMixUptoTxt"></span>
+-                    <span class="field-hint">History</span><input type="range" id="stMixHist" min="0" max="0.95" step="0.05" value="0.5">
++                    <span class="field-hint">历史权重</span><input type="range" id="stMixHist" min="0" max="0.95" step="0.05" value="0.5">
+                     <span class="field-hint st-mix-txt" id="stMixHistTxt"></span></span></div>
+                 <div id="stMixList" style="display:none"><div id="stMixListRows"></div>
+-                  <div class="field-row"><span class="field-label"></span><button class="btn btn-sm" id="stMixAdd">+ Add LoRA…</button></div></div>
++                  <div class="field-row"><span class="field-label"></span><button class="btn btn-sm" id="stMixAdd">+ 添加 LoRA…</button></div></div>
+                 <div class="field-row"><span class="field-label"></span><span class="field-hint" id="stMixInfo"></span></div>
+               </div>
+-              <div class="field-row st-lora-row"><span class="field-label">Donor LoRA:</span>
+-                <input type="text" id="stDonor" class="w-path" placeholder="optional: a second LoRA to mix in, block by block">
+-                <button class="btn" id="stDonorPick">Choose…</button>
+-                <button class="btn" id="stDonorUnload">Unload donor</button>
+-                <span class="field-label" title="The strength this LoRA is meant to be used at (not always 1.0). The block sliders are relative to it: a block at 1.0 is that block at this strength, 0.5 is half of it. The saved file keeps the LoRA's own scale, so use it at this strength and it looks exactly like the render here.">at strength</span><input type="text" id="stDScale" class="w-num" value="1" title="The strength this LoRA is meant to be used at (not always 1.0). The block sliders are relative to it: a block at 1.0 is that block at this strength, 0.5 is half of it. The saved file keeps the LoRA's own scale, so use it at this strength and it looks exactly like the render here.">
+-                <button class="btn" id="stEqD" style="display:none" title="Model EQ Mode: this row becomes the model's own weights (the Model EQ LoRA set in Preferences) at strength 1 - every block slider then reads 1.0 = the stock model, below 1 turns that block's main directions down, above 1 up. Press it again for your own LoRA back.">Model EQ Mode</button></div>
++              <div class="field-row st-lora-row"><span class="field-label">供体 LoRA：</span>
++                <input type="text" id="stDonor" class="w-path" placeholder="可选，添加另一个 LoRA，按块混合">
++                <button class="btn" id="stDonorPick">选择…</button>
++                <button class="btn" id="stDonorUnload">卸载供体</button>
++                <span class="field-label" title="LoRA 的使用强度不一定为 1.0。各块滑块是相对此强度的倍数；1.0 表示原强度，0.5 表示一半。保存文件保留自身缩放设置，以此强度加载可重现预览效果。">强度</span><input type="text" id="stDScale" class="w-num" value="1" title="LoRA 的使用强度不一定为 1.0。各块滑块是相对此强度的倍数；1.0 表示原强度，0.5 表示一半。保存文件保留自身缩放设置，以此强度加载可重现预览效果。">
++                <button class="btn" id="stEqD" style="display:none" title="模型均衡模式：改用偏好设置中指定的 Model EQ LoRA，强度为 1。块滑块 1.0 对应原模型，低于 1 减弱该块的主要方向，高于 1 增强；再点一次恢复你的 LoRA。">模型均衡模式</button></div>
+               <div id="stDmixRows" style="display:none">
+-                <div class="field-row"><span class="field-label">Donor epoch blend:</span>
+-                  <label class="checkbox-label"><input type="checkbox" id="stDmixOn"> Blend the donor's epochs</label>
+-                  <span class="st-inline" title="Mixes the saved epochs of the donor's run (the files beside it) as an exponential moving average, live. Up to: the newest epoch in the mix. History: how much of the earlier epochs comes with it (0 = that epoch alone). The donor's block sliders apply to the whole mix, and Save bakes it into the LoRA.">
+-                    <span class="field-hint">Up to</span><input type="range" id="stDmixUpto" min="0" max="1" step="1" value="1">
++                <div class="field-row"><span class="field-label">供体轮次混合：</span>
++                  <label class="checkbox-label"><input type="checkbox" id="stDmixOn"> 混合供体的检查点</label>
++                  <span class="st-inline" title="实时对供体的检查点做指数移动平均。「截至轮次」是最新轮次，「历史权重」为早期轮次占比（0 表示只用指定轮次）。供体的块滑块应用于整个混合结果，保存时合成一个 LoRA。">
++                    <span class="field-hint">截至轮次</span><input type="range" id="stDmixUpto" min="0" max="1" step="1" value="1">
+                     <span class="field-hint st-mix-txt" id="stDmixUptoTxt"></span>
+-                    <span class="field-hint">History</span><input type="range" id="stDmixHist" min="0" max="0.95" step="0.05" value="0.5">
++                    <span class="field-hint">历史权重</span><input type="range" id="stDmixHist" min="0" max="0.95" step="0.05" value="0.5">
+                     <span class="field-hint st-mix-txt" id="stDmixHistTxt"></span></span></div>
+@@ -1134,5 +1036,5 @@
+           <div class="section-card" id="stProfile" style="display:none">
+-            <div class="card-title">Profile found for this LoRA</div>
++            <div class="card-title">找到此 LoRA 的分析结果</div>
+             <div class="card-content"><div class="field-hint" id="stProfileLine"></div><div class="st-pills" id="stPills"></div>
+-              <a class="btn btn-sm" id="stReport" target="_blank" rel="noopener">📊 Open full report</a></div>
++              <a class="btn btn-sm" id="stReport" target="_blank" rel="noopener">📊 查看完整报告</a></div>
+           </div>
+@@ -1140,11 +1042,11 @@
+             <div class="card-title st-qbar-head" id="stQHead" role="button" tabindex="0" aria-expanded="false"
+-              title="Studio's own queue: click to show or hide its jobs">
+-              <span class="st-qbar-name"><span class="st-qbar-arrow" id="stQArrow">▸</span> Studio queue</span>
++              title="点击展开或收起工作室任务队列">
++              <span class="st-qbar-name"><span class="st-qbar-arrow" id="stQArrow">▸</span> 工作室队列</span>
+               <span class="st-qbar-sum" id="stQBadge"></span></div>
+             <div class="card-content" id="stQBody" style="display:none">
+-              <div class="field-row"><button class="btn btn-sm" id="stQPause">Pause</button>
+-                <button class="btn btn-sm" id="stQClear" title="Takes the finished and failed jobs off this list (their saved files stay)">Clear finished</button>
++              <div class="field-row"><button class="btn btn-sm" id="stQPause">暂停</button>
++                <button class="btn btn-sm" id="stQClear" title="从列表移除已完成和失败的任务，不删除输出文件">清除已结束任务</button>
+                 <span class="field-hint" id="stQSay"></span></div>
+               <div id="stQList" class="stq-list"></div>
+-              <div class="field-hint">Each job is saved into the Studio outputs folder (Preferences) as it finishes. Leaving Studio or starting a training run pauses the queue after the job rendering now; it never carries on by itself.</div>
++              <div class="field-hint">每个任务完成时会保存到偏好设置的工作室输出目录。离开工作室或启动训练后，当前任务完成即暂停队列，不会自行恢复。</div>
+             </div>
+@@ -2258,4 +2063,4 @@
+     <div class="modal-window startup-window">
+-      <div class="modal-header"><span>The Studio queue is paused</span>
+-        <button class="btn" id="stqLater" title="Keep it paused">✕</button></div>
++      <div class="modal-header"><span>工作室队列已暂停</span>
++        <button class="btn" id="stqLater" title="保持暂停">✕</button></div>
+       <div class="modal-body">
+@@ -2263,4 +2068,4 @@
+         <div class="startup-choices">
+-          <button class="startup-choice main" type="button" id="stqResume"><b>Resume the queue</b><span>The next job starts now (or as soon as the GPU is free).</span></button>
+-          <button class="startup-choice" type="button" id="stqKeep"><b>Keep it paused</b><span>Nothing renders until you press Resume on the Studio queue card.</span></button>
++          <button class="startup-choice main" type="button" id="stqResume"><b>恢复队列</b><span>下一任务会立即开始，或在 GPU 空闲时开始。</span></button>
++          <button class="startup-choice" type="button" id="stqKeep"><b>保持暂停</b><span>在工作室队列中点击「继续」前不会生成。</span></button>
+         </div>
+@@ -2271,7 +2076,6 @@
+     <div class="modal-window crop-window">
+-      <div class="modal-header"><span id="cropTitle">Crop to the clip's shape</span>
++      <div class="modal-header"><span id="cropTitle">按片段比例裁剪</span>
+         <button class="btn" id="cropX">✕</button></div>
+       <div class="modal-body">
+-        <div class="field-hint">Drag the box to move it, drag a corner to resize. The box keeps the clip's shape; what's
+-          inside becomes the frame.</div>
++        <div class="field-hint">拖动裁剪框移动，拖动角点调整大小。框会保持片段比例，框内区域将成为画面。</div>
+         <canvas id="cropCanvas"></canvas>
+@@ -2279,5 +2083,5 @@
+       </div>
+-      <div class="modal-footer"><label class="checkbox-label" id="cropFreeBox" style="display:none" title="Unlocks the box's shape: drag a corner and the box snaps to the shapes the Width and Height lists can make, so what you see is the frame you get. Use this crop sets the clip to that size."><input type="checkbox" id="cropFree"> Free crop</label>
+-        <button class="btn" id="cropCentre">Centre</button>
+-        <button class="btn" id="cropCancel">Cancel</button><button class="btn btn-primary" id="cropOk">Use this crop</button></div>
++      <div class="modal-footer"><label class="checkbox-label" id="cropFreeBox" style="display:none" title="解锁比例；拖动角点时会吸附到宽高列表支持的比例。「使用此裁剪」会把片段设成对应尺寸。"><input type="checkbox" id="cropFree"> 自由裁剪</label>
++        <button class="btn" id="cropCentre">居中</button>
++        <button class="btn" id="cropCancel">取消</button><button class="btn btn-primary" id="cropOk">使用此裁剪</button></div>
+     </div>

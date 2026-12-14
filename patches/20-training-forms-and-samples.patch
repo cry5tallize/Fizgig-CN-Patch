@@ -1,0 +1,591 @@
+diff --git a/src/fizgig/web/static/app.js b/src/fizgig/web/static/app.js
+index ec55b97..5b5cc1a 100644
+--- a/src/fizgig/web/static/app.js
++++ b/src/fizgig/web/static/app.js
+@@ -234,20 +235,20 @@ S.tc = {open: false, word: "", cls: "woman", others: ""};
+ 
+ function triggerCheckBlock() {
+   const name = (S.fam && (S.fam.gui_label || S.fam.display_name)) || "this model";
+-  const word = el("input", {type: "text", class: "w-combo", placeholder: "e.g. zwxem", value: S.tc.word});
++  const word = el("input", {type: "text", class: "w-combo", placeholder: "例如 zwxem", value: S.tc.word});
+   const cls = el("select", {class: "w-combo"});
+   for (const [v, t] of [["woman", "a woman"], ["man", "a man"], ["girl", "a girl"], ["boy", "a boy"],
+                         ["person", "a person"], ["dog", "a dog"], ["cat", "a cat"], ["horse", "a horse"],
+                         ["", "a style or look"]])
+     cls.append(el("option", {value: v, text: t}));
+   cls.value = S.tc.cls;
+-  const others = el("input", {type: "text", class: "w-combo-lg", placeholder: "e.g. dlor, gwelt", value: S.tc.others});
++  const others = el("input", {type: "text", class: "w-combo-lg", placeholder: "例如 dlor, gwelt", value: S.tc.others});
+   const result = el("div");
+   const run = async () => {
+     S.tc.word = word.value.trim(); S.tc.cls = cls.value; S.tc.others = others.value;
+     result.innerHTML = "";
+-    if (!S.tc.word) { result.append(el("div", {class: "field-hint", text: "Type a trigger word first."})); return; }
+-    result.append(el("div", {class: "field-hint", text: "Checking…"}));
++    if (!S.tc.word) { result.append(el("div", {class: "field-hint", text: "请先输入触发词。"})); return; }
++    result.append(el("div", {class: "field-hint", text: "正在检查…"}));
+     let r;
+     try {
+       r = await api("/api/captions/trigger_check", {family: S.family, trigger: S.tc.word, cls: cls.value,
+@@ -259,10 +260,10 @@ function triggerCheckBlock() {
+       text: (clean ? "✓ Good word. " : r.ok ? "Joins cleanly, with a note below. " : "✗ ") +
+             (clean || r.ok ? `${r.joined} reads as ${r.pieces.join(" | ")}` : r.notes[0])}));
+     for (const n of (r.ok ? r.notes : r.notes.slice(1))) result.append(el("div", {class: "field-hint", text: "• " + n}));
+-    if (r.encoder) result.append(el("div", {class: "field-hint", text: `Checked with ${r.encoder}.`}));
++    if (r.encoder) result.append(el("div", {class: "field-hint", text: `已用 ${r.encoder} 检查。`}));
+     if (r.suggestions && r.suggestions.length) {
+       const row = el("div", {class: "field-row"},
+-        el("span", {class: "field-hint", text: "Made-up words that work here (click one to check it):"}));
++        el("span", {class: "field-hint", text: "可用的自造词（点击检查）："}));
+       for (const s of r.suggestions)
+         row.append(el("button", {class: "btn btn-sm", text: s, onclick: () => { word.value = s; run(); }}));
+       result.append(row);
+@@ -270,27 +271,31 @@ function triggerCheckBlock() {
+   };
+   word.addEventListener("keydown", (e) => { if (e.key === "Enter") run(); });
+   const d = el("details", {class: "tc-box"},
+-    el("summary", {text: "Check a trigger word (optional)"}),
++    el("summary", {text: "检查触发词（可选）"}),
+     el("div", {class: "field-hint", text:
+       `Checks how a trigger word reads to ${name}'s text encoder, the one this LoRA trains with, before you ` +
+       `caption. Fizgig LoRA Isolation joins it to what the subject is ("zwxem, a woman" trains as zwxemwoman), and ` +
+       `some words join badly: fyxo + woman reads as f | yx | ow | oman, and the LoRA learns that subject less cleanly.`}),
+-    el("div", {class: "field-row"}, el("span", {class: "field-label", text: "Trigger word to check:"}), word),
+-    el("div", {class: "field-row"}, el("span", {class: "field-label", text: "The subject is:"}), cls),
++    el("div", {class: "field-row"}, el("span", {class: "field-label", text: "要检查的触发词："}), word),
++    el("div", {class: "field-row"}, el("span", {class: "field-label", text: "主体为："}), cls),
+     el("div", {class: "field-hint", text: "The word Fizgig joins on: the same trigger can join cleanly with one " +
+       "(dlor + woman) and break with another (dlor + man). A style or look is never joined, so only the word itself " +
+       "is checked."}),
+-    el("div", {class: "field-row"}, el("span", {class: "field-label", text: "Other triggers:"}), others),
++    el("div", {class: "field-row"}, el("span", {class: "field-label", text: "其他触发词："}), others),
+     el("div", {class: "field-hint", text: "Optional: the trigger words of your other subjects in this same LoRA, separated by commas. Two " +
+       "subjects whose words start with the same letter, or share a piece, can blend into each other, so the check " +
+       "looks for that too. Leave it empty for a one-subject LoRA."}),
+-    el("div", {class: "field-row"}, el("button", {class: "btn btn-primary", text: "Check", onclick: run})),
++    el("div", {class: "field-row"}, el("button", {class: "btn btn-primary", text: "检查", onclick: run})),
+     result);
+   d.open = S.tc.open;
+   d.addEventListener("toggle", () => { S.tc.open = d.open; });
+   return d;
+ }
+ 
++// Translate only what is displayed, never the shared schema or values sent to the server.
++const zhRow = (r, field) => window.FizgigZh?.row(r.key, field, r[field]) ?? r[field];
++const zhChoice = (r, value) => window.FizgigZh?.choice(r.key, value) ?? value;
++
+ function renderSections(tab, host) {
+   host.innerHTML = "";
+   if (!S.secShut) S.secShut = {};
+@@ -302,7 +307,7 @@ function renderSections(tab, host) {
+     const head = el("div", {class: "card-title collapsible-header"}, label);
+     const show = () => {
+       const c = body.classList.contains("collapsed");
+-      label.textContent = (c ? "▶ " : "▼ ") + sec.title;
++      label.textContent = (c ? "▶ " : "▼ ") + (window.FizgigZh?.section(sec.id, sec.title) ?? sec.title);
+       card.classList.toggle("sec-open", !c);
+     };
+     head.onclick = () => { body.classList.toggle("collapsed"); S.secShut[key] = body.classList.contains("collapsed"); show(); };
+@@ -310,7 +315,7 @@ function renderSections(tab, host) {
+       body.append(el("a", {class: "sec-video", href: sec.help.href, target: "_blank", rel: "noopener"},
+         el("span", {class: "sec-video-play", text: "▶"}),
+         el("span", {class: "sec-video-text"}, el("b", {text: sec.help.text}),
+-          el("span", {class: "sec-video-sub", text: sec.help.sub || "Watch on YouTube"}))));
++          el("span", {class: "sec-video-sub", text: sec.help.sub || "在 YouTube 上观看"}))));
+     }
+     // a group's rows (form.py ROW_GROUPS) in one box where its first row is, side by side; their hints behind ?
+     const groups = {}, folds = {};
+@@ -322,7 +327,7 @@ function renderSections(tab, host) {
+         if (!f) {
+           const inner = el("div", {class: "form-fold-rows"});
+           const d = el("details", {class: "tc-box form-fold", "data-fold": r.fold},
+-            el("summary", {text: r.fold_label || r.label}), inner);
++            el("summary", {text: zhLiteral(r.fold_label) || zhRow(r, "label")}), inner);
+           S.foldOpen = S.foldOpen || {};
+           d.open = r.fold in S.foldOpen ? S.foldOpen[r.fold] : !!(r.fold_on && S.values[r.fold_on]);
+           d.addEventListener("toggle", () => { S.foldOpen[r.fold] = d.open; });
+@@ -336,15 +341,15 @@ function renderSections(tab, host) {
+       let g = groups[r.group];
+       if (!g) {
+         const inner = el("div", {class: "form-group-rows"}), help = el("div", {class: "form-group-help"});
+-        const q = el("button", {class: "form-group-q", text: "?", title: "What these do",
++        const q = el("button", {class: "form-group-q", text: "?", title: "查看这些选项的用途",
+           onclick: () => help.classList.toggle("open")});
+         const box = el("div", {class: "form-group", "data-group": r.group},
+-          el("div", {class: "form-group-head"}, el("span", {text: r.group_label}), q), inner, help);
++          el("div", {class: "form-group-head"}, el("span", {text: window.FizgigZh?.group(r.group, r.group_label) ?? r.group_label}), q), inner, help);
+         g = groups[r.group] = {box, inner, help, q};
+         body.append(box);
+       }
+       g.inner.append(row);
+-      if (r.hint) g.help.append(el("div", {}, el("b", {text: r.label.replace(/:$/, "") + ": "}), r.hint));
++      if (r.hint) g.help.append(el("div", {}, el("b", {text: zhRow(r, "label").replace(/:$/, "") + ": "}), zhRow(r, "hint")));
+     }
+     for (const g of Object.values(groups)) if (!g.help.children.length) g.q.remove();
+     // Check a trigger word: after the card's rows, above any fold of its own (the Regularisation dataset)
+@@ -354,7 +359,7 @@ function renderSections(tab, host) {
+     }
+     const card = el("div", {class: "section-card", id: "sec-" + sec.id, "data-section": sec.id}, head, body);
+     show();
+-    if (sec.extras) host.append(el("div", {class: "extras-divider", "data-extras": "1"}, el("span", {text: "✦ Extras ✦"})));
++    if (sec.extras) host.append(el("div", {class: "extras-divider", "data-extras": "1"}, el("span", {text: "✦ 额外选项 ✦"})));
+     if (sec.extras) card.classList.add("sec-extra");
+     else if (host.querySelector(".extras-divider")) card.classList.add("sec-extra");
+     host.append(card);
+@@ -396,20 +401,20 @@ function renderRow(r) {
+   const wrap = el("div", {class: "form-row kind-" + kind + (r.featured ? " row-featured" : "") +
+     (r.boxed ? " row-boxed" : "") + (r.full ? " row-full" : "") + (r.child ? " row-child" : ""), "data-key": r.key});
+   if (r.kind === "shown") {                       // a value from elsewhere (the Start tab's folder), read-only here
+-    const shownRow = el("div", {class: "field-row"}, el("span", {class: "field-label", text: r.label + ":"}),
++    const shownRow = el("div", {class: "field-row"}, el("span", {class: "field-label", text: zhRow(r, "label") + ":"}),
+       el("input", {type: "text", class: "w-path", id: "note_" + r.key, readonly: true, tabindex: -1}));
+     if (r.sets_training_folder) {                 // the training folder itself (an edit's Edited folder, #217): choosing
+-      shownRow.append(el("button", {class: "btn", text: "Choose…",          // it here sets the Start tab's
+-        title: "Pick from what is on the machine running Fizgig - it becomes the training folder on the Start tab",
++      shownRow.append(el("button", {class: "btn", text: "选择…",          // it here sets the Start tab's
++        title: "在运行 Fizgig 的设备上选择目录，并将其用作「开始」页的训练文件夹",
+         onclick: () => pick(S.imageFolder, true, (p) => {
+           $("imageFolder").value = p; $("imageFolder").dispatchEvent(new Event("change")); })}));
+     }
+     wrap.append(shownRow);
+-    if (r.hint) wrap.append(el("div", {class: "field-hint", text: r.hint}));
++    if (zhRow(r, "hint")) wrap.append(el("div", {class: "field-hint", text: zhRow(r, "hint")}));
+     return wrap;
+   }
+   if (r.kind === "note") {                        // its own text, and any the form's state writes (RefMod's tokens)
+-    if (r.label) wrap.append(el("div", {class: r.hint_labels ? "field-label" : "field-hint", text: r.label}));
++    if (zhRow(r, "label")) wrap.append(el("div", {class: r.hint_labels ? "field-label" : "field-hint", text: zhRow(r, "label")}));
+     const note = el("div", {class: "field-hint row-note" + (r.hint_labels ? " hint-lines note-lines" : ""),
+       id: "note_" + r.key});
+     if (r.note_info) note.dataset.info = "1";    // informs, in the neutral callout; a "⚠" text turns it to a warning
+@@ -427,16 +432,16 @@ function renderRow(r) {
+   if (r.kind === "check") {
+     input = el("input", {type: "checkbox", id: "f_" + r.key, onchange: (e) => set(e.target.checked)});
+     input.checked = !!v;
+-    const lab = el("label", {class: "checkbox-label"}, input, " " + r.label);
++    const lab = el("label", {class: "checkbox-label"}, input, " " + zhRow(r, "label"));
+     wrap.append(explain ? el("div", {class: "explain-line"}, lab, explain.btn) : lab);
+   } else if (r.kind === "radio") {
+     const box = el("div", {class: "radio-row"});
+     for (const c of r.choices) {
+       const rb = el("input", {type: "radio", name: "f_" + r.key, value: c, onchange: () => set(c)});
+       rb.checked = String(v) === c;
+-      box.append(el("label", {class: "checkbox-label"}, rb, " " + c));
++      box.append(el("label", {class: "checkbox-label"}, rb, " " + zhChoice(r, c)));
+     }
+-    wrap.append(el("span", {class: "field-label", text: r.label + ":"}), box);
++    wrap.append(el("span", {class: "field-label", text: zhRow(r, "label") + ":"}), box);
+     input = box;
+   } else {
+     if (r.kind === "choice") {
+@@ -448,7 +453,7 @@ function renderRow(r) {
+       const val = same || cv;
+       if (same && same !== v) S.values[r.key] = same;
+       const opts = r.choices.includes(String(val)) || !val ? r.choices : [String(val), ...r.choices];
+-      for (const c of opts) input.append(el("option", {value: c, text: c}));
++      for (const c of opts) input.append(el("option", {value: c, text: zhChoice(r, c)}));
+       input.value = String(val ?? "");
+     } else if (r.kind === "text") {
+       input = el("textarea", {id: "f_" + r.key, rows: 4, spellcheck: "false", oninput: (e) => set(e.target.value)});
+@@ -456,7 +461,7 @@ function renderRow(r) {
+     } else if (r.kind === "combo") {
+       // a dropdown of the usual values, as the desktop's, with Other… for a value of your own (a browser's
+       // suggestion list only shows what matches what's typed, so with 1.0 in the box it showed nothing)
+-      const other = el("input", {type: "text", class: "combo-other", placeholder: "Your value",
++      const other = el("input", {type: "text", class: "combo-other", placeholder: "输入自定义值",
+         oninput: (e) => set(e.target.value)});
+       input = el("select", {id: "f_" + r.key, onchange: (e) => {
+         const custom = e.target.value === "__other";
+@@ -470,14 +475,14 @@ function renderRow(r) {
+       input = el("input", {type: "text", id: "f_" + r.key, oninput: (e) => set(e.target.value)});
+       input.value = v ?? "";
+     }
+-    const row = el("div", {class: "field-row"}, el("span", {class: "field-label", text: r.label + ":"}), input);
++    const row = el("div", {class: "field-row"}, el("span", {class: "field-label", text: zhRow(r, "label") + ":"}), input);
+     if (input._other) row.append(input._other);
+     let upStatus = null;
+     if (r.kind === "path" || r.kind === "folder") {
+       const startAt = r.start === "lora" ? (S.set.input_lora_dir || S.values.LORA_OUTPUT_DIR || "") :
+         r.start === "output" ? (S.values.LORA_OUTPUT_DIR || "") :
+         r.start === "data" ? ((S.uploadRoot && S.uploadRoot.root) || S.imageFolder) : S.imageFolder;
+-      row.append(el("button", {class: "btn", text: "Choose…", title: "Pick from what is on the machine running Fizgig", onclick: () =>
++      row.append(el("button", {class: "btn", text: "选择…", title: "在运行 Fizgig 的设备上选择", onclick: () =>
+         pick(input.value || startAt, r.kind === "folder", (p) => { input.value = p; set(p); })}));
+       if (r.upload) {
+         const up = uploadButton(r, input, set);
+@@ -488,8 +493,8 @@ function renderRow(r) {
+     if (r.key === "LORA_OUTPUT_DIR") {
+       // empty = the default from Preferences; a folder picked here is this model's own (kept per model)
+       input.placeholder = "Default: " + (S.outputDefault || "output_loras inside Fizgig");
+-      row.append(el("button", {class: "btn", text: "Reset to default",
+-        title: "Back to the LoRA output folder in Preferences", onclick: () => { input.value = ""; set(""); }}));
++      row.append(el("button", {class: "btn", text: "恢复默认",
++        title: "改用偏好设置中的 LoRA 输出目录", onclick: () => { input.value = ""; set(""); }}));
+     }
+     if (r.suffix) row.append(el("span", {class: "field-hint", text: r.suffix}));
+     if (explain) row.append(explain.btn);
+@@ -507,24 +512,24 @@ function renderRow(r) {
+     (r.note_info ? " note-info" : ""), id: "note_" + r.key}));
+   const link = r.link ? el("a", {class: "inline-link", target: "_blank", rel: "noopener", href: r.link.href,
+     text: r.link.text + " →"}) : null;      // a row's guide on GitHub, under its hint
+-  if (r.hint && r.hint_labels) {                  // one spaced line per choice, "Name: what it does" with the name bold
++  if (zhRow(r, "hint") && r.hint_labels) {                  // one spaced line per choice, "Name: what it does" with the name bold
+     const h = el("div", {class: "field-hint hint-lines"});
+-    for (const line of r.hint.split("\n")) {
++    for (const line of zhRow(r, "hint").split("\n")) {
+       const at = line.indexOf(": ");
+       h.append(at > 0 ? el("div", {}, el("b", {text: line.slice(0, at) + ": "}), line.slice(at + 2))
+                       : el("div", {text: line}));
+     }
+     wrap.append(h);
+-  } else if (r.hint) {                            // a hint of several lines keeps its line breaks
+-    const h = el("div", {class: "field-hint row-hint", text: r.hint, title: "Click to read it all",
++  } else if (zhRow(r, "hint")) {                            // a hint of several lines keeps its line breaks
++    const h = el("div", {class: "field-hint row-hint", text: zhRow(r, "hint"), title: "点击查看完整说明",
+       onclick: () => h.classList.toggle("open")});
+-    if (r.hint.includes("\n")) h.style.whiteSpace = "pre-line";
++    if (zhRow(r, "hint").includes("\n")) h.style.whiteSpace = "pre-line";
+     wrap.append(h);
+   }
+   if (r.bold) wrap.append(el("div", {class: "field-hint"}, el("b", {text: r.bold})));   // a line the row stresses
+   if (link) wrap.append(el("div", {class: "field-hint"}, link));
+   if (r.warn) wrap.append(el("div", {class: "field-hint tc-warn"}, r.warn, r.warn_link ? el("a", {class: "inline-link",
+-    target: "_blank", rel: "noopener", href: r.warn_link, text: " Best values: the Reddit discussion →"}) : ""));
++    target: "_blank", rel: "noopener", href: r.warn_link, text: " 参考值：Reddit 讨论 →"}) : ""));
+   if (explain) wrap.append(explain.box);
+   return wrap;
+ }
+@@ -533,7 +538,7 @@ function renderRow(r) {
+ function explainParts(text) {
+   const box = el("div", {class: "row-explain", hidden: true});
+   for (const p of text.split("\n\n")) box.append(el("p", {text: p}));
+-  const btn = el("button", {type: "button", class: "explain-btn", title: "What this does", "aria-label": "What this does",
++  const btn = el("button", {type: "button", class: "explain-btn", title: "查看用途", "aria-label": "查看用途",
+     "aria-expanded": "false"}, el("i"));
+   btn.addEventListener("click", () => { box.hidden = !box.hidden; btn.setAttribute("aria-expanded", String(!box.hidden)); });
+   return {btn, box};
+@@ -563,14 +568,14 @@ function cadenceRow(r, wrap) {
+     onValue({key: later}, e.target.checked);
+   }});
+   tick.checked = !!S.values[later];
+-  wrap.append(el("div", {class: "cad-title", text: r.label}),
+-    el("div", {class: "cad-line"}, el("span", {text: "Every"}), num(r.key), el("span", {text: "epochs"})),
++  wrap.append(el("div", {class: "cad-title", text: zhRow(r, "label")}),
++    el("div", {class: "cad-line"}, el("span", {text: "每"}), num(r.key), el("span", {text: "轮"})),
+     el("div", {class: "cad-line", "data-part": later},
+-      el("label", {class: "cad-tick"}, tick, el("span", {text: "then from epoch"})),
++      el("label", {class: "cad-tick"}, tick, el("span", {text: "然后从第"})),
+       el("span", {class: "cad-pair"}, num(until)),
+-      el("span", {class: "cad-pair"}, el("span", {text: "every"}), num(after), el("span", {text: "epochs"}))),
++      el("span", {class: "cad-pair"}, el("span", {text: "每"}), num(after), el("span", {text: "轮"}))),
+     el("div", {class: "field-hint row-note", id: "note_" + r.key}),
+-    el("div", {class: "field-hint", "data-part": later, text: r.hint}));
++    el("div", {class: "field-hint", "data-part": later, text: zhRow(r, "hint")}));
+   return wrap;
+ }
+ 
+@@ -625,22 +630,22 @@ function splitRow(r, wrap) {
+   const lineOne = el("div", {class: "cad-line"}, one, el("span", {text: r.suffix || ""}));
+   const lineSplit = el("div", {class: "cad-line"},
+     el("span", {class: "cad-pair"}, first, el("span", {text: unit + " for the first"})),
+-    el("span", {class: "cad-pair"}, until, el("span", {text: "epochs, then"})),
++    el("span", {class: "cad-pair"}, until, el("span", {text: "轮，之后"})),
+     el("span", {class: "cad-pair"}, rest, el("span", {text: unit})));
+   const lineSlide = el("div", {class: "cad-line"},
+     el("span", {class: "cad-pair"}, sFirst, el("span", {text: unit + " until epoch"})),
+-    el("span", {class: "cad-pair"}, sHold, el("span", {text: "then slides to"})),
++    el("span", {class: "cad-pair"}, sHold, el("span", {text: "然后逐渐变为"})),
+     el("span", {class: "cad-pair"}, sRest, el("span", {text: unit + " by epoch"})),
+     el("span", {class: "cad-pair"}, sBy));
+   const lineRefresh = (r.slide || []).length > 4 ? el("div", {class: "cad-line"},
+-    el("label", {class: "cad-tick"}, sTick, el("span", {text: "then every"})),
++    el("label", {class: "cad-tick"}, sTick, el("span", {text: "之后每"})),
+     el("span", {class: "cad-pair"}, sEvery, el("span", {}, sNth, " epoch at ", sFirstEcho))) : null;
+-  const hintOne = el("div", {class: "field-hint", text: r.hint});
+-  const hintSplit = el("div", {class: "field-hint", text: r.split_hint || r.hint});
+-  const hintSlide = el("div", {class: "field-hint", text: r.slide_hint || r.hint});
++  const hintOne = el("div", {class: "field-hint", text: zhRow(r, "hint")});
++  const hintSplit = el("div", {class: "field-hint", text: r.split_hint || zhRow(r, "hint")});
++  const hintSlide = el("div", {class: "field-hint", text: r.slide_hint || zhRow(r, "hint")});
+   // other known-good numbers, bracketed above the hint; the link puts them in the boxes
+   const altSlide = r.slide_alt ? el("div", {class: "field-hint"}, "(" + r.slide_alt[0] + " ",
+-    el("a", {class: "inline-link", href: "#", text: "Click here to try them", onclick: (e) => {
++    el("a", {class: "inline-link", href: "#", text: "点击试用这些值", onclick: (e) => {
+       e.preventDefault(); onValue(r, r.slide_alt[1]); show(); }}), ".)") : null;
+   function show() {
+     const m = modeOf();
+@@ -665,12 +670,12 @@ function splitRow(r, wrap) {
+   const sync = el("input", {type: "hidden", id: "f_" + r.key});    // syncInputs (a preset, Last Train) redraws it
+   sync._sync = show;
+   sTick.addEventListener("change", () => { mem.slideTick = sTick.checked; });
+-  wrap.append(el("div", {class: "cad-title", text: r.label}), pills, lineOne, lineSplit, lineSlide, ...(lineRefresh ? [lineRefresh] : []),
++  wrap.append(el("div", {class: "cad-title", text: zhRow(r, "label")}), pills, lineOne, lineSplit, lineSlide, ...(lineRefresh ? [lineRefresh] : []),
+     hintOne, hintSplit, ...(altSlide ? [altSlide] : []),
+     hintSlide, sync,
+     el("div", {class: "field-hint row-note", id: "note_" + r.key}));
+   if (r.warn) wrap.append(el("div", {class: "field-hint tc-warn"}, r.warn, r.warn_link ? el("a", {class: "inline-link",
+-    target: "_blank", rel: "noopener", href: r.warn_link, text: " Best values: the Reddit discussion →"}) : ""));
++    target: "_blank", rel: "noopener", href: r.warn_link, text: " 参考值：Reddit 讨论 →"}) : ""));
+   show();
+   return wrap;
+ }
+@@ -686,15 +691,14 @@ function writeCaptions(getText) {
+         ext: S.values.DATASET_CAPTION_EXT || ".txt", overwrite});
+       if (res.exists) {
+         msg.replaceChildren(document.createTextNode(`${res.exists} of the ${res.total} photos already have a ` +
+-          "caption. "), el("button", {class: "btn btn-sm btn-danger", text: "Replace them", onclick: () => write(true)}));
++          "caption. "), el("button", {class: "btn btn-sm btn-danger", text: "替换已有标注", onclick: () => write(true)}));
+         return;
+       }
+-      msg.textContent = `Captions written for ${res.written} photos.`;
++      msg.textContent = `已为 ${res.written} 张照片写入标注。`;
+     } catch (e) { msg.textContent = e.message; }
+   };
+-  return {button: el("button", {class: "btn", text: "Write captions", onclick: () => write(false),
+-    title: "Saves the first line above as the caption (.txt) of every photo in the training folder, so every pair "
+-         + "trains on it. Photos that already have a caption are left alone unless you choose to replace them."}), msg};
++  return {button: el("button", {class: "btn", text: "写入标注", onclick: () => write(false),
++    title: "将上方首行写入训练目录每张图片的 .txt 标注。除非选择替换，否则保留已经存在的标注。"}), msg};
+ }
+ 
+ function promptLines(r, wrap) {
+@@ -708,10 +712,10 @@ function promptLines(r, wrap) {
+   new ResizeObserver(() => boxes().forEach(grow)).observe(list);     // shown at last, or a wider window
+   const renumber = () => list.querySelectorAll(".prompt-num").forEach((n, i) => { n.textContent = i + 1; });
+   function line(text, after) {
+-    const box = el("textarea", {rows: 1, spellcheck: "false", "aria-label": "Prompt"});
++    const box = el("textarea", {rows: 1, spellcheck: "false", "aria-label": "提示词"});
+     box.value = text;
+     const item = el("div", {class: "prompt-line"}, el("span", {class: "prompt-num"}), box,
+-      el("button", {class: "prompt-del", text: "×", title: "Remove this prompt", tabindex: -1, onclick: () => {
++      el("button", {class: "prompt-del", text: "×", title: "移除此条提示词", tabindex: -1, onclick: () => {
+         if (boxes().length > 1) item.remove(); else box.value = "";
+         renumber(); save();
+       }}));
+@@ -759,20 +763,20 @@ function promptLines(r, wrap) {
+   }
+   const sync = el("input", {type: "hidden", id: "f_" + r.key});    // syncInputs (a preset, Last Train) redraws it
+   sync._sync = draw;
+-  const add = el("button", {class: "btn btn-sm", text: r.key === "SAMPLE_PROMPT" ? "+ Add prompt" : "+ Add a line",
++  const add = el("button", {class: "btn btn-sm", text: r.key === "SAMPLE_PROMPT" ? "+ 添加提示词" : "+ 添加一行",
+     onclick: () => {
+       const last = list.lastElementChild;
+       line("", last).focus(); renumber(); save();
+     }});
+   const actions = el("div", {class: "prompt-actions"}, add);
+-  wrap.append(el("span", {class: "field-label", text: r.label + ":"}), list, actions, sync);
++  wrap.append(el("span", {class: "field-label", text: zhRow(r, "label") + ":"}), list, actions, sync);
+   if (r.action === "write_captions") {            // the Edit instruction: its first line as the photos' caption
+     const w = writeCaptions(() => String(S.values[r.key] ?? ""));
+     actions.append(w.button);
+     wrap.append(w.msg);
+   }
+   if (r.key === "SAMPLE_PROMPT") wrap.append(promptSetsBar(r, draw));
+-  if (r.hint) wrap.append(el("div", {class: "field-hint", text: r.hint}));
++  if (zhRow(r, "hint")) wrap.append(el("div", {class: "field-hint", text: zhRow(r, "hint")}));
+   wrap.append(el("div", {class: "field-hint row-note", id: "note_" + r.key}));
+   draw();
+   return wrap;
+@@ -781,58 +785,58 @@ function promptLines(r, wrap) {
+ // the Samples tab's prompt sets (#267): saved prompts, shared by every model, loaded in place of the ones here (a
+ // change goes to the run going now as any edit does, while Change the previews of the run going now is ticked)
+ function promptSetsBar(r, draw) {
+-  const pick = el("select", {"aria-label": "Prompt set"});
++  const pick = el("select", {"aria-label": "提示词组"});
+   const ask = el("div"), msg = el("span", {class: "field-hint"});
+-  const load = el("button", {class: "btn btn-sm", text: "Load", onclick: async () => {
++  const load = el("button", {class: "btn btn-sm", text: "加载", onclick: async () => {
+     try {
+       const d = await api("/api/prompt_set", {name: pick.value});
+       onValue(r, d.prompts); draw();
+-      msg.textContent = `Loaded ${pick.value}: ${d.prompts.split("\n").length} prompt(s).`;
++      msg.textContent = `已加载 ${pick.value}：${d.prompts.split("\n").length} 条提示词。`;
+     } catch (e) { msg.textContent = e.message; }
+   }});
+-  const del = el("button", {class: "btn btn-sm", text: "Delete", onclick: () => {
++  const del = el("button", {class: "btn btn-sm", text: "删除", onclick: () => {
+     const name = pick.value;
+-    ask.replaceChildren(el("div", {class: "field-row"}, el("span", {class: "field-hint", text: `Delete the set ${name}?`}),
+-      el("button", {class: "btn btn-sm btn-danger", text: "Delete", onclick: async () => {
+-        try { fill((await api("/api/prompt_set/delete", {name})).sets); msg.textContent = `Deleted ${name}.`; }
++    ask.replaceChildren(el("div", {class: "field-row"}, el("span", {class: "field-hint", text: `删除提示词组 ${name}？`}),
++      el("button", {class: "btn btn-sm btn-danger", text: "删除", onclick: async () => {
++        try { fill((await api("/api/prompt_set/delete", {name})).sets); msg.textContent = `已删除 ${name}。`; }
+         catch (e) { msg.textContent = e.message; }
+         ask.replaceChildren();
+       }}),
+-      el("button", {class: "btn btn-sm", text: "Cancel", onclick: () => ask.replaceChildren()})));
++      el("button", {class: "btn btn-sm", text: "取消", onclick: () => ask.replaceChildren()})));
+   }});
+   const fill = (sets, chosen) => {
+-    pick.replaceChildren(el("option", {value: "", text: sets.length ? "Choose a set…" : "No saved sets yet"}),
++    pick.replaceChildren(el("option", {value: "", text: sets.length ? "选择一组…" : "还没有保存提示词组"}),
+       ...sets.map((n) => el("option", {value: n, text: n})));
+     pick.value = sets.includes(chosen) ? chosen : "";
+     load.disabled = del.disabled = !pick.value;
+   };
+   pick.addEventListener("change", () => { load.disabled = del.disabled = !pick.value; ask.replaceChildren(); });
+-  const saveAs = el("button", {class: "btn btn-sm", text: "Save as set…", onclick: () => {
++  const saveAs = el("button", {class: "btn btn-sm", text: "保存为一组…", onclick: () => {
+     if (ask.childNodes.length) { ask.replaceChildren(); return; }
+-    const name = el("input", {type: "text", class: "w-path", placeholder: "A name for these prompts", value: pick.value});
++    const name = el("input", {type: "text", class: "w-path", placeholder: "提示词组名称", value: pick.value});
+     const note = el("span", {class: "field-hint"});
+     const save = async (overwrite) => {
+       const n = name.value.trim();
+-      if (!n) { note.textContent = "Type a name first."; return; }
++      if (!n) { note.textContent = "请先输入名称。"; return; }
+       try {
+         const d = await api("/api/prompt_set/save", {name: n, prompts: S.values[r.key] || "", overwrite: !!overwrite});
+         if (d.exists) {
+           note.replaceChildren(document.createTextNode(`There's a set called ${n} already. `),
+-            el("button", {class: "btn btn-sm btn-danger", text: "Replace it", onclick: () => save(true)}));
++            el("button", {class: "btn btn-sm btn-danger", text: "覆盖", onclick: () => save(true)}));
+           return;
+         }
+         fill(d.sets, n); ask.replaceChildren();
+-        msg.textContent = `Saved ${n}: every model's Samples tab can load it.`;
++        msg.textContent = `已保存 ${n}，各模型的预览页均可加载。`;
+       } catch (e) { note.textContent = e.message; }
+     };
+     name.addEventListener("keydown", (e) => { if (e.key === "Enter") save(false); });
+     ask.replaceChildren(el("div", {class: "field-row"}, name,
+-      el("button", {class: "btn btn-sm btn-primary", text: "Save", onclick: () => save(false)}),
+-      el("button", {class: "btn btn-sm", text: "Cancel", onclick: () => ask.replaceChildren()}), note));
++      el("button", {class: "btn btn-sm btn-primary", text: "保存", onclick: () => save(false)}),
++      el("button", {class: "btn btn-sm", text: "取消", onclick: () => ask.replaceChildren()}), note));
+     name.focus();
+   }});
+   api("/api/prompt_sets").then((d) => fill(d.sets)).catch(() => fill([]));
+-  return el("div", {}, el("div", {class: "field-row"}, el("span", {class: "field-label", text: "Prompt sets:"}), pick,
++  return el("div", {}, el("div", {class: "field-row"}, el("span", {class: "field-label", text: "提示词组："}), pick,
+     load, saveAs, del, msg), ask);
+ }
+ 
+@@ -842,11 +846,11 @@ function blockPicker(r, wrap) {
+   const ticks = {};
+   const put = (m) => { onValue(r, m); for (const [id, t] of Object.entries(ticks)) t.checked = !!m[id]; count(); };
+   const n = el("span", {class: "field-hint"});
+-  const count = () => { const m = S.values[r.key] || {}; n.textContent = `${Object.values(m).filter(Boolean).length} chosen`; };
++  const count = () => { const m = S.values[r.key] || {}; n.textContent = `已选 ${Object.values(m).filter(Boolean).length} 项`; };
+   const all = (on) => { const m = {}; for (const g of r.groups) for (const b of g.blocks) m[b.id] = on; put(m); };
+-  wrap.append(el("div", {class: "field-row block-head"}, el("b", {text: "Select blocks to train:"}),
+-    el("button", {class: "btn btn-sm", text: "All", onclick: () => all(true)}),
+-    el("button", {class: "btn btn-sm", text: "None", onclick: () => all(false)}),
++  wrap.append(el("div", {class: "field-row block-head"}, el("b", {text: "选择要训练的模型块："}),
++    el("button", {class: "btn btn-sm", text: "全部", onclick: () => all(true)}),
++    el("button", {class: "btn btn-sm", text: "无", onclick: () => all(false)}),
+     ...Object.entries(r.areas || {}).map(([name, ids]) => el("button", {class: "btn btn-sm", text: name, onclick: () => {
+       const m = {}; for (const g of r.groups) for (const b of g.blocks) m[b.id] = ids.includes(b.id); put(m); }})), n));
+   for (const g of r.groups) {
+@@ -900,7 +904,7 @@ function startResumeNote(live) {
+       ", not begin a new run: the Resume Training box holds it. " :
+       `The Resume Training box holds ${name}, which isn't a saved state: pick the state folder itself (named like ` +
+       "my_lora-000012-state), or clear it. "}),
+-    el("button", {class: "btn btn-sm", type: "button", text: "Clear it: start a new run", onclick: () => {
++    el("button", {class: "btn btn-sm", type: "button", text: "清空，并开始新任务", onclick: () => {
+       S.values.RESUME_TRAINING = ""; syncInputs(["RESUME_TRAINING"]); saveStateSoon(); startResumeNote(false); }}));
+ }
+ 
+@@ -941,7 +945,7 @@ function fillCombo(sel, choices, v, labels) {
+   const val = v == null ? "" : String(v);
+   const opts = val && !choices.includes(val) ? [...choices, val] : choices;
+   opts.forEach((c, i) => sel.append(el("option", {value: c, text: (labels && labels[i]) || c})));
+-  sel.append(el("option", {value: "__other", text: "Other…"}));
++  sel.append(el("option", {value: "__other", text: "其他…"}));
+   sel.value = val || (choices[0] ?? "");
+ }
+ 
+@@ -983,7 +987,7 @@ async function refreshState() {
+     // its own label (not one of the advanced rows inside it)
+     const lab = row.querySelector(":scope > .field-row > .field-label"), rowDef = (S.fam.form.sections.flatMap((s) => s.rows)
+       .find((r) => r && r.key === k));
+-    if (lab && rowDef) lab.textContent = ((S.state.labels || {})[k] || rowDef.label) + ":";
++    if (lab && rowDef) lab.textContent = (zhLiteral((S.state.labels || {})[k]) || zhRow(rowDef, "label")) + ":";
+     // a control of several values greys and hides each of its parts by its own key
+     row.querySelectorAll("input,select,textarea,button").forEach((i) => { i.disabled = disabled.has(i.dataset.field || k); });
+     row.querySelectorAll("[data-part]").forEach((p) => { p.style.display = hidden.has(p.dataset.part) ? "none" : ""; });
+@@ -993,7 +997,7 @@ async function refreshState() {
+       if (rb.value in off) rb.disabled = true;
+       const lab = rb.closest("label");
+       lab.classList.toggle("choice-off", rb.disabled);
+-      lab.title = off[rb.value] || "";
++      lab.title = zhLiteral(off[rb.value]) || "";
+     });
+     // a greyed box shows what that run will really use (the Distilled's steps / CFG), the form's own value kept
+     const shown = (S.state.shown || {})[k], box = $("f_" + k);
+@@ -1024,8 +1028,9 @@ async function refreshState() {
+                         : el("div", {text: line});
+         }));
+       } else {
+-        n.textContent = S.state.notes[k] || "";
+-        if (n.dataset.info) n.classList.toggle("note-info", !n.textContent.startsWith("⚠"));
++        const note = S.state.notes[k] || "";
++        n.textContent = k === "REFMOD_TOKENS" ? (window.FizgigZh?.refmodTokens(note) ?? note) : zhLiteral(note);
++        if (n.dataset.info) n.classList.toggle("note-info", !note.startsWith("⚠"));
+       }
+       const act = (S.state.actions || {})[k];      // a hint's one-click change (the desktop's: Use 1e-4)
+       if (act) n.append(" ", el("button", {class: "btn btn-sm", text: act.label, onclick: () => {
+@@ -1127,14 +1132,14 @@ async function renderPresets() {
+   if (fam !== S.family) return;
+   sel.innerHTML = "";
+   // the preset last picked shows (a first visit applies the first, as the desktop); "Choose a preset…" before any
+-  sel.append(el("option", {value: "", text: "Choose a preset…"}));
+-  for (const n of list.builtin) sel.append(el("option", {value: n, text: n}));
+-  if (list.user.length) sel.append(el("optgroup", {label: "Your presets"}, ...list.user.map((n) => el("option", {value: n, text: n}))));
++  sel.append(el("option", {value: "", text: "选择预设…"}));
++  for (const n of list.builtin) sel.append(el("option", {value: n, text: zhLiteral(n)}));
++  if (list.user.length) sel.append(el("optgroup", {label: "你的预设"}, ...list.user.map((n) => el("option", {value: n, text: n}))));
+   const names = [...list.builtin, ...list.user];
+   sel.value = names.includes(S.values.__preset) ? S.values.__preset : "";
+   // the note a model gives one of its presets (MiniMax H3's rank 16: for larger datasets), beside the box
+   const note = () => { $("presetNote").textContent = [(Object.fromEntries(S.fam.preset_notes || []))[sel.value] || "",
+-    S.presetBack && S.presetBack === sel.value ? "The normal view starts clean: your settings are back to this preset." : ""]
++    S.presetBack && S.presetBack === sel.value ? "已返回普通视图，设置已重置为此预设。" : ""]
+     .filter(Boolean).join(" "); };
+   note();
+   sel.onchange = async () => {
+diff --git a/src/fizgig/web/static/index.html b/src/fizgig/web/static/index.html
+index fc420c7..79a65d9 100644
+--- a/src/fizgig/web/static/index.html
++++ b/src/fizgig/web/static/index.html
+@@ -773,9 +684,9 @@
+           <div class="tab-banner">
+-            <h1>Samples</h1>
+-            <p>Previews made while the model trains, so you can watch it learn and pick the best checkpoint.</p>
++            <h1>训练预览</h1>
++            <p>查看训练过程中生成的预览，对比效果并挑选检查点。</p>
+           </div>
+           <div class="section-card model-strip">
+-            <div class="card-content"><div class="field-row"><span class="field-label">Model:</span>
++            <div class="card-content"><div class="field-row"><span class="field-label">模型：</span>
+               <select class="w-combo-lg family-pick"></select>
+-              <span class="field-hint">The same choice as the Start tab's: change it here or there.</span></div></div>
++              <span class="field-hint">与「开始」页的模型选择同步。</span></div></div>
+           </div>
+@@ -784,4 +695,4 @@
+           <div class="section-card" id="galleryCard">
+-            <div class="card-title">Previews so far</div>
+-            <div class="card-desc" id="galleryInfo">The newest first, from the current run's output folder.</div>
++            <div class="card-title">已生成的预览</div>
++            <div class="card-desc" id="galleryInfo">读取当前任务的输出目录，最新的预览排在最前。</div>
+             <div class="field-hint tc-warn" id="galleryError"></div>
+@@ -789,11 +700,11 @@
+               <div class="field-row gallery-controls" id="galleryControls" style="display:none">
+-                <span class="field-label">Run:</span><select id="galleryRun" class="w-combo"></select>
++                <span class="field-label">任务：</span><select id="galleryRun" class="w-combo"></select>
+                 <span class="seg" id="galleryView">
+-                  <button class="btn btn-sm" data-view="list">Newest first</button>
+-                  <button class="btn btn-sm" data-view="grid">Prompt × epoch</button></span>
+-                <button class="btn btn-sm" id="likBtn" title="For a person or character LoRA: scores the face in every preview against three photos of your subject from the training images (on the CPU - training keeps the GPU). Faces only: judge a style or object LoRA, and overbaking and skin on any LoRA, by eye.">🎯 Likeness…</button>
+-                <button class="btn btn-sm" id="styBtn" title="For a style LoRA: how close each preview is to your training pictures' look as a whole (texture, palette, line and medium more than who is in it), 0-100%. On the CPU; downloads DINOv2 (about 350 MB) the first time.">🎨 Style score</button>
+-                <button class="btn btn-sm" id="rvBtn" title="Scrub this run epoch by epoch, one prompt at a time; play it, save a frame or a clip">🎞 Visualiser</button>
++                  <button class="btn btn-sm" data-view="list">最新优先</button>
++                  <button class="btn btn-sm" data-view="grid">提示词 × 轮次</button></span>
++                <button class="btn btn-sm" id="likBtn" title="适用于人物或角色 LoRA。将每张预览的人脸与你训练集的 3 张参考图比较；使用 CPU，不占用训练 GPU。只评估人脸，风格、物体、过拟合程度和皮肤细节请目测。">🎯 人脸相似度…</button>
++                <button class="btn btn-sm" id="styBtn" title="适用于风格 LoRA。比较预览与整组训练图的纹理、色板、线条和媒介，评分 0–100%。使用 CPU，首次会下载 DINOv2（约 350 MB）。">🎨 风格评分</button>
++                <button class="btn btn-sm" id="rvBtn" title="按轮次浏览同一条提示词的结果，可播放或保存单帧和片段">🎞 轮次浏览器</button>
+                 <span class="field-hint" id="likStatus"></span>
+-                <button class="btn btn-sm" id="likResume" style="display:none" title="The scorer stopped before finishing (the app was closed mid-scoring): finishes the previews and measures the ceiling.">↻ Resume</button>
++                <button class="btn btn-sm" id="likResume" style="display:none" title="上次关闭应用时评分尚未完成，可继续分析剩余预览，并计算参考上限。">↻ 继续</button>
+                 <span class="field-hint" id="styStatus"></span>

@@ -1,0 +1,473 @@
+diff --git a/src/fizgig/web/static/app.js b/src/fizgig/web/static/app.js
+index ec55b97..5b5cc1a 100644
+--- a/src/fizgig/web/static/app.js
++++ b/src/fizgig/web/static/app.js
+@@ -5054,7 +5044,7 @@ function pfPhotosDraw() {
+   $("pfPhotos").replaceChildren(...S.pf.photos.map((p, i) => el("span", {class: "pf-photo", title: p},
+     el("img", {src: `/api/thumb?path=${encodeURIComponent(p)}&t=${encodeURIComponent(TOKEN)}`, alt: ""}),
+     el("button", {class: "btn btn-sm", text: "×", onclick: () => { S.pf.photos.splice(i, 1); pfPhotosDraw(); pfRemember(); }}))));
+-  if (!S.pf.photos.length) $("pfPhotos").append(el("span", {class: "field-hint", text: "None (picture change only)"}));
++  if (!S.pf.photos.length) $("pfPhotos").append(el("span", {class: "field-hint", text: "无（仅比较画面变化）"}));
+ }
+ 
+ async function pfLora(p, fresh) {
+@@ -5094,8 +5084,8 @@ async function profilerPoll() {
+   $("pfBar").style.width = running ? (p && p[1] ? `${Math.round(100 * p[0] / p[1])}%` : "100%") : st.state === "done" ? "100%" : "0";
+   $("pfBar").parentElement.classList.toggle("indeterminate", running && !(p && p[1]));
+   const res = st.result;
+-  $("pfStatus").textContent = running ? st.text : st.state === "done" ? "Done." : st.state === "stopped" ? "Stopped." :
+-    st.state === "failed" ? "Error - see below." : "";
++  $("pfStatus").textContent = running ? st.text : st.state === "done" ? "已完成。" : st.state === "stopped" ? "已停止。" :
++    st.state === "failed" ? "出错，详见下方。" : "";
+   const log = $("pfLog");
+   const atEnd = log.scrollTop + log.clientHeight >= log.scrollHeight - 30;
+   log.textContent = [...st.log.filter((l) => !/^INFO:/.test(l)), ...(res ? ["", ...res.lines] : []), ...(st.state === "failed" ? ["", st.error] : [])].join("\n");
+@@ -5113,11 +5103,11 @@ function wireProfiler() {
+   $("pfFamily").addEventListener("change", renderChoiceRefresh);
+   $("pfLora").addEventListener("change", () => pfLora($("pfLora").value.trim(), true));
+   const up = uploadButton({kind: "path", key: "PROFILER_LORA", accept: ".safetensors"}, $("pfLora"), (p) => pfLora(p, true));
+-  $("pfLoraBtns").replaceChildren(el("button", {class: "btn", text: "Choose…", onclick: () =>
++  $("pfLoraBtns").replaceChildren(el("button", {class: "btn", text: "选择…", onclick: () =>
+     pick($("pfLora").value || loraStart(), false, (p) => pfLora(p, true))}), up.btn, up.status);
+   const addPhoto = (p) => { if (S.pf.photos.length < 3 && !S.pf.photos.includes(p)) S.pf.photos.push(p); pfPhotosDraw(); pfRemember(); };
+   const pup = uploadButton({kind: "path", key: "PROFILER_PHOTO", accept: "image/*"}, el("input", {type: "text"}), addPhoto);
+-  $("pfPhotoBtns").replaceChildren(el("button", {class: "btn btn-sm", text: "Choose…", onclick: () => {
++  $("pfPhotoBtns").replaceChildren(el("button", {class: "btn btn-sm", text: "选择…", onclick: () => {
+     // the Samples gallery's picker (as LoRA Royale's), from the photos' folder; Choose folder… points it anywhere
+     const dir = (p) => p.replace(/[\\/][^\\/]*$/, "");
+     const folder = S.pf.photos.length ? dir(S.pf.photos[0]) : S.imageFolder || refStart() || "";
+@@ -5146,7 +5136,7 @@ function exMode(mode) {
+   S.ex.mode = mode;
+   document.querySelectorAll("#exModes .ry-tab").forEach((b) => b.classList.toggle("active", b.dataset.exmode === mode));
+   document.querySelectorAll("#tab-extract .section-card[data-exmode]").forEach((c) => c.classList.toggle("ex-off", c.dataset.exmode !== mode));
+-  $("exRun").textContent = mode === "ft" ? "Extract LoRAs" : "Extract LoRA";
++  $("exRun").textContent = mode === "ft" ? "提取多个 LoRA" : "提取 LoRA";
+   exRemember();
+ }
+ 
+@@ -5198,9 +5188,9 @@ async function extractFamily(key, preset) {
+   box.replaceChildren();
+   if (r.presets.length) {
+     const tick = (on) => box.querySelectorAll("input[type=checkbox]").forEach((c) => { c.checked = on; });
+-    box.append(el("div", {class: "field-row"}, el("span", {class: "field-label", text: "Select blocks:"}),
+-      el("button", {class: "btn btn-sm", text: "All", onclick: () => tick(true)}),
+-      el("button", {class: "btn btn-sm", text: "None", onclick: () => tick(false)}),
++    box.append(el("div", {class: "field-row"}, el("span", {class: "field-label", text: "选择块："}),
++      el("button", {class: "btn btn-sm", text: "全部", onclick: () => tick(true)}),
++      el("button", {class: "btn btn-sm", text: "无", onclick: () => tick(false)}),
+       ...r.presets.filter((p) => p.blocks.length).map((p) => el("button", {class: "btn btn-sm", text: p.name, onclick: () =>
+         box.querySelectorAll("input[type=checkbox]").forEach((c) => { c.checked = p.blocks.includes(c.value); })}))));
+     for (const g of r.groups)
+@@ -5243,7 +5233,7 @@ async function extractRun() {
+     try {
+       await api("/api/extract/finetune", {base: $("exFtBase").value.trim(), tuned: $("exFtTuned").value.trim(),
+         out_dir: $("exFtOut").value.trim(), name: $("exFtName").value.trim(), ranks, identity: $("exFtId").checked});
+-      $("exStatus").textContent = "Extracting…";
++      $("exStatus").textContent = "正在提取…";
+       $("exDone").replaceChildren();
+       exRemember();
+       extractPoll();
+@@ -5252,15 +5242,15 @@ async function extractRun() {
+   }
+   const custom = $("exPreset").value === "Custom";
+   const blocks = custom ? [...$("exCustom").querySelectorAll("input:checked")].map((c) => c.value) : [];
+-  if (custom && !blocks.length) { $("exStatus").textContent = "Custom is selected but no blocks are ticked."; return; }
++  if (custom && !blocks.length) { $("exStatus").textContent = "已选择「自定义」，但未勾选任何块。"; return; }
+   const rank = Number($("exRank").value);
+-  if (!Number.isInteger(rank) || rank < 1) { $("exStatus").textContent = "Target rank is a whole number, 1 or more."; return; }
++  if (!Number.isInteger(rank) || rank < 1) { $("exStatus").textContent = "目标秩必须为大于等于 1 的整数。"; return; }
+   try {
+     const r = await api("/api/extract/run", {family: $("exFamily").value, source: $("exSource").value.trim(),
+       name: $("exName").value.trim(), out_dir: $("exOutDir").value.trim(), rank,
+       preset: custom || !(S.ex.info.presets || []).length ? "" : $("exPreset").value, blocks,
+       identity: !!S.ex.info.identity && $("exId").checked});
+-    $("exStatus").textContent = `Extracting to ${r.output}…`;
++    $("exStatus").textContent = `正在提取到 ${r.output}…`;
+     $("exDone").replaceChildren();
+     extractPoll();
+   } catch (e) { $("exStatus").textContent = e.message; }
+@@ -5278,15 +5268,15 @@ async function extractPoll() {
+   $("exBar").style.width = running ? (p && p[1] ? `${Math.round(100 * (p[0] + 1) / p[1])}%` : "100%") : st.state === "done" ? "100%" : "0";
+   $("exBar").parentElement.classList.toggle("indeterminate", running && !(p && p[1]));
+   $("exLog").textContent = st.log.join("\n");
+-  if (running && p) $("exStatus").textContent = S.ex.mode === "ft" ? `SVD: layer ${p[0]} of ${p[1]}…` : `SVD: ${p[0] + 1} of ${p[1]} layers…`;
++  if (running && p) $("exStatus").textContent = S.ex.mode === "ft" ? `SVD：第 ${p[0]}／${p[1]} 层…` : `SVD：已处理 ${p[0] + 1}／${p[1]} 层…`;
+   if (st.state === "done") {
+     const outs = st.outputs && st.outputs.length ? st.outputs : [st.output];
+-    $("exStatus").textContent = outs.length > 1 ? `Saved ${outs.length} LoRAs in ${outs[0].replace(/[\\/][^\\/]*$/, "")}` : `Saved ${outs[0]}`;
++    $("exStatus").textContent = outs.length > 1 ? `已保存 ${outs.length} 个 LoRA 到 ${outs[0].replace(/[\\/][^\\/]*$/, "")}` : `已保存 ${outs[0]}`;
+     if (!$("exDone").children.length) for (const o of outs) $("exDone").append(el("a", {class: "btn btn-sm btn-primary", download: "",
+-      text: outs.length > 1 ? "Download r" + ((o.match(/_r(\d+)\.safetensors$/i) || [])[1] || "") : "Download",
++      text: outs.length > 1 ? "Download r" + ((o.match(/_r(\d+)\.safetensors$/i) || [])[1] || "") : "下载",
+       href: `/api/download?path=${encodeURIComponent(o)}&t=${encodeURIComponent(TOKEN)}`}));
+   }
+-  if (st.state === "failed") $("exStatus").textContent = `The extraction failed: ${st.error}`;
++  if (st.state === "failed") $("exStatus").textContent = `提取失败：${st.error}`;
+   if (running && $("tab-extract").classList.contains("active")) S.ex.poll = setTimeout(extractPoll, 500);
+ }
+ 
+@@ -5307,7 +5297,7 @@ function wireExtract() {
+   });
+   $("exSource").addEventListener("change", () => extractSource($("exSource").value.trim()));
+   const up = uploadButton({kind: "path", key: "EXTRACT_SOURCE", accept: ".safetensors"}, $("exSource"), extractSource);
+-  $("exSourceBtns").replaceChildren(el("button", {class: "btn", text: "Choose…", onclick: () =>
++  $("exSourceBtns").replaceChildren(el("button", {class: "btn", text: "选择…", onclick: () =>
+     pick($("exSource").value || loraStart(), false, extractSource)}), up.btn, up.status);
+   $("exOutPick").addEventListener("click", () => pick($("exOutDir").value, true, (p) => { $("exOutDir").value = p; }));
+   $("exRun").addEventListener("click", extractRun);
+@@ -5315,7 +5305,7 @@ function wireExtract() {
+   for (const [id, host] of [["exFtBase", "exFtBaseBtns"], ["exFtTuned", "exFtTunedBtns"]]) {
+     const set = (p) => { $(id).value = p; exRemember(); };
+     const up = uploadButton({kind: "path", key: "EXTRACT_" + id, accept: ".safetensors"}, $(id), set);
+-    $(host).replaceChildren(el("button", {class: "btn", text: "Choose…", onclick: () => pick($(id).value || S.outputDefault, false, set)}),
++    $(host).replaceChildren(el("button", {class: "btn", text: "选择…", onclick: () => pick($(id).value || S.outputDefault, false, set)}),
+       up.btn, up.status);
+     $(id).addEventListener("change", exRemember);
+   }
+@@ -5334,11 +5324,11 @@ function mdWire() {
+   S.md.wired = true;
+   $("mdStandard").replaceChildren(...MD_FIELDS.map(([k, label]) => el("div", {class: "field-row"},
+     el("span", {class: "field-label", text: label + ":"}), el("input", {type: "text", class: "w-path", "data-key": k}))),
+-  el("div", {class: "field-row"}, el("span", {class: "field-label", text: "Description:"}),
++  el("div", {class: "field-row"}, el("span", {class: "field-label", text: "描述："}),
+     el("textarea", {rows: 4, "data-key": "modelspec.description"})));
+   const load = (p) => { $("mdPath").value = p; mdLoad(p); };
+   const up = uploadButton({kind: "path", key: "METADATA_FILE", accept: ".safetensors"}, $("mdPath"), load);
+-  $("mdPathBtns").replaceChildren(el("button", {class: "btn", text: "Choose…", onclick: () => pick($("mdPath").value || loraStart(), false, load)}),
++  $("mdPathBtns").replaceChildren(el("button", {class: "btn", text: "选择…", onclick: () => pick($("mdPath").value || loraStart(), false, load)}),
+     up.btn, up.status);
+   $("mdPath").addEventListener("change", () => mdLoad($("mdPath").value.trim()));
+   const setThumb = async (p) => {
+@@ -5346,7 +5336,7 @@ function mdWire() {
+     catch (e) { $("mdSaveMsg").textContent = e.message; }
+   };
+   const tup = uploadButton({kind: "path", key: "METADATA_THUMB", accept: "image/*"}, el("input", {type: "text"}), setThumb);
+-  $("mdThumbBtns").replaceChildren(el("button", {class: "btn", text: "Replace…", onclick: () => pick(S.imageFolder, false, setThumb)}),
++  $("mdThumbBtns").replaceChildren(el("button", {class: "btn", text: "替换…", onclick: () => pick(S.imageFolder, false, setThumb)}),
+     tup.btn, tup.status);
+   $("mdThumbClear").addEventListener("click", () => { S.md.thumb = null; mdThumb(); });
+   $("mdAdd").addEventListener("click", () => mdRow("", ""));
+@@ -5356,13 +5346,13 @@ function mdWire() {
+ 
+ function mdThumb() {
+   $("mdThumb").replaceChildren(S.md.thumb && String(S.md.thumb).startsWith("data:image") ?
+-    el("img", {src: S.md.thumb, alt: "thumbnail"}) : document.createTextNode("(no thumbnail)"));
++    el("img", {src: S.md.thumb, alt: "缩略图"}) : document.createTextNode("(no thumbnail)"));
+ }
+ 
+ function mdRow(k, v) {
+-  const row = el("div", {class: "md-row"}, el("input", {type: "text", class: "md-key", value: k, placeholder: "key"}),
+-    el("input", {type: "text", class: "md-val", value: v, placeholder: "value"}),
+-    el("button", {class: "btn btn-sm", text: "✕", title: "Remove this field", onclick: () => row.remove()}));
++  const row = el("div", {class: "md-row"}, el("input", {type: "text", class: "md-key", value: k, placeholder: "键"}),
++    el("input", {type: "text", class: "md-val", value: v, placeholder: "值"}),
++    el("button", {class: "btn btn-sm", text: "✕", title: "移除此字段", onclick: () => row.remove()}));
+   $("mdCustom").append(row);
+ }
+ 
+@@ -5381,13 +5371,13 @@ async function mdLoad(p) {
+   $("mdCustom").replaceChildren();
+   for (const k of Object.keys(meta).filter((k) => !std.has(k)).sort()) mdRow(k, meta[k]);
+   const n = Object.keys(meta).length;
+-  $("mdStatus").textContent = `Loaded - ${n} metadata key${n !== 1 ? "s" : ""} found.`;
++  $("mdStatus").textContent = `已加载，共找到 ${n} 个元数据键。`;
+   $("mdSaveMsg").textContent = "";
+   $("mdDest").value = "";
+ }
+ 
+ async function mdSave(dest, overwrite) {
+-  if (!S.md.path) { $("mdSaveMsg").textContent = "Load a .safetensors file first."; return; }
++  if (!S.md.path) { $("mdSaveMsg").textContent = "请先加载 .safetensors 文件。"; return; }
+   const meta = {};
+   $("mdCustom").querySelectorAll(".md-row").forEach((r) => {
+     const k = r.querySelector(".md-key").value.trim();
+@@ -5396,20 +5386,20 @@ async function mdSave(dest, overwrite) {
+   document.querySelectorAll("#mdStandard [data-key]").forEach((i) => { if (i.value.trim()) meta[i.dataset.key] = i.value.trim(); });
+   if (S.md.thumb) meta["modelspec.thumbnail"] = S.md.thumb;
+   if (!dest && !overwrite) {                      // the file itself: say so first, as the desktop asks
+-    $("mdSaveMsg").replaceChildren(el("span", {text: `Save the changes into ${S.md.path}? `}),
+-      el("button", {class: "btn btn-sm btn-primary", text: "Save", onclick: () => mdSave("", true)}));
++    $("mdSaveMsg").replaceChildren(el("span", {text: `将修改保存到 ${S.md.path} 吗？ `}),
++      el("button", {class: "btn btn-sm btn-primary", text: "保存", onclick: () => mdSave("", true)}));
+     return;
+   }
+-  $("mdSaveMsg").textContent = "Saving…";
++  $("mdSaveMsg").textContent = "正在保存…";
+   try {
+     const r = await api("/api/metadata/save", {path: S.md.path, dest, meta, overwrite: !!overwrite});
+     if (r.exists) {
+-      $("mdSaveMsg").replaceChildren(el("span", {text: "That file is there already. "}),
+-        el("button", {class: "btn btn-sm btn-danger", text: "Replace it", onclick: () => mdSave(dest, true)}));
++      $("mdSaveMsg").replaceChildren(el("span", {text: "文件已存在。 "}),
++        el("button", {class: "btn btn-sm btn-danger", text: "覆盖", onclick: () => mdSave(dest, true)}));
+       return;
+     }
+     if (dest) { $("mdPath").value = r.dest; await mdLoad(r.dest); }       // the copy is the file being edited now
+-    $("mdSaveMsg").textContent = `Saved ${r.dest}`;
++    $("mdSaveMsg").textContent = `已保存 ${r.dest}`;
+   } catch (e) { $("mdSaveMsg").textContent = e.message; }
+ }
+ 
+@@ -5437,7 +5427,7 @@ function lossChart(curve) {
+   t.textContent = pts.map((p) => `epoch ${p[0]}: ${p[1]}`).join("\n");
+   svg.append(t);
+   return el("div", {class: "loss-chart-box"}, svg, el("span", {class: "field-hint",
+-    text: `Loss by epoch: ${ys[0]} → ${ys[ys.length - 1]} · lowest ${best[1]} at epoch ${best[0]}`}));
++    text: `各轮损失：${ys[0]} → ${ys[ys.length - 1]}，最低 ${best[1]}（第 ${best[0]} 轮）`}));
+ }
+ 
+ // ---- the loss graph: a run's loss at every step (the trainer's .fizgig_loss_<name>.jsonl), with smoothing, a log
+diff --git a/src/fizgig/web/static/index.html b/src/fizgig/web/static/index.html
+index fc420c7..79a65d9 100644
+--- a/src/fizgig/web/static/index.html
++++ b/src/fizgig/web/static/index.html
+@@ -1307,14 +1209,13 @@
+           <div class="tab-banner">
+-            <h1>Profiler</h1>
+-            <p>See what a LoRA actually does: how much each block changes the picture, which carry the likeness (a person
+-              LoRA) and which cause bleed, and how much rank it really uses. Studio shows every report inline when it loads the same LoRA.</p>
++            <h1>性能分析</h1>
++            <p>分析 LoRA 各块如何改变画面、哪些影响人脸相似度或造成串脸，以及实际使用了多少秩。工作室加载同一 LoRA 时可直接查看报告。</p>
+           </div>
+           <div class="section-card">
+-            <div class="card-title">LoRA File</div>
++            <div class="card-title">LoRA 文件</div>
+             <div class="card-content">
+-              <div class="field-row"><span class="field-label">Model:</span><select id="pfFamily" class="w-combo"></select>
+-                <span class="field-hint">Choosing a LoRA switches to its model.</span></div>
++              <div class="field-row"><span class="field-label">模型：</span><select id="pfFamily" class="w-combo"></select>
++                <span class="field-hint">选择 LoRA 会自动切到对应模型。</span></div>
+               <div class="field-row" id="pfRenderChoice" style="display:none"></div>
+-              <div class="field-row"><span class="field-label">LoRA:</span>
+-                <input type="text" id="pfLora" class="w-path" placeholder="the LoRA to profile (.safetensors)"><span id="pfLoraBtns"></span></div>
++              <div class="field-row"><span class="field-label">LoRA：</span>
++                <input type="text" id="pfLora" class="w-path" placeholder="要分析的 LoRA（.safetensors）"><span id="pfLoraBtns"></span></div>
+             </div>
+@@ -1322,26 +1223,19 @@
+           <div class="section-card">
+-            <div class="card-title">What to measure</div>
+-            <div class="card-desc">Find out what each block of the LoRA does: it renders the LoRA, then again with each block
+-              group switched off, and reports how much each changes the picture and, with subject photos, carries the likeness
+-              and causes bleed (the LoRA showing up without its trigger, e.g. other people taking your subject's
+-              face). Weights only is instant and shows how much rank the LoRA
+-              really uses.</div>
++            <div class="card-title">分析内容</div>
++            <div class="card-desc">先生成完整的 LoRA 结果，再逐组关闭模型块，量化画面变化。提供主体参考图时还会测人脸相似度和串脸，即没有触发词时 LoRA 仍影响画面。「仅权重」可快速查看有效秩。</div>
+             <div class="card-content">
+-              <div class="field-row"><span class="field-label">Mode:</span>
+-                <label class="radio-label"><input type="radio" name="pfMode" value="weights"> Weights only (instant)</label>
+-                <label class="radio-label"><input type="radio" name="pfMode" value="quick" checked> Quick (1 seed)</label>
+-                <label class="radio-label"><input type="radio" name="pfMode" value="thorough"> Thorough (2 seeds, steadier)</label></div>
++              <div class="field-row"><span class="field-label">模式：</span>
++                <label class="radio-label"><input type="radio" name="pfMode" value="weights"> 仅权重（即时）</label>
++                <label class="radio-label"><input type="radio" name="pfMode" value="quick" checked> 快速（1 个种子）</label>
++                <label class="radio-label"><input type="radio" name="pfMode" value="thorough"> 仔细（2 个种子，更稳定）</label></div>
+               <div id="pfRender">
+-                <div class="field-row"><span class="field-label">Prompt:</span><input type="text" id="pfPrompt" class="w-path"
+-                  placeholder='with the trigger word, e.g. "zwxem, a portrait photo of a woman" or "zwxem, a harbour at dusk"'></div>
+-                <div class="field-row"><span class="field-label">Bleed check:</span><input type="text" id="pfClass" class="w-path"
+-                  placeholder="optional: the same prompt WITHOUT the trigger"></div>
+-                <div class="field-hint pf-hint">With the LoRA loaded the bleed check should still look like the base model's
+-                  picture; the report shows which blocks pull it toward your LoRA.</div>
+-                <div class="field-row"><span class="field-label">Subject photos:</span><span id="pfPhotos"></span>
+-                  <span id="pfPhotoBtns"></span><button class="btn btn-sm" id="pfPhotosClear">Clear</button></div>
+-                <div class="field-hint pf-hint">Optional, for a person LoRA: three photos of the subject turn on the likeness
+-                  and bleed scores (face recognition). Taken from the run's sample gallery when it has them. For a style or
+-                  object LoRA, leave it empty: the report measures picture change.</div>
+-                <div class="field-row"><span class="field-label">Size:</span>
++                <div class="field-row"><span class="field-label">提示词：</span><input type="text" id="pfPrompt" class="w-path"
++                  placeholder='含触发词，例如 zwxem, a portrait photo of a woman'></div>
++                <div class="field-row"><span class="field-label">串脸检查：</span><input type="text" id="pfClass" class="w-path"
++                  placeholder="可选，填写去掉触发词的同一提示词"></div>
++                <div class="field-hint pf-hint">加载 LoRA 后，串脸检查的图片仍应接近基础模型。报告会显示哪些块使其更像 LoRA 的结果。</div>
++                <div class="field-row"><span class="field-label">主体照片：</span><span id="pfPhotos"></span>
++                  <span id="pfPhotoBtns"></span><button class="btn btn-sm" id="pfPhotosClear">清空</button></div>
++                <div class="field-hint pf-hint">人物 LoRA 可选用 3 张主体照片，人脸识别会评估相似度和串脸；如有训练预览，会从其中取图。风格或物体 LoRA 留空，报告只测量画面变化。</div>
++                <div class="field-row"><span class="field-label">尺寸：</span>
+                   <select id="pfSize" class="w-combo st-small-select"><option>512</option><option selected>768</option><option>1024</option></select></div>
+@@ -1351,7 +1245,7 @@
+           <div class="section-card">
+-            <div class="card-title"><span>Run</span><span class="run-badge" id="pfBadge"></span></div>
++            <div class="card-title"><span>执行</span><span class="run-badge" id="pfBadge"></span></div>
+             <div class="card-content">
+-              <div class="field-row"><button class="btn btn-primary" id="pfRun">Profile LoRA</button>
+-                <button class="btn" id="pfStop" disabled>Stop</button>
+-                <a class="btn" id="pfReport" target="_blank" rel="noopener" style="display:none">📊 Open report</a>
++              <div class="field-row"><button class="btn btn-primary" id="pfRun">分析 LoRA</button>
++                <button class="btn" id="pfStop" disabled>停止</button>
++                <a class="btn" id="pfReport" target="_blank" rel="noopener" style="display:none">📊 打开报告</a>
+                 <span class="field-hint" id="pfStatus"></span></div>
+@@ -1799,33 +1659,26 @@
+           <div class="tab-banner">
+-            <h1>Extract</h1>
+-            <p>Make a LoRA from a LoRA or from a full fine-tune: exact weight SVD, straight from the files - no model loaded.</p>
++            <h1>提取</h1>
++            <p>从 LoRA 或全量微调模型提取 LoRA。直接读取文件做精确权重 SVD，无需加载模型。</p>
+           </div>
+           <div class="ry-tabs" id="exModes">
+-            <button class="ry-tab" data-exmode="lora" title="A LoRA reduced to a lower rank, or to some of its blocks">From a LoRA</button>
+-            <button class="ry-tab" data-exmode="ft" title="A full fine-tune as ordinary LoRAs: its difference from the base it started from">From a fine-tune</button>
++            <button class="ry-tab" data-exmode="lora" title="降低 LoRA 的秩，或仅保留部分块">从 LoRA 提取</button>
++            <button class="ry-tab" data-exmode="ft" title="将全量微调模型相对原基础模型的差值提取为普通 LoRA">从全量微调模型提取</button>
+           </div>
+           <div class="section-card" data-exmode="ft">
+-            <div class="card-title">Fine-tune to LoRA</div>
+-            <div class="card-desc">Turn a full fine-tuned checkpoint into ordinary LoRAs you can share and stack, by extracting its
+-              difference from the base it started from. Both files must be the same model. The base is whatever the fine-tune
+-              started from: if you continued a run, it's the checkpoint you continued from.</div>
++            <div class="card-title">全量微调转 LoRA</div>
++            <div class="card-desc">将全量微调检查点相对基础模型的差异提取为可分享、可叠加的普通 LoRA。两个文件必须是同一模型；如果微调从已有检查点续训，就用当时续训的检查点作为基础。</div>
+             <div class="card-content">
+-              <div class="field-row"><span class="field-label">Base checkpoint:</span>
+-                <input type="text" id="exFtBase" class="w-path" placeholder="the model the fine-tune started from"><span id="exFtBaseBtns"></span></div>
+-              <div class="field-row"><span class="field-label">Trained checkpoint:</span>
+-                <input type="text" id="exFtTuned" class="w-path" placeholder="the fine-tune's checkpoint"><span id="exFtTunedBtns"></span></div>
+-              <div class="field-row"><span class="field-label">Ranks:</span><span id="exFtRanks" class="st-inline"></span></div>
+-              <div class="field-row"><label class="checkbox-label"><input type="checkbox" id="exFtId"> Identity mode</label>
+-                <span class="field-hint">For a person or character: the identity blocks keep 4x the rank, so the
+-                  likeness survives a smaller file (MOSS-Image blocks 24-35, Qwen Image 2.1 blocks 10-14; other models
+-                  extract as normal). Saved with _id in the name.</span></div>
+-              <div class="field-hint ex-ft-hint">One LoRA per ticked rank, all from a single SVD pass - four ranks cost about what one
+-                does. Higher ranks stay closer to the fine-tune and make bigger files; on a three-subject Krea 2 run, 64 was
+-                indistinguishable from the fine-tune. It runs on the GPU: free it first if a training run or a Studio preview is
+-                using the card.</div>
+-              <div class="field-row"><span class="field-label">Name:</span>
++              <div class="field-row"><span class="field-label">基础检查点：</span>
++                <input type="text" id="exFtBase" class="w-path" placeholder="全量微调开始时使用的模型"><span id="exFtBaseBtns"></span></div>
++              <div class="field-row"><span class="field-label">训练后检查点：</span>
++                <input type="text" id="exFtTuned" class="w-path" placeholder="全量微调后的检查点"><span id="exFtTunedBtns"></span></div>
++              <div class="field-row"><span class="field-label">秩：</span><span id="exFtRanks" class="st-inline"></span></div>
++              <div class="field-row"><label class="checkbox-label"><input type="checkbox" id="exFtId"> 身份保留模式</label>
++                <span class="field-hint">适用于人物和角色。身份块保留 4 倍秩，让较小文件仍能保留相似度（MOSS-Image 第 24–35 块、Qwen Image 2.1 第 10–14 块，其他模型照常提取）。文件名带 _id。</span></div>
++              <div class="field-hint ex-ft-hint">每个勾选的秩导出一个 LoRA，共用一次 SVD；选四种秩的计算量与选一种接近。秩越高越接近微调结果，文件也越大；在一次三主体 Krea 2 训练中，秩 64 与全量微调效果难以区分。此操作使用 GPU，请先结束占用显卡的训练或工作室预览。</div>
++              <div class="field-row"><span class="field-label">名称：</span>
+                 <input type="text" id="exFtName" class="w-path" value="extracted">
+-                <span class="field-hint">saved as &lt;name&gt;_&lt;time&gt;_r&lt;rank&gt;.safetensors</span></div>
+-              <div class="field-row"><span class="field-label">Output folder:</span>
+-                <input type="text" id="exFtOut" class="w-path"><button class="btn" id="exFtOutPick">Choose…</button></div>
++                <span class="field-hint">保存为 &lt;name&gt;_&lt;time&gt;_r&lt;rank&gt;.safetensors</span></div>
++              <div class="field-row"><span class="field-label">输出目录：</span>
++                <input type="text" id="exFtOut" class="w-path"><button class="btn" id="exFtOutPick">选择…</button></div>
+             </div>
+@@ -1833,12 +1686,12 @@
+           <div class="section-card" data-exmode="lora">
+-            <div class="card-title">Source &amp; Output</div>
++            <div class="card-title">来源与输出</div>
+             <div class="card-content">
+-              <div class="field-row"><span class="field-label">Model:</span><select id="exFamily" class="w-combo"></select>
+-                <span class="field-hint">Choosing a LoRA switches to its model.</span></div>
+-              <div class="field-row"><span class="field-label">Source LoRA:</span>
+-                <input type="text" id="exSource" class="w-path" placeholder="the LoRA to reduce (.safetensors)"><span id="exSourceBtns"></span></div>
+-              <div class="field-row"><span class="field-label">Output name:</span>
++              <div class="field-row"><span class="field-label">模型：</span><select id="exFamily" class="w-combo"></select>
++                <span class="field-hint">选择 LoRA 会自动切到对应模型。</span></div>
++              <div class="field-row"><span class="field-label">源 LoRA：</span>
++                <input type="text" id="exSource" class="w-path" placeholder="要降低秩的 LoRA（.safetensors）"><span id="exSourceBtns"></span></div>
++              <div class="field-row"><span class="field-label">输出名称：</span>
+                 <input type="text" id="exName" class="w-path" placeholder="name.safetensors"></div>
+-              <div class="field-row"><span class="field-label">Output folder:</span>
+-                <input type="text" id="exOutDir" class="w-path"><button class="btn" id="exOutPick">Choose…</button></div>
++              <div class="field-row"><span class="field-label">输出目录：</span>
++                <input type="text" id="exOutDir" class="w-path"><button class="btn" id="exOutPick">选择…</button></div>
+             </div>
+@@ -1846,6 +1699,6 @@
+           <div class="section-card" id="exPresetCard" data-exmode="lora">
+-            <div class="card-title">Preset</div>
+-            <div class="card-desc">Which blocks to keep. Custom picks them one by one.</div>
++            <div class="card-title">预设</div>
++            <div class="card-desc">选择保留哪些块；选择「自定义」可逐块指定。</div>
+             <div class="card-content">
+-              <div class="field-row"><span class="field-label">Extract preset:</span><select id="exPreset" class="w-combo"></select></div>
++              <div class="field-row"><span class="field-label">提取预设：</span><select id="exPreset" class="w-combo"></select></div>
+               <div id="exCustom" style="display:none"></div>
+@@ -1854,12 +1707,11 @@
+           <div class="section-card" data-exmode="lora">
+-            <div class="card-title">Options</div>
+-            <div class="card-desc">Target rank: the rank the extracted LoRA keeps (its strongest directions). Pick one or type
+-              any number, such as the Profiler's "Rank holding 95%".</div>
++            <div class="card-title">选项</div>
++            <div class="card-desc">目标秩决定提取后保留的最强方向数量。可选一个或输入任意数值，例如性能分析报告的「保留 95% 的秩」。</div>
+             <div class="card-content">
+-              <div class="field-row"><span class="field-label">Target rank:</span>
++              <div class="field-row"><span class="field-label">目标秩：</span>
+                 <select id="exRankPick" class="w-combo st-small-select"><option>1</option><option>2</option>
+                   <option selected>4</option><option>8</option><option>16</option><option>32</option><option>64</option>
+-                  <option>128</option><option value="__other">Other…</option></select>
+-                <input id="exRank" type="number" min="1" step="1" value="4" class="ex-rank" placeholder="Rank"></div>
+-              <div class="field-row" id="exIdRow"><label class="checkbox-label"><input type="checkbox" id="exId"> Identity mode</label>
++                  <option>128</option><option value="__other">其他…</option></select>
++                <input id="exRank" type="number" min="1" step="1" value="4" class="ex-rank" placeholder="秩"></div>
++              <div class="field-row" id="exIdRow"><label class="checkbox-label"><input type="checkbox" id="exId"> 身份保留模式</label>
+                 <span class="field-hint" id="exIdHint"></span></div>
+@@ -1868,5 +1720,5 @@
+           <div class="section-card">
+-            <div class="card-title"><span>Run</span><span class="run-badge" id="exBadge"></span></div>
++            <div class="card-title"><span>执行</span><span class="run-badge" id="exBadge"></span></div>
+             <div class="card-content">
+-              <div class="field-row"><button class="btn btn-primary" id="exRun">Extract LoRA</button>
++              <div class="field-row"><button class="btn btn-primary" id="exRun">提取 LoRA</button>
+                 <span class="field-hint" id="exStatus"></span><span id="exDone"></span></div>
+@@ -1880,13 +1732,11 @@
+           <div class="tab-banner">
+-            <h1>Metadata</h1>
+-            <p>View and edit the SAI ModelSpec metadata in a .safetensors file - title, author, description, trigger
+-              phrase, thumbnail and anything else ComfyUI's model browser reads. Any .safetensors file, not just ones
+-              Fizgig trained.</p>
++            <h1>元数据</h1>
++            <p>查看和编辑 .safetensors 的 SAI ModelSpec 元数据，如标题、作者、描述、触发短语和缩略图。支持任何 .safetensors，包括非 Fizgig 训练的文件。</p>
+           </div>
+           <div class="section-card">
+-            <div class="card-title">File</div>
++            <div class="card-title">文件</div>
+             <div class="card-content">
+-              <div class="field-row"><span class="field-label">File:</span>
+-                <input type="text" id="mdPath" class="w-path" placeholder="any .safetensors file"><span id="mdPathBtns"></span></div>
+-              <div class="field-hint" id="mdStatus">No file loaded.</div>
++              <div class="field-row"><span class="field-label">文件：</span>
++                <input type="text" id="mdPath" class="w-path" placeholder="任意 .safetensors 文件"><span id="mdPathBtns"></span></div>
++              <div class="field-hint" id="mdStatus">未加载文件。</div>
+             </div>
+@@ -1894,4 +1744,4 @@
+           <div class="section-card">
+-            <div class="card-title">Standard Fields</div>
+-            <div class="card-desc">The fields ComfyUI's model browser (and other spec-aware tools) show specially.</div>
++            <div class="card-title">标准字段</div>
++            <div class="card-desc">ComfyUI 模型浏览器及其他兼容工具会识别这些字段。</div>
+             <div class="card-content" id="mdStandard"></div>
+@@ -1899,8 +1749,7 @@
+           <div class="section-card">
+-            <div class="card-title">Thumbnail</div>
+-            <div class="card-desc">The picture ComfyUI shows as card art. Fizgig embeds the latest training sample when it
+-              trains a LoRA - replace or clear it here for any file.</div>
++            <div class="card-title">缩略图</div>
++            <div class="card-desc">ComfyUI 将此图用作卡片封面。训练 LoRA 时 Fizgig 会嵌入最新预览，可在此替换或清除。</div>
+             <div class="card-content">
+-              <div id="mdThumb" class="md-thumb field-hint">(no thumbnail)</div>
+-              <div class="field-row"><span id="mdThumbBtns"></span><button class="btn" id="mdThumbClear">Clear</button></div>
++              <div id="mdThumb" class="md-thumb field-hint">（无缩略图）</div>
++              <div class="field-row"><span id="mdThumbBtns"></span><button class="btn" id="mdThumbClear">清空</button></div>
+             </div>
+@@ -1908,15 +1757,14 @@
+           <div class="section-card">
+-            <div class="card-title">Custom Fields</div>
+-            <div class="card-desc">Anything else in the file - kept as it is unless you change it here, so nothing is dropped
+-              on save. Add your own keys too; tools that don't know them just ignore them.</div>
++            <div class="card-title">自定义字段</div>
++            <div class="card-desc">文件里的其他字段会保留，除非在此编辑。可自定义键，不认识这些键的工具会忽略它们。</div>
+             <div class="card-content"><div id="mdCustom"></div>
+-              <div class="field-row"><button class="btn btn-sm" id="mdAdd">+ Add field</button></div></div>
++              <div class="field-row"><button class="btn btn-sm" id="mdAdd">+ 添加字段</button></div></div>
+           </div>
+           <div class="section-card">
+-            <div class="card-title">Save</div>
++            <div class="card-title">保存</div>
+             <div class="card-content">
+-              <div class="field-row"><button class="btn btn-primary" id="mdSave">Save</button>
+-                <span class="field-hint">or save a copy as</span>
+-                <input type="text" id="mdDest" class="w-path" placeholder="another .safetensors path">
+-                <button class="btn" id="mdSaveAs">Save as</button></div>
++              <div class="field-row"><button class="btn btn-primary" id="mdSave">保存</button>
++                <span class="field-hint">或另存副本至</span>
++                <input type="text" id="mdDest" class="w-path" placeholder="另一个 .safetensors 路径">
++                <button class="btn" id="mdSaveAs">另存为</button></div>
+               <div class="field-hint" id="mdSaveMsg"></div>

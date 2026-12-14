@@ -1,0 +1,603 @@
+diff --git a/src/fizgig/web/static/app.js b/src/fizgig/web/static/app.js
+index ec55b97..5b5cc1a 100644
+--- a/src/fizgig/web/static/app.js
++++ b/src/fizgig/web/static/app.js
+@@ -4633,8 +4624,7 @@ function rySourceChanged() {
+   const ep = document.querySelector('#ryTabs .ry-tab[data-ry="epochs"]');
+   ep.classList.toggle("ry-tab-off", single);
+   ep.setAttribute("aria-disabled", single ? "true" : "false");
+-  ep.title = single ? "Epochs compares a training run's epochs: choose Training folder (compare epochs) as the " +
+-    "Source above." : "Every epoch of the run on one seed, crossfaded";
++  ep.title = single ? "要对比各轮，请先在上方来源中选择「训练目录（比较轮次）」。" : "使用同种子生成各轮，再渐变对比";
+   ryShowTool(S.ry.tool || rySaved().tool || "epochs");
+ }
+ 
+@@ -4676,7 +4666,7 @@ function ryPtRange() {
+ function ryPtWords() {
+   const w = ryPtRange();
+   $("ryPWords").textContent = w.length >= 2 ? "Waypoints:  " + w.join("  →  ") : w.length ?
+-    "Pick a Start/End that span at least two waypoints." : "Add at least two comma-separated custom words to travel between.";
++    "请设置起止值，使范围至少涵盖两个途经点。" : "请至少输入两个用逗号分隔的自定义词。";
+   $("ryPDrift").disabled = $("ryPVary").checked;
+ }
+ 
+@@ -4708,12 +4698,12 @@ async function rySheet(confirm) {
+       width: Number($("ryCW").value), height: Number($("ryCH").value), row_labels: $("ryCRows").checked, brand: $("ryCTag").checked});
+     if (r.confirm) {                  // a big sheet: say so first, as the desktop does
+       $("ryCStatus").replaceChildren(document.createTextNode(r.confirm + " "),
+-        el("button", {class: "btn btn-sm", text: "Render it", onclick: () => rySheet(true)}));
++        el("button", {class: "btn btn-sm", text: "开始生成", onclick: () => rySheet(true)}));
+       return;
+     }
+     if (r.family !== $("ryFamily").value) await royaleFamily(r.family);
+     $("ryCSheet").style.display = "none";
+-    $("ryCStatus").textContent = "Starting…";    // the Render it button goes, so the poll's progress shows (#215)
++    $("ryCStatus").textContent = "正在启动…";    // the Render it button goes, so the poll's progress shows (#215)
+     ryRemember(); ryTravelPoll();
+   } catch (e) { $("ryCStatus").textContent = e.message; }
+ }
+@@ -4758,19 +4748,19 @@ function ryScScrub(sc) {
+   if (!f.length) return;
+   const i = Math.max(0, Math.min(Number(sc.querySelector(".ry-scrub").value), f.length - 1));
+   sc.querySelector("img").src = `/api/royale/travel/image?mode=${sc.dataset.mode}&i=${f[i].i}&g=${sc._gen}&t=${encodeURIComponent(TOKEN)}`;
+-  sc.querySelector(".ry-label").textContent = `Frame ${i + 1}/${f.length}    ${f[i].label}`;
++  sc.querySelector(".ry-label").textContent = `第 ${i + 1}／${f.length} 帧    ${f[i].label}`;
+ }
+ 
+ async function ryScSave(sc, fmt) {
+   const mode = sc.dataset.mode, p = RY_MODES[mode], msg = sc.querySelector(".ry-sc-msg");
+   const f = sc._frames || [], i = Math.max(0, Math.min(Number(sc.querySelector(".ry-scrub").value), f.length - 1));
+-  msg.textContent = "Saving…";
++  msg.textContent = "正在保存…";
+   try {
+     const r = fmt === "frame" ? await api("/api/royale/travel/frame", {mode, i: f[i].i, out_dir: $("ryOut").value.trim()}) :
+       await api("/api/royale/travel/save", {mode, format: fmt, out_dir: $("ryOut").value.trim(), speed: $(p + "Speed").value,
+         loop: $(p + "Loop").checked, badge: $(p + "Badge").checked, tag: $(p + "Tag").checked, deflicker: $(p + "Deflicker").value});
+-    msg.replaceChildren(el("span", {text: `Saved ${r.path} `}), el("a", {class: "btn btn-sm", download: r.path.split(/[\\/]/).pop(),
+-      text: "Download", href: `/api/media?path=${encodeURIComponent(r.path)}&t=${encodeURIComponent(TOKEN)}`}));
++    msg.replaceChildren(el("span", {text: `已保存 ${r.path} `}), el("a", {class: "btn btn-sm", download: r.path.split(/[\\/]/).pop(),
++      text: "下载", href: `/api/media?path=${encodeURIComponent(r.path)}&t=${encodeURIComponent(TOKEN)}`}));
+   } catch (e) { msg.textContent = e.message; }
+ }
+ 
+@@ -4781,7 +4771,7 @@ async function wireRoyaleTravel() {
+   }));
+   const setSingle = (p) => { $("rySingle").value = p; ryRemember(); };
+   const up = uploadButton({kind: "path", key: "ROYALE_SINGLE", accept: ".safetensors"}, $("rySingle"), setSingle);
+-  $("rySingleBtns").replaceChildren(el("button", {class: "btn", text: "Choose…", onclick: () => pick($("rySingle").value || loraStart(), false, setSingle)}),
++  $("rySingleBtns").replaceChildren(el("button", {class: "btn", text: "选择…", onclick: () => pick($("rySingle").value || loraStart(), false, setSingle)}),
+     up.btn, up.status);
+   for (const [mode, p] of Object.entries(RY_MODES)) {
+     $(p + "Go").addEventListener("click", () => ryTravel(mode));
+@@ -4802,7 +4792,7 @@ async function wireRoyaleTravel() {
+   });
+   $("ryCSave").addEventListener("click", async () => {
+     try { const r = await api("/api/royale/travel/save", {mode: "sheet", out_dir: $("ryOut").value.trim()});
+-      $("ryCMsg").textContent = `Saved ${r.path}`; } catch (e) { $("ryCMsg").textContent = e.message; }
++      $("ryCMsg").textContent = `已保存 ${r.path}`; } catch (e) { $("ryCMsg").textContent = e.message; }
+   });
+   $("ryCImg").addEventListener("click", () => window.open($("ryCImg").src, "_blank"));
+   $("rySDice").addEventListener("click", () => { $("rySA").value = Math.floor(Math.random() * 1e6); $("rySB").value = Math.floor(Math.random() * 1e6); });
+@@ -4860,7 +4850,7 @@ async function royaleScan() {
+   const r = await api("/api/royale/scan?folder=" + encodeURIComponent(f)).catch(() => ({summary: ""}));
+   $("ryScan").textContent = r.summary || "";
+   const n = (r.starred || []).length;              // #401: the epochs starred in the Samples gallery
+-  $("ryMaxStarred").textContent = n ? `Starred (${n})` : "Starred";
++  $("ryMaxStarred").textContent = n ? `已收藏（${n}）` : "已收藏";
+ }
+ 
+ async function royaleRender() {
+@@ -4871,7 +4861,7 @@ async function royaleRender() {
+       max: $("ryMax").value, from: $("ryFrom").value.trim(), to: $("ryTo").value.trim()});
+     if (r.family !== $("ryFamily").value) {         // the checkpoints are another model's: follow them (as the desktop)
+       await royaleFamily(r.family);
+-      $("ryStatus").textContent = `Switched to ${$("ryFamily").selectedOptions[0].text} to match the checkpoints.`;
++      $("ryStatus").textContent = `已切换到 ${$("ryFamily").selectedOptions[0].text}，以匹配检查点。`;
+     }
+     S.ry.items = []; S.ry.shown = -1; S.ry.scores = {}; S.ry.best = null;
+     $("ryLikeStatus").textContent = ""; $("ryBest").disabled = true;
+@@ -4886,7 +4876,7 @@ async function royalePoll() {
+   try { st = await api("/api/royale/status"); } catch (e) { return; }
+   const running = st.state === "rendering";
+   $("ryRender").disabled = running; $("ryStop").disabled = !running;
+-  $("rySetupBadge").textContent = running ? "Rendering" : "";
++  $("rySetupBadge").textContent = running ? "正在生成" : "";
+   $("rySetupBadge").dataset.state = running ? "running" : "idle";
+   const done = st.items.filter((x) => x.png).length;
+   $("ryBar").style.width = running ? `${Math.round(100 * Math.max(done, 0.3) / Math.max(st.total, 1))}%` : "0";
+@@ -4935,13 +4925,13 @@ function royaleGrid() {
+ function royaleCurrent() { return Math.max(0, Math.min(Math.round(Number($("ryScrub").value)), S.ry.items.length - 1)); }
+ 
+ async function royaleScore() {
+-  $("ryLikeStatus").textContent = "Scoring… (the first run loads the face model)";
++  $("ryLikeStatus").textContent = "正在评分…（首次需加载人脸模型）";
+   $("ryLikePeak").textContent = "";
+   try {
+     const r = await api("/api/royale/score", {refs: S.ry.likeRefs || []});
+     S.ry.scores = r.scores; S.ry.best = r.best;
+     royaleGrid();
+-    if (r.best == null) { $("ryLikeStatus").textContent = "No faces detected in the renders or subject photos. Likeness needs a face: for a style or object LoRA, judge the epochs by eye."; $("ryBest").disabled = true; return; }
++    if (r.best == null) { $("ryLikeStatus").textContent = "生成图或主体照片中没有检测到人脸，无法评分。风格或物体 LoRA 请目测各轮。"; $("ryBest").disabled = true; return; }
+     $("ryBest").disabled = false;
+     $("ryLikeStatus").textContent = `Best: ${ryLabel(r.best).toLowerCase()} (${r.scores[r.best].toFixed(3)})` +
+       (r.no_face ? `  (${r.no_face} no-face)` : "") +
+@@ -4956,7 +4946,7 @@ function ryLikeShow() {
+   const refs = S.ry.likeRefs || [];
+   $("ryLikeRefs").replaceChildren(...(refs.length ? refs.map((p) => el("img", {title: p, alt: "",
+     src: `/api/thumb?path=${encodeURIComponent(p)}&t=${encodeURIComponent(TOKEN)}`}))
+-    : [el("span", {class: "field-hint", text: "None chosen"})]));
++    : [el("span", {class: "field-hint", text: "尚未选择"})]));
+ }
+ 
+ function royaleBest() {
+@@ -4966,12 +4956,12 @@ function royaleBest() {
+ 
+ async function royaleExport(likeness) {
+   const say = likeness ? $("ryLikeStatus") : $("ryExportStatus");
+-  say.textContent = likeness ? "Building likeness clip…" : "Building frames…";
++  say.textContent = likeness ? "正在生成相似度片段…" : "正在生成帧…";
+   try {
+     const r = await api("/api/royale/export", {likeness, format: $("ryFmt").value, speed: $("rySpeed").value,
+       loop: $("ryLoop").checked, ticker: $("ryTicker").checked, tag: $("ryTag").checked, out_dir: $("ryOut").value.trim()});
+-    say.replaceChildren(el("span", {text: `Saved ${r.frames} frames → ${r.path} `}),
+-      el("a", {class: "btn btn-sm", download: r.path.split(/[\\/]/).pop(), text: "Download",
++    say.replaceChildren(el("span", {text: `已保存 ${r.frames} 帧 → ${r.path} `}),
++      el("a", {class: "btn btn-sm", download: r.path.split(/[\\/]/).pop(), text: "下载",
+         href: `/api/media?path=${encodeURIComponent(r.path)}&t=${encodeURIComponent(TOKEN)}`}));
+   } catch (e) { say.textContent = e.message + (/codec|writer/i.test(e.message) ? " Try the GIF format instead." : ""); }
+ }
+@@ -4999,7 +4989,7 @@ function wireRoyale() {
+   $("tab-royale").addEventListener("click", (e) => { if (e.target.matches('[id$="Go"]')) setTimeout(ryTravelPoll, 400); });
+   $("ryUnload").addEventListener("click", async () => {
+     await api("/api/studio/reset", {});            // the shared GPU worker quits (Studio's Unload)
+-    $("ryStatus").textContent = "Model unloaded - the renders stay here until the next render.";
++    $("ryStatus").textContent = "模型已卸载；结果会保留到下次生成。";
+   });
+   $("ryScrub").addEventListener("input", royaleScrub);
+   $("ryScore").addEventListener("click", held($("ryScore"), royaleScore));
+@@ -5007,15 +4997,15 @@ function wireRoyale() {
+   $("ryExport").addEventListener("click", held($("ryExport"), () => royaleExport(false)));
+   $("ryLikeExport").addEventListener("click", held($("ryLikeExport"), () => royaleExport(true)));
+   $("ryStills").addEventListener("click", held($("ryStills"), async () => {
+-    $("ryExportStatus").textContent = "Saving stills…";
++    $("ryExportStatus").textContent = "正在保存静帧…";
+     try { const r = await api("/api/royale/stills", {out_dir: $("ryOut").value.trim()});
+-      $("ryExportStatus").textContent = `Saved ${r.saved.length} stills → ${$("ryOut").value.trim()}`; }
++      $("ryExportStatus").textContent = `已保存 ${r.saved.length} 张静帧 → ${$("ryOut").value.trim()}`; }
+     catch (e) { $("ryExportStatus").textContent = e.message; }
+   }));
+   $("ryPromote").addEventListener("click", held($("ryPromote"), async () => {
+     try { const r = await api("/api/royale/promote", {i: royaleCurrent(), out_dir: $("ryOut").value.trim(),
+       name: $("ryPromoteName").value.trim()});
+-      $("ryPromoteStatus").textContent = `Saved ${ryLabel(S.ry.items[royaleCurrent()].label).toLowerCase()} → ${r.path}`; }
++      $("ryPromoteStatus").textContent = `已保存 ${ryLabel(S.ry.items[royaleCurrent()].label).toLowerCase()} → ${r.path}`; }
+     catch (e) { $("ryPromoteStatus").textContent = e.message; }
+   }));
+ }
+diff --git a/src/fizgig/web/static/index.html b/src/fizgig/web/static/index.html
+index fc420c7..79a65d9 100644
+--- a/src/fizgig/web/static/index.html
++++ b/src/fizgig/web/static/index.html
+@@ -1366,32 +1260,31 @@
+             <h1>LoRA Royale</h1>
+-            <p>Render every epoch of a training run on one seed, then crossfade between them to find the sweet spot.</p>
++            <p>用同一随机种子生成训练任务各轮结果，然后平滑切换，挑出最佳效果。</p>
+           </div>
+           <div class="section-card">
+-            <div class="card-title"><span>Setup</span><span class="run-badge" id="rySetupBadge"></span></div>
+-            <div class="card-desc">Point at a training output folder. Renders use the model's preview model (its Turbo /
+-              distilled checkpoint when set).</div>
++            <div class="card-title"><span>设置</span><span class="run-badge" id="rySetupBadge"></span></div>
++            <div class="card-desc">选择训练输出目录。使用对应模型的预览模型生成；若已设置 Turbo 或蒸馏检查点，则使用它们。</div>
+             <div class="card-content">
+-              <div class="field-row"><span class="field-label">Model:</span><select id="ryFamily" class="w-combo"></select>
+-                <span class="field-hint">Follows the checkpoints' own model.</span></div>
++              <div class="field-row"><span class="field-label">模型：</span><select id="ryFamily" class="w-combo"></select>
++                <span class="field-hint">随检查点所属模型自动切换。</span></div>
+               <div class="field-row" id="ryRenderChoice" style="display:none"></div>
+-              <div class="field-row"><span class="field-label">Source:</span>
+-                <label class="radio-label"><input type="radio" name="rySource" value="folder" checked> Training folder (compare epochs)</label>
+-                <label class="radio-label"><input type="radio" name="rySource" value="single"> Single LoRA</label></div>
+-              <div class="field-row ry-folder-only"><span class="field-label">Checkpoint folder:</span>
+-                <input type="text" id="ryFolder" class="w-path"><button class="btn" id="ryFolderPick">Choose…</button></div>
++              <div class="field-row"><span class="field-label">来源：</span>
++                <label class="radio-label"><input type="radio" name="rySource" value="folder" checked> 训练目录（比较轮次）</label>
++                <label class="radio-label"><input type="radio" name="rySource" value="single"> 单个 LoRA</label></div>
++              <div class="field-row ry-folder-only"><span class="field-label">检查点目录：</span>
++                <input type="text" id="ryFolder" class="w-path"><button class="btn" id="ryFolderPick">选择…</button></div>
+               <div class="field-hint ry-folder-only" id="ryScan"></div>
+-              <div class="field-row ry-single-only"><span class="field-label">LoRA file:</span>
++              <div class="field-row ry-single-only"><span class="field-label">LoRA 文件：</span>
+                 <input type="text" id="rySingle" class="w-path"><span id="rySingleBtns"></span></div>
+-              <div class="field-row"><span class="field-label">Prompt:</span><input type="text" id="ryPrompt" class="w-path"
+-                placeholder="include your trigger word"></div>
+-              <div class="field-row"><span class="field-label">Seed:</span><input type="text" id="rySeed" class="w-num" value="42">
+-                <span class="field-hint">shared by the crossfade, prompt travel and strength travel</span></div>
+-              <div class="field-row" id="ryRefRow"><span class="field-label">Reference:</span>
+-                <input type="text" id="ryRef" class="w-path" placeholder="optional: a reference picture">
+-                <button class="btn" id="ryRefPick">Choose…</button><button class="btn" id="ryRefClear">Clear</button>
+-                <span class="st-inline" id="ryRefStrBox" title="How strongly the reference anchors each epoch render. 1.0 = full edit-model anchor (the reference holds the composition while each epoch's LoRA renders the prompt), lower lets the prompt vary more, 0 = off.">
+-                  <span class="field-hint">Strength</span><input type="text" id="ryRefStr" class="w-num" value="1.0"></span></div>
+-              <div class="field-row"><span class="field-label">Save to:</span><input type="text" id="ryOut" class="w-path"
+-                title="Where clips, stills, sheets and promoted LoRAs go">
+-                <button class="btn" id="ryOutPick">Choose…</button></div>
++              <div class="field-row"><span class="field-label">提示词：</span><input type="text" id="ryPrompt" class="w-path"
++                placeholder="包含你的触发词"></div>
++              <div class="field-row"><span class="field-label">随机种子：</span><input type="text" id="rySeed" class="w-num" value="42">
++                <span class="field-hint">用于轮次混合、提示词渐变和强度渐变</span></div>
++              <div class="field-row" id="ryRefRow"><span class="field-label">参考：</span>
++                <input type="text" id="ryRef" class="w-path" placeholder="可选，参考图片">
++                <button class="btn" id="ryRefPick">选择…</button><button class="btn" id="ryRefClear">清空</button>
++                <span class="st-inline" id="ryRefStrBox" title="参考图对每轮生成的约束强度。1.0 由参考图固定构图、各轮 LoRA 按提示词生成；调低可增加变化，0 为关闭。">
++                  <span class="field-hint">强度</span><input type="text" id="ryRefStr" class="w-num" value="1.0"></span></div>
++              <div class="field-row"><span class="field-label">保存到：</span><input type="text" id="ryOut" class="w-path"
++                title="片段、静帧、对比图和选中的 LoRA 保存到此处">
++                <button class="btn" id="ryOutPick">选择…</button></div>
+             </div>
+@@ -1399,29 +1292,28 @@
+           <div class="ry-tabs" id="ryTabs">
+-            <button class="ry-tab" data-ry="epochs">Epochs</button>
+-            <button class="ry-tab" data-ry="seed">Seed travel</button>
+-            <button class="ry-tab" data-ry="prompt">Prompt travel</button>
+-            <button class="ry-tab" data-ry="strength">Strength travel</button>
+-            <button class="ry-tab" data-ry="sheet">Comparison sheet</button>
++            <button class="ry-tab" data-ry="epochs">轮次</button>
++            <button class="ry-tab" data-ry="seed">种子渐变</button>
++            <button class="ry-tab" data-ry="prompt">提示词渐变</button>
++            <button class="ry-tab" data-ry="strength">强度渐变</button>
++            <button class="ry-tab" data-ry="sheet">对比图</button>
+           </div>
+           <div data-ry="epochs" class="section-card ry-folder-only">
+-            <div class="card-title">Crossfade</div>
+-            <div class="card-desc">Drag to blend between consecutive epochs - stop where it looks best.</div>
++            <div class="card-title">轮次混合</div>
++            <div class="card-desc">拖动以平滑切换相邻轮次，在效果最佳处停下。</div>
+             <div class="card-content">
+-              <div class="field-row"><span class="field-label">Size:</span>
++              <div class="field-row"><span class="field-label">尺寸：</span>
+                 <select id="ryW" class="w-combo st-small-select"><option>384</option><option>512</option><option>768</option><option>1024</option><option>1280</option><option>1536</option><option>2048</option></select><span class="field-hint">×</span>
+                 <select id="ryH" class="w-combo st-small-select"><option>384</option><option>512</option><option>768</option><option>1024</option><option>1280</option><option>1536</option><option>2048</option></select>
+-                <span class="field-hint">Max renders</span>
+-                <select id="ryMax" class="w-combo st-small-select"><option>All</option><option>6</option><option>8</option>
++                <span class="field-hint">最大生成数</span>
++                <select id="ryMax" class="w-combo st-small-select"><option value="All">全部</option><option>6</option><option>8</option>
+                   <option>10</option><option selected>12</option><option>16</option><option>20</option>
+-                  <option value="Starred" id="ryMaxStarred">Starred</option></select>
+-                <span class="field-hint">how many epochs to render, spread across the run; Starred = the epochs whose preview you starred in the Samples gallery</span></div>
+-              <div class="field-row"><span class="field-label">Epochs:</span>
+-                <input type="text" id="ryFrom" class="w-num" placeholder="first" title="The first epoch to render. Empty: the start of the run.">
+-                <span class="field-hint">to</span>
+-                <input type="text" id="ryTo" class="w-num" placeholder="last" title="The last epoch to render. Empty: the end of the run.">
+-                <span class="field-hint">render part of the run only, e.g. 75 to 90 around a good epoch; Max renders spreads its picks inside it. Empty: the whole run</span></div>
+-              <div class="field-row"><button class="btn btn-primary" id="ryRender">Render epochs</button>
+-                <button class="btn" id="ryStop" disabled>Stop</button>
+-                <button class="btn" id="ryUnload" title="Free the GPU: the model leaves the card (the next render loads it again).">Unload model</button><span class="field-hint" id="ryStatus">Pick a folder, set a
+-                  prompt, then render.</span></div>
++                  <option value="Starred" id="ryMaxStarred">已收藏</option></select>
++                <span class="field-hint">选择在训练全过程中抽取多少轮生成；「已收藏」只选在「预览」页加星的轮次。</span></div>
++              <div class="field-row"><span class="field-label">轮次：</span>
++                <input type="text" id="ryFrom" class="w-num" placeholder="起始" title="起始轮次，留空从训练开始处算起。">
++                <span class="field-hint">到</span>
++                <input type="text" id="ryTo" class="w-num" placeholder="结束" title="结束轮次，留空则到训练终点。">
++                <span class="field-hint">只生成部分轮次，例如在较好一轮附近选 75 到 90；最大生成数在该区间内均匀取样。留空表示全程。</span></div>
++              <div class="field-row"><button class="btn btn-primary" id="ryRender">生成各轮结果</button>
++                <button class="btn" id="ryStop" disabled>停止</button>
++                <button class="btn" id="ryUnload" title="卸载模型释放显卡；下次生成时会重新加载。">卸载模型</button><span class="field-hint" id="ryStatus">选择目录并设置提示词后生成。</span></div>
+               <div class="run-bar"><span id="ryBar" style="width:0"></span></div>
+@@ -1433,4 +1325,4 @@
+           <div data-ry="epochs" class="section-card ry-folder-only">
+-            <div class="card-title">All epochs</div>
+-            <div class="card-desc">Click a thumbnail to jump the crossfade there.</div>
++            <div class="card-title">全部轮次</div>
++            <div class="card-desc">点击缩略图可跳到对应轮次。</div>
+             <div class="card-content"><div class="ry-grid" id="ryGrid"></div></div>
+@@ -1438,13 +1330,11 @@
+           <div data-ry="epochs" class="section-card ry-folder-only">
+-            <div class="card-title">Likeness score</div>
+-            <div class="card-desc">For a person or character LoRA: choose up to 3 photos of your subject - Fizgig scores
+-              each epoch's face against each of them (face recognition, on the CPU), shows the mean, and highlights
+-              the closest match in gold. No face to score: skip this card and judge the crossfade by eye.</div>
++            <div class="card-title">人脸相似度</div>
++            <div class="card-desc">人物或角色 LoRA 可选最多 3 张主体照片。Fizgig 用 CPU 人脸识别对每轮比对并取平均，用金色标记最接近的结果；没有人脸时可跳过并目测。</div>
+             <div class="card-content">
+-              <div class="field-row"><span class="field-label">Subject photos:</span>
+-                <span class="ry-like-refs" id="ryLikeRefs"></span><button class="btn" id="ryLikePick">Choose…</button>
+-                <button class="btn" id="ryLikeClear">Clear</button></div>
+-              <div class="field-row"><button class="btn btn-primary" id="ryScore">Score likeness</button>
+-                <button class="btn" id="ryBest" disabled>Jump to best</button>
+-                <button class="btn" id="ryLikeExport" title="Score likeness first, then export a side-by-side clip: your subject image next to each epoch with its likeness score, morphing epoch by epoch. Uses the Format / Speed / Loop / Fizgig-tag settings below.">Export likeness clip</button>
++              <div class="field-row"><span class="field-label">主体照片：</span>
++                <span class="ry-like-refs" id="ryLikeRefs"></span><button class="btn" id="ryLikePick">选择…</button>
++                <button class="btn" id="ryLikeClear">清空</button></div>
++              <div class="field-row"><button class="btn btn-primary" id="ryScore">计算人脸相似度</button>
++                <button class="btn" id="ryBest" disabled>跳到最佳结果</button>
++                <button class="btn" id="ryLikeExport" title="先计算相似度，再导出并排片段：主体照片在一侧，各轮预览和评分在另一侧，并随轮次渐变。使用下方格式、速度、循环和 Fizgig 标记设置。">导出相似度对比片段</button>
+                 <span class="field-hint" id="ryLikeStatus"></span></div>
+@@ -1454,15 +1344,14 @@
+           <div data-ry="epochs" class="section-card ry-folder-only">
+-            <div class="card-title">Export the morph</div>
+-            <div class="card-desc">Save the crossfade as a looping clip - the LoRA resolving epoch by epoch, with a
+-              Fizgig · LoRA Royale tag. Made to share.</div>
++            <div class="card-title">导出渐变</div>
++            <div class="card-desc">将各轮之间的渐变保存成循环片段，并加上 Fizgig · LoRA Royale 标记，便于分享。</div>
+             <div class="card-content">
+-              <div class="field-row"><span class="field-label">Format:</span>
+-                <select id="ryFmt" class="w-combo st-small-select" title="MP4 is full colour, smaller, faster to write, and autoplays on X / Reddit / Instagram. GIF embeds anywhere but is limited to 256 colours (slight banding on faces), takes longer to export, and makes a larger file."><option>MP4</option><option>GIF</option></select>
+-                <span class="field-hint">Speed</span><select id="rySpeed" class="w-combo st-small-select"><option>Slow</option>
+-                  <option selected>Normal</option><option>Fast</option></select>
+-                <label class="checkbox-label"><input type="checkbox" id="ryLoop" checked> Loop (ping-pong)</label>
+-                <label class="checkbox-label"><input type="checkbox" id="ryTicker" checked> Epoch ticker</label>
+-                <label class="checkbox-label"><input type="checkbox" id="ryTag" checked> Fizgig tag</label></div>
+-              <div class="field-row"><button class="btn btn-primary" id="ryExport">Export clip</button>
+-                <button class="btn" id="ryStills" title="Save every rendered epoch still as a full-size PNG (named by epoch so they sort in order).">Save all stills</button>
++              <div class="field-row"><span class="field-label">格式：</span>
++                <select id="ryFmt" class="w-combo st-small-select" title="MP4 为全彩、文件较小、导出较快，可在 X、Reddit 和 Instagram 自动播放。GIF 兼容性好，但仅有 256 色，可能出现色阶，导出更慢且文件更大。"><option>MP4</option><option>GIF</option></select>
++                <span class="field-hint">速度</span><select id="rySpeed" class="w-combo st-small-select"><option value="Slow">慢</option>
++                  <option value="Normal" selected>正常</option><option value="Fast">快</option></select>
++                <label class="checkbox-label"><input type="checkbox" id="ryLoop" checked> 循环（往返）</label>
++                <label class="checkbox-label"><input type="checkbox" id="ryTicker" checked> 显示轮次</label>
++                <label class="checkbox-label"><input type="checkbox" id="ryTag" checked> Fizgig 标记</label></div>
++              <div class="field-row"><button class="btn btn-primary" id="ryExport">导出片段</button>
++                <button class="btn" id="ryStills" title="将每轮生成结果保存为原尺寸 PNG，按轮次命名。">保存全部静帧</button>
+                 <span class="field-hint" id="ryExportStatus"></span></div>
+@@ -1471,32 +1360,31 @@
+           <div data-ry="seed" class="section-card">
+-            <div class="card-title">Seed travel</div>
+-            <div class="card-desc">Take the epoch on the crossfade (or the single LoRA) and morph it smoothly between seeds
+-              (slerp through noise space) - shows the LoRA's range, saved as a clip.</div>
++            <div class="card-title">种子渐变</div>
++            <div class="card-desc">对当前轮次或单个 LoRA 在多个随机种子间做球面插值，展示效果变化，并保存为片段。</div>
+             <div class="card-content">
+-              <div class="field-row"><span class="field-label">Preset:</span><select id="rySPreset" class="w-combo"
+-                title="One-click recipes for the mechanics (reference / anchor / journey length / identity lock). They don't touch the prompt - seed travel uses the Setup prompt."><option value="">(choose)</option></select></div>
+-              <div class="field-row"><span class="field-label">Seeds:</span><input type="text" id="rySA" class="w-num" value="42">
++              <div class="field-row"><span class="field-label">预设：</span><select id="rySPreset" class="w-combo"
++                title="预设会设置参考图、锚定、时长和身份锁定，不改提示词；种子渐变仍使用设置区提示词。"><option value="">（选择）</option></select></div>
++              <div class="field-row"><span class="field-label">随机种子：</span><input type="text" id="rySA" class="w-num" value="42">
+                 <span class="field-hint">→</span><input type="text" id="rySB" class="w-num" value="4242">
+-                <button class="btn btn-sm" id="rySDice" title="New Start and End seeds">🎲</button>
+-                <span class="field-hint" title="Seeds in the journey. 2 = a straight Start→End morph; more = a tour through extra seeds in between, all slerped. The in-betweens derive from the Start seed, so the journey is reproducible.">Waypoints</span>
++                <button class="btn btn-sm" id="rySDice" title="生成新的起点和终点种子">🎲</button>
++                <span class="field-hint" title="2 表示起点直接过渡到终点；更多会经过额外种子，各段都用球面插值。中间种子从起始种子推导，结果可复现。">途经点</span>
+                 <select id="rySWay" class="w-combo st-small-select"><option>2</option><option>3</option><option>4</option><option>5</option>
+-                  <option>6</option><option>8</option></select><span class="field-hint" title="Each frame is a fresh render - more frames = smoother but slower.">Frames</span><select id="rySFrames" class="w-combo st-small-select"><option>16</option><option selected>24</option><option>36</option><option>48</option><option>64</option><option>96</option><option>128</option><option>192</option><option>256</option></select></div>
+-              <div class="field-row ry-ref"><span class="field-label">Reference:</span>
+-                <input type="text" id="rySRef" class="w-path" placeholder="optional - falls back to the Setup reference">
+-                <button class="btn" id="rySRefPick">Choose…</button><button class="btn" id="rySRefClear">Clear</button></div>
++                  <option>6</option><option>8</option></select><span class="field-hint" title="每帧单独生成；帧越多，过渡越平滑，耗时越长。">帧数</span><select id="rySFrames" class="w-combo st-small-select"><option>16</option><option selected>24</option><option>36</option><option>48</option><option>64</option><option>96</option><option>128</option><option>192</option><option>256</option></select></div>
++              <div class="field-row ry-ref"><span class="field-label">参考：</span>
++                <input type="text" id="rySRef" class="w-path" placeholder="可选，留空则用设置区参考图">
++                <button class="btn" id="rySRefPick">选择…</button><button class="btn" id="rySRefClear">清空</button></div>
+               <div class="field-row ry-ref"><span class="field-label"></span>
+-                <label class="checkbox-label ry-folder-only"><input type="checkbox" id="rySUseEpoch"> Use the rendered epoch as the reference</label>
+-                <span class="st-inline ry-refstr"><span class="field-hint">Strength</span><input type="text" id="rySRefStr" class="w-num" value="0.25" title="How strongly the reference holds each frame. Seed travel wants a light anchor, about 0.1-0.4: higher locks every frame to the reference and the travel stops moving."></span>
+-                <label class="checkbox-label ry-refstr" title="Feedback chain: frame 1 uses your reference, each later frame edits the previous one. Keep Strength low (about 0.4) with this on - high strength compounds every frame."><input type="checkbox" id="rySSeq"> Sequential reference</label>
+-                <span class="st-inline" title="Reference encode resolution cap (megapixels), 0.05-1.0. Higher carries more detail at a little more VRAM."><span class="field-hint">Max MP</span><input type="text" id="rySMp" class="w-num" value="0.2"></span></div>
+-              <div class="field-row"><span class="field-label">Size:</span><span class="field-hint">W</span><select id="rySW" class="w-combo st-small-select"><option>384</option><option>512</option><option>768</option><option>1024</option><option>1280</option><option>1536</option><option>2048</option></select><span class="field-hint">H</span><select id="rySH" class="w-combo st-small-select"><option>384</option><option>512</option><option>768</option><option>1024</option><option>1280</option><option>1536</option><option>2048</option></select></div>
+-              <div class="field-row"><span class="field-label">Clip:</span>
+-                <span class="field-hint">Speed</span><select id="rySSpeed" class="w-combo st-small-select"><option>Slow</option>
+-                  <option selected>Normal</option><option>Fast</option></select>
+-                <label class="checkbox-label"><input type="checkbox" id="rySLoop" checked> Loop (ping-pong)</label>
+-                <label class="checkbox-label"><input type="checkbox" id="rySBadge" checked> Epoch badge</label>
+-                <label class="checkbox-label"><input type="checkbox" id="rySTag" checked> Fizgig tag</label>
+-                <span class="field-hint" title="Timelapse-style luminance deflicker (post-process). Normal removes frame-to-frame jitter and keeps the intended slow brightness arc; Strong flattens harder.">Deflicker</span>
+-                <select id="rySDeflicker" class="w-combo st-small-select"><option>None</option><option>Normal</option><option>Strong</option></select></div>
+-              <div class="field-row"><button class="btn btn-primary" id="rySGo">Render seed travel</button>
++                <label class="checkbox-label ry-folder-only"><input type="checkbox" id="rySUseEpoch"> 将生成的这一轮结果用作参考图</label>
++                <span class="st-inline ry-refstr"><span class="field-hint">强度</span><input type="text" id="rySRefStr" class="w-num" value="0.25" title="参考图对各帧的约束强度。种子渐变通常用较弱的锚定（约 0.1–0.4）；太高时各帧会被锁在同一张图。"></span>
++                <label class="checkbox-label ry-refstr" title="首帧用参考图，后续帧以上一帧为参考继续编辑。开启后建议强度约 0.4；较高的影响会逐帧叠加。"><input type="checkbox" id="rySSeq"> 逐帧参考</label>
++                <span class="st-inline" title="参考图编码分辨率上限，单位 MP，范围 0.05–1.0。越高保留细节越多，也略增显存。"><span class="field-hint">最大像素量（MP）</span><input type="text" id="rySMp" class="w-num" value="0.2"></span></div>
++              <div class="field-row"><span class="field-label">尺寸：</span><span class="field-hint">W</span><select id="rySW" class="w-combo st-small-select"><option>384</option><option>512</option><option>768</option><option>1024</option><option>1280</option><option>1536</option><option>2048</option></select><span class="field-hint">H</span><select id="rySH" class="w-combo st-small-select"><option>384</option><option>512</option><option>768</option><option>1024</option><option>1280</option><option>1536</option><option>2048</option></select></div>
++              <div class="field-row"><span class="field-label">片段：</span>
++                <span class="field-hint">速度</span><select id="rySSpeed" class="w-combo st-small-select"><option value="Slow">慢</option>
++                  <option value="Normal" selected>正常</option><option value="Fast">快</option></select>
++                <label class="checkbox-label"><input type="checkbox" id="rySLoop" checked> 循环（往返）</label>
++                <label class="checkbox-label"><input type="checkbox" id="rySBadge" checked> 轮次徽标</label>
++                <label class="checkbox-label"><input type="checkbox" id="rySTag" checked> Fizgig 标记</label>
++                <span class="field-hint" title="后处理：减少帧间亮度闪烁。正常保留缓慢的亮度变化；强力会进一步平滑。">去闪烁</span>
++                <select id="rySDeflicker" class="w-combo st-small-select"><option value="None">无</option><option value="Normal">正常</option><option value="Strong">强</option></select></div>
++              <div class="field-row"><button class="btn btn-primary" id="rySGo">生成种子渐变</button>
+                 <span class="field-hint" id="rySStatus"></span></div>
+@@ -1505,7 +1393,6 @@
+                 <input type="range" class="ry-scrub" min="0" max="0" step="1" value="0">
+-                <div class="field-row ry-sc-save"><button class="btn btn-sm" data-fmt="MP4">Save MP4</button>
+-                  <button class="btn btn-sm" data-fmt="GIF">Save GIF</button><button class="btn btn-sm" data-fmt="frame">Save frame</button>
++                <div class="field-row ry-sc-save"><button class="btn btn-sm" data-fmt="MP4">保存 MP4</button>
++                  <button class="btn btn-sm" data-fmt="GIF">保存 GIF</button><button class="btn btn-sm" data-fmt="frame">保存当前帧</button>
+                   <span class="field-hint ry-sc-msg"></span></div>
+-                <div class="field-hint">Render once, scrub to review, then save - Speed, Loop, the badge, the tag and Deflicker apply at
+-                  save, so you can save again in either format without rendering again.</div>
++                <div class="field-hint">生成后可拖动查看。速度、循环、徽标、标记及去闪烁设置在保存时生效，可不重新生成就换格式再保存。</div>
+               </div>
+@@ -1514,43 +1401,42 @@
+           <div data-ry="prompt" class="section-card">
+-            <div class="card-title">Prompt travel</div>
+-            <div class="card-desc">Morph the epoch through a series of prompt variations on a fixed seed - it interpolates
+-              the text embedding, so the same subject flows (e.g. dawn → night). Saved as a clip.</div>
++            <div class="card-title">提示词渐变</div>
++            <div class="card-desc">保持随机种子不变，对不同提示词的文本嵌入插值，让同一主体平滑变化，例如黎明过渡到夜晚。结果保存为片段。</div>
+             <div class="card-content">
+-              <div class="field-row"><span class="field-label">Preset:</span><select id="ryPPreset" class="w-combo"
+-                title="Starting points tuned from real runs: each fills the whole card and builds a prompt you can edit. image 1 = your original reference, image 2 = the previous frame."><option value="">(choose)</option></select>
+-                <span class="field-hint">Subject</span><select id="ryPSubject" class="w-combo st-small-select"></select></div>
+-              <div class="field-row"><span class="field-label">Prompt:</span><input type="text" id="ryPPrompt" class="w-path"
+-                placeholder="a portrait of sks man, {x}"><button class="btn btn-sm" id="ryPSlot">Insert {x}</button></div>
+-              <div class="field-hint pf-hint">Type {x} where the travel word goes - no {x}? the word is added at the end.</div>
+-              <div class="field-row"><span class="field-label">Custom words:</span><input type="text" id="ryPCustom" class="w-path"
+-                placeholder="comma-separated - used when the preset is Custom words"></div>
+-              <div class="field-row"><span class="field-label">Travel:</span><select id="ryPStart" class="w-combo st-small-select"></select>
++              <div class="field-row"><span class="field-label">预设：</span><select id="ryPPreset" class="w-combo"
++                title="根据实际生成调整过的预设会填写此卡片，并生成可编辑的提示词。图 1 是原始参考，图 2 是上一帧。"><option value="">（选择）</option></select>
++                <span class="field-hint">主体</span><select id="ryPSubject" class="w-combo st-small-select"></select></div>
++              <div class="field-row"><span class="field-label">提示词：</span><input type="text" id="ryPPrompt" class="w-path"
++                placeholder="a portrait of sks man, {x}"><button class="btn btn-sm" id="ryPSlot">插入 {x}</button></div>
++              <div class="field-hint pf-hint">将 {x} 放在变化词的位置；未写 {x} 时，变化词会追加到末尾。</div>
++              <div class="field-row"><span class="field-label">自定义词：</span><input type="text" id="ryPCustom" class="w-path"
++                placeholder="以逗号分隔，选择「自定义词」预设时使用"></div>
++              <div class="field-row"><span class="field-label">渐变：</span><select id="ryPStart" class="w-combo st-small-select"></select>
+                 <span class="field-hint">→</span><select id="ryPEnd" class="w-combo st-small-select"></select>
+-                <span class="field-hint" title="Each frame is a fresh render - more frames = smoother but slower.">Frames</span><select id="ryPFrames" class="w-combo st-small-select"><option>24</option><option selected>32</option><option>48</option><option>64</option><option>96</option><option>128</option><option>192</option><option>256</option></select></div>
++                <span class="field-hint" title="每帧单独生成；帧越多，过渡越平滑，耗时越长。">帧数</span><select id="ryPFrames" class="w-combo st-small-select"><option>24</option><option selected>32</option><option>48</option><option>64</option><option>96</option><option>128</option><option>192</option><option>256</option></select></div>
+               <div class="field-hint" id="ryPWords"></div>
+-              <div class="field-row ry-ref"><span class="field-label">Reference:</span>
+-                <input type="text" id="ryPRef" class="w-path" placeholder="optional - falls back to the Setup reference">
+-                <button class="btn" id="ryPRefPick">Choose…</button><button class="btn" id="ryPRefClear">Clear</button></div>
++              <div class="field-row ry-ref"><span class="field-label">参考：</span>
++                <input type="text" id="ryPRef" class="w-path" placeholder="可选，留空则用设置区参考图">
++                <button class="btn" id="ryPRefPick">选择…</button><button class="btn" id="ryPRefClear">清空</button></div>
+               <div class="field-row ry-ref"><span class="field-label"></span>
+-                <label class="checkbox-label ry-folder-only"><input type="checkbox" id="ryPUseEpoch"> Use the rendered epoch as the reference</label>
+-                <span class="st-inline ry-refstr"><span class="field-hint">Strength</span><input type="text" id="ryPRefStr" class="w-num" value="1.0" title="How strongly the reference holds each frame. Prompt travel wants the full 1.0: the model edits the reference as the prompts ask. Lower lets the frames drift away from it."></span>
+-                <label class="checkbox-label ry-refstr" title="Feedback chain: frame 1 uses your reference, each later frame edits the previous one. Keep Strength low (about 0.4) with this on - high strength compounds every frame."><input type="checkbox" id="ryPSeq"> Sequential reference</label>
+-                <span class="st-inline" title="Reference encode resolution cap (megapixels), 0.05-1.0. Higher carries more detail at a little more VRAM."><span class="field-hint">Max MP</span><input type="text" id="ryPMp" class="w-num" value="0.2"></span>
+-                <label class="checkbox-label" title="Every frame also references the ORIGINAL image at the Anchor strength alongside the previous frame, so the feedback chain can't drift."><input type="checkbox" id="ryPAnchor" checked> Anchor to original</label>
+-                <span class="st-inline ry-refstr"><span class="field-hint">Anchor str</span><input type="text" id="ryPAnchorStr" class="w-num" value="1.0"></span></div>
+-              <div class="field-row"><span class="field-label">Size:</span><span class="field-hint">W</span><select id="ryPW" class="w-combo st-small-select"><option>384</option><option>512</option><option>768</option><option>1024</option><option>1280</option><option>1536</option><option>2048</option></select><span class="field-hint">H</span><select id="ryPH" class="w-combo st-small-select"><option>384</option><option>512</option><option>768</option><option>1024</option><option>1280</option><option>1536</option><option>2048</option></select>
+-                <span class="field-hint" title="Linear: the original. Norm-preserved: holds the conditioning strength constant for flatter brightness. Slerp: a constant-speed spherical glide - the smoothest morph.">Interpolation</span>
+-                <select id="ryPInterp" class="w-combo st-small-select"><option>Linear</option><option>Norm-preserved</option><option>Slerp</option></select>
+-                <span class="field-hint" title="Slerps the noise from the base seed toward a second one across the sweep, so the prompt takes hold (0 = off, 0.1-0.3 gentle, 0.5-1.0 strong). Only with Vary seed off.">Seed drift</span>
++                <label class="checkbox-label ry-folder-only"><input type="checkbox" id="ryPUseEpoch"> 将生成的这一轮结果用作参考图</label>
++                <span class="st-inline ry-refstr"><span class="field-hint">强度</span><input type="text" id="ryPRefStr" class="w-num" value="1.0" title="参考图的约束强度。提示词渐变推荐 1.0，模型按提示词编辑参考图；调低允许画面偏离更多。"></span>
++                <label class="checkbox-label ry-refstr" title="首帧用参考图，后续帧以上一帧为参考继续编辑。开启后建议强度约 0.4；较高的影响会逐帧叠加。"><input type="checkbox" id="ryPSeq"> 逐帧参考</label>
++                <span class="st-inline" title="参考图编码分辨率上限，单位 MP，范围 0.05–1.0。越高保留细节越多，也略增显存。"><span class="field-hint">最大像素量（MP）</span><input type="text" id="ryPMp" class="w-num" value="0.2"></span>
++                <label class="checkbox-label" title="除上一帧外，每帧仍以指定强度参考原始图，避免变化逐帧偏移。"><input type="checkbox" id="ryPAnchor" checked> 锚定原图</label>
++                <span class="st-inline ry-refstr"><span class="field-hint">锚定强度</span><input type="text" id="ryPAnchorStr" class="w-num" value="1.0"></span></div>
++              <div class="field-row"><span class="field-label">尺寸：</span><span class="field-hint">W</span><select id="ryPW" class="w-combo st-small-select"><option>384</option><option>512</option><option>768</option><option>1024</option><option>1280</option><option>1536</option><option>2048</option></select><span class="field-hint">H</span><select id="ryPH" class="w-combo st-small-select"><option>384</option><option>512</option><option>768</option><option>1024</option><option>1280</option><option>1536</option><option>2048</option></select>
++                <span class="field-hint" title="线性：原始方法。保持范数：固定条件强度，使亮度更平稳。球面插值：以恒定速度在球面过渡，变化最平滑。">插值方式</span>
++                <select id="ryPInterp" class="w-combo st-small-select"><option value="Linear">线性</option><option value="Norm-preserved">保持范数</option><option value="Slerp">球面插值</option></select>
++                <span class="field-hint" title="在整个渐变中把基础种子的噪声向另一种子做球面插值，让提示词更明显。0 为关闭，0.1–0.3 较弱，0.5–1.0 较强。仅在关闭「逐帧换种子」时生效。">种子漂移</span>
+                 <input type="text" id="ryPDrift" class="w-num" value="0.0">
+-                <label class="checkbox-label" title="Each frame its own seed (base, base+1, ...) so the prompt expresses more strongly; reproducible. Turns Seed drift off."><input type="checkbox" id="ryPVary"> Vary seed</label></div>
+-              <div class="field-row"><span class="field-label">Clip:</span>
+-                <span class="field-hint">Speed</span><select id="ryPSpeed" class="w-combo st-small-select"><option>Slow</option>
+-                  <option selected>Normal</option><option>Fast</option></select>
+-                <label class="checkbox-label"><input type="checkbox" id="ryPLoop" checked> Loop (ping-pong)</label>
+-                <label class="checkbox-label"><input type="checkbox" id="ryPBadge" checked> Word badge</label>
+-                <label class="checkbox-label"><input type="checkbox" id="ryPTag" checked> Fizgig tag</label>
+-                <span class="field-hint" title="Timelapse-style luminance deflicker (post-process). Normal removes frame-to-frame jitter and keeps the intended slow brightness arc; Strong flattens harder.">Deflicker</span>
+-                <select id="ryPDeflicker" class="w-combo st-small-select"><option>None</option><option>Normal</option><option>Strong</option></select></div>
+-              <div class="field-row"><button class="btn btn-primary" id="ryPGo">Render prompt travel</button>
++                <label class="checkbox-label" title="每帧用独立可复现的种子（基础种子、基础种子 +1 等），让提示词更明显。启用会关闭种子漂移。"><input type="checkbox" id="ryPVary"> 逐帧换种子</label></div>
++              <div class="field-row"><span class="field-label">片段：</span>
++                <span class="field-hint">速度</span><select id="ryPSpeed" class="w-combo st-small-select"><option value="Slow">慢</option>
++                  <option value="Normal" selected>正常</option><option value="Fast">快</option></select>
++                <label class="checkbox-label"><input type="checkbox" id="ryPLoop" checked> 循环（往返）</label>
++                <label class="checkbox-label"><input type="checkbox" id="ryPBadge" checked> 变化词徽标</label>
++                <label class="checkbox-label"><input type="checkbox" id="ryPTag" checked> Fizgig 标记</label>
++                <span class="field-hint" title="后处理：减少帧间亮度闪烁。正常保留缓慢的亮度变化；强力会进一步平滑。">去闪烁</span>
++                <select id="ryPDeflicker" class="w-combo st-small-select"><option value="None">无</option><option value="Normal">正常</option><option value="Strong">强</option></select></div>
++              <div class="field-row"><button class="btn btn-primary" id="ryPGo">生成提示词渐变</button>
+                 <span class="field-hint" id="ryPStatus"></span></div>
+@@ -1559,7 +1445,6 @@
+                 <input type="range" class="ry-scrub" min="0" max="0" step="1" value="0">
+-                <div class="field-row ry-sc-save"><button class="btn btn-sm" data-fmt="MP4">Save MP4</button>
+-                  <button class="btn btn-sm" data-fmt="GIF">Save GIF</button><button class="btn btn-sm" data-fmt="frame">Save frame</button>
++                <div class="field-row ry-sc-save"><button class="btn btn-sm" data-fmt="MP4">保存 MP4</button>
++                  <button class="btn btn-sm" data-fmt="GIF">保存 GIF</button><button class="btn btn-sm" data-fmt="frame">保存当前帧</button>
+                   <span class="field-hint ry-sc-msg"></span></div>
+-                <div class="field-hint">Render once, scrub to review, then save - Speed, Loop, the badge, the tag and Deflicker apply at
+-                  save, so you can save again in either format without rendering again.</div>
++                <div class="field-hint">生成后可拖动查看。速度、循环、徽标、标记及去闪烁设置在保存时生效，可不重新生成就换格式再保存。</div>
+               </div>
+@@ -1568,20 +1453,18 @@
+           <div data-ry="strength" class="section-card">
+-            <div class="card-title">LoRA strength travel</div>
+-            <div class="card-desc">Hold the prompt and seed fixed and ramp the LoRA's strength - watch the effect fade in (0
+-              = base model) through to full strength and beyond. Saved as a clip.</div>
++            <div class="card-title">LoRA 强度渐变</div>
++            <div class="card-desc">固定提示词和种子，观察 LoRA 从 0（基础模型）渐变到正常强度及更高强度。结果保存为片段。</div>
+             <div class="card-content">
+-              <div class="field-row"><span class="field-label">Strength:</span><input type="text" id="ryLA" class="w-num" value="0.0">
+-                <span class="field-hint">→</span><input type="text" id="ryLB" class="w-num" value="1.0"><span class="field-hint" title="Each frame is a fresh render - more frames = smoother but slower.">Frames</span><select id="ryLFrames" class="w-combo st-small-select"><option>16</option><option selected>24</option><option>36</option><option>48</option><option>64</option><option>96</option><option>128</option><option>192</option><option>256</option></select></div>
+-              <div class="field-hint pf-hint">0 = base model (no LoRA); 1.0 = trained strength; above 1 over-drives it. Uses the Setup
+-                prompt and seed.</div>
+-              <div class="field-row"><span class="field-label">Size:</span><span class="field-hint">W</span><select id="ryLW" class="w-combo st-small-select"><option>384</option><option>512</option><option>768</option><option>1024</option><option>1280</option><option>1536</option><option>2048</option></select><span class="field-hint">H</span><select id="ryLH" class="w-combo st-small-select"><option>384</option><option>512</option><option>768</option><option>1024</option><option>1280</option><option>1536</option><option>2048</option></select></div>
+-              <div class="field-row"><span class="field-label">Clip:</span>
+-                <span class="field-hint">Speed</span><select id="ryLSpeed" class="w-combo st-small-select"><option>Slow</option>
+-                  <option selected>Normal</option><option>Fast</option></select>
+-                <label class="checkbox-label"><input type="checkbox" id="ryLLoop" checked> Loop (ping-pong)</label>
+-                <label class="checkbox-label"><input type="checkbox" id="ryLBadge" checked> Strength badge</label>
+-                <label class="checkbox-label"><input type="checkbox" id="ryLTag" checked> Fizgig tag</label>
+-                <span class="field-hint" title="Timelapse-style luminance deflicker (post-process). Normal removes frame-to-frame jitter and keeps the intended slow brightness arc; Strong flattens harder.">Deflicker</span>
+-                <select id="ryLDeflicker" class="w-combo st-small-select"><option>None</option><option>Normal</option><option>Strong</option></select></div>
+-              <div class="field-row"><button class="btn btn-primary" id="ryLGo">Render strength travel</button>
++              <div class="field-row"><span class="field-label">强度：</span><input type="text" id="ryLA" class="w-num" value="0.0">
++                <span class="field-hint">→</span><input type="text" id="ryLB" class="w-num" value="1.0"><span class="field-hint" title="每帧单独生成；帧越多，过渡越平滑，耗时越长。">帧数</span><select id="ryLFrames" class="w-combo st-small-select"><option>16</option><option selected>24</option><option>36</option><option>48</option><option>64</option><option>96</option><option>128</option><option>192</option><option>256</option></select></div>
++              <div class="field-hint pf-hint">0 表示基础模型（无 LoRA），1.0 为训练时的强度，超过 1 会进一步加强。使用设置区的提示词和种子。</div>
++              <div class="field-row"><span class="field-label">尺寸：</span><span class="field-hint">W</span><select id="ryLW" class="w-combo st-small-select"><option>384</option><option>512</option><option>768</option><option>1024</option><option>1280</option><option>1536</option><option>2048</option></select><span class="field-hint">H</span><select id="ryLH" class="w-combo st-small-select"><option>384</option><option>512</option><option>768</option><option>1024</option><option>1280</option><option>1536</option><option>2048</option></select></div>
++              <div class="field-row"><span class="field-label">片段：</span>
++                <span class="field-hint">速度</span><select id="ryLSpeed" class="w-combo st-small-select"><option value="Slow">慢</option>
++                  <option value="Normal" selected>正常</option><option value="Fast">快</option></select>
++                <label class="checkbox-label"><input type="checkbox" id="ryLLoop" checked> 循环（往返）</label>
++                <label class="checkbox-label"><input type="checkbox" id="ryLBadge" checked> 强度徽标</label>
++                <label class="checkbox-label"><input type="checkbox" id="ryLTag" checked> Fizgig 标记</label>
++                <span class="field-hint" title="后处理：减少帧间亮度闪烁。正常保留缓慢的亮度变化；强力会进一步平滑。">去闪烁</span>
++                <select id="ryLDeflicker" class="w-combo st-small-select"><option value="None">无</option><option value="Normal">正常</option><option value="Strong">强</option></select></div>
++              <div class="field-row"><button class="btn btn-primary" id="ryLGo">生成强度渐变</button>
+                 <span class="field-hint" id="ryLStatus"></span></div>
+@@ -1590,7 +1473,6 @@
+                 <input type="range" class="ry-scrub" min="0" max="0" step="1" value="0">
+-                <div class="field-row ry-sc-save"><button class="btn btn-sm" data-fmt="MP4">Save MP4</button>
+-                  <button class="btn btn-sm" data-fmt="GIF">Save GIF</button><button class="btn btn-sm" data-fmt="frame">Save frame</button>
++                <div class="field-row ry-sc-save"><button class="btn btn-sm" data-fmt="MP4">保存 MP4</button>
++                  <button class="btn btn-sm" data-fmt="GIF">保存 GIF</button><button class="btn btn-sm" data-fmt="frame">保存当前帧</button>
+                   <span class="field-hint ry-sc-msg"></span></div>
+-                <div class="field-hint">Render once, scrub to review, then save - Speed, Loop, the badge, the tag and Deflicker apply at
+-                  save, so you can save again in either format without rendering again.</div>
++                <div class="field-hint">生成后可拖动查看。速度、循环、徽标、标记及去闪烁设置在保存时生效，可不重新生成就换格式再保存。</div>
+               </div>
+@@ -1599,25 +1481,21 @@
+           <div data-ry="sheet" class="section-card">
+-            <div class="card-title">Comparison sheet</div>
+-            <div class="card-desc">The share image people post for a new LoRA: one row per prompt, one column per condition,
+-              the same seed across a row so only the LoRA changes. Saved as one labelled PNG.</div>
++            <div class="card-title">对比图</div>
++            <div class="card-desc">生成适合共享的 LoRA 对比图：每条提示词占一行，每种条件占一列，同一行使用同种子。输出带标注的 PNG。</div>
+             <div class="card-content">
+-              <div class="field-hint pf-hint">Without / with LoRA: two columns on the current LoRA (Single LoRA, or the epoch on the
+-                crossfade) - fill in Trigger so the no-LoRA column drops it. Every epoch: one column per epoch of the training folder
+-                at the top; Epochs picks them - "4,8,12" (no render needed first), "every 4", "starred" (the epochs whose preview you starred in the Samples gallery), or blank for the epochs rendered at the top. Every cell is a fresh render, so 3
+-                prompts across 5 epochs is 15 renders: keep the prompt list short the first time.</div>
+-              <div class="field-row"><span class="field-label">Prompts:</span><textarea id="ryCPrompts" rows="4" spellcheck="false"
+-                placeholder="one per line - each becomes a row"></textarea></div>
+-              <div class="field-row"><span class="field-label">Columns:</span><select id="ryCMode" class="w-combo">
+-                <option>Without / with LoRA</option><option>Every epoch</option></select>
+-                <span class="field-hint">Epochs</span><input type="text" id="ryCEpochs" class="w-num" placeholder="all">
+-                <button class="btn btn-sm" id="ryCStarred" title="A column for each epoch whose preview you starred in the Samples gallery">★ Starred</button>
+-                <span class="field-hint">Trigger</span><input type="text" id="ryCTrigger" class="w-num"></div>
+-              <div class="field-row"><span class="field-label">Seed:</span><input type="text" id="ryCSeed" class="w-num" value="42">
++              <div class="field-hint pf-hint">「禁用／启用 LoRA」为当前 LoRA 生成两列；填写触发词后，无 LoRA 列会移除它。「按轮次」为各轮生成一列，可填 4,8,12、every 4、starred，留空使用上面已生成的轮次。每格独立生成，3 条提示词 × 5 轮即 15 次；首次建议少填。</div>
++              <div class="field-row"><span class="field-label">提示词：</span><textarea id="ryCPrompts" rows="4" spellcheck="false"
++                placeholder="每行一条，对应对比图的一行"></textarea></div>
++              <div class="field-row"><span class="field-label">列：</span><select id="ryCMode" class="w-combo">
++                <option value="Without / with LoRA">禁用／启用 LoRA</option><option value="Every epoch">按轮次</option></select>
++                <span class="field-hint">轮次</span><input type="text" id="ryCEpochs" class="w-num" placeholder="全部">
++                <button class="btn btn-sm" id="ryCStarred" title="在「预览」页加星的轮次各占一列">★ 已收藏</button>
++                <span class="field-hint">触发词</span><input type="text" id="ryCTrigger" class="w-num"></div>
++              <div class="field-row"><span class="field-label">随机种子：</span><input type="text" id="ryCSeed" class="w-num" value="42">
+                 <span class="field-hint">W</span><select id="ryCW" class="w-combo st-small-select"><option>384</option><option>512</option><option>768</option><option>1024</option><option>1280</option><option>1536</option><option>2048</option></select><span class="field-hint">H</span><select id="ryCH" class="w-combo st-small-select"><option>384</option><option>512</option><option>768</option><option>1024</option><option>1280</option><option>1536</option><option>2048</option></select>
+-                <label class="checkbox-label"><input type="checkbox" id="ryCRows" checked> Row captions</label>
+-                <label class="checkbox-label"><input type="checkbox" id="ryCTag" checked> Fizgig tag</label></div>
+-              <div class="field-row"><button class="btn btn-primary" id="ryCGo">Render comparison sheet</button>
++                <label class="checkbox-label"><input type="checkbox" id="ryCRows" checked> 行标注</label>
++                <label class="checkbox-label"><input type="checkbox" id="ryCTag" checked> Fizgig 标记</label></div>
++              <div class="field-row"><button class="btn btn-primary" id="ryCGo">生成对比图</button>
+                 <span class="field-hint" id="ryCStatus"></span></div>
+-              <div id="ryCSheet" style="display:none"><img id="ryCImg" class="ry-sheet" alt="comparison sheet">
+-                <div class="field-row"><button class="btn btn-sm" id="ryCSave">Save sheet</button><span class="field-hint" id="ryCMsg"></span></div></div>
++              <div id="ryCSheet" style="display:none"><img id="ryCImg" class="ry-sheet" alt="对比图">
++                <div class="field-row"><button class="btn btn-sm" id="ryCSave">保存对比图</button><span class="field-hint" id="ryCMsg"></span></div></div>
+             </div>
+@@ -1625,8 +1503,7 @@
+           <div data-ry="epochs" class="section-card ry-folder-only">
+-            <div class="card-title">Promote winner</div>
+-            <div class="card-desc">Copy the epoch currently shown on the crossfade to a new .safetensors you can drop
+-              straight into ComfyUI (into the Save to folder).</div>
++            <div class="card-title">导出最佳轮次</div>
++            <div class="card-desc">把当前显示的轮次复制为新的 .safetensors 文件，可直接放进 ComfyUI。输出到「保存到」所选目录。</div>
+             <div class="card-content">
+-              <div class="field-row"><button class="btn btn-primary" id="ryPromote">Promote current epoch</button>
+-                <input type="text" id="ryPromoteName" class="w-path" placeholder="name (leave empty for run-epochN-pick)">
++              <div class="field-row"><button class="btn btn-primary" id="ryPromote">导出当前轮次</button>
++                <input type="text" id="ryPromoteName" class="w-path" placeholder="名称；留空使用 run-epochN-pick">
+                 <span class="field-hint" id="ryPromoteStatus"></span></div>

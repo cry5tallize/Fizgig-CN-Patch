@@ -1,0 +1,664 @@
+diff --git a/src/fizgig/web/static/app.js b/src/fizgig/web/static/app.js
+index ec55b97..5b5cc1a 100644
+--- a/src/fizgig/web/static/app.js
++++ b/src/fizgig/web/static/app.js
+@@ -11935,8 +11917,8 @@ function podPending(p) {
+   if (Date.now() - h.t < POD_HOLD_MS) return {start: "starting", stop: "stopping", delete: "deleting"}[h.kind];
+   delete S.pods.pending[k];
+   $("podsNote").textContent = h.kind === "start"
+-    ? `${p.name || p.id} didn't start: RunPod still has it stopped. Often no GPU is free on its machine now; its page on RunPod says why.`
+-    : `${p.name || p.id} hasn't ${h.kind === "delete" ? "gone" : "stopped"} yet: check it on RunPod.`;
++    ? `${p.name || p.id} 没有启动，RunPod 仍显示停止。可能是主机暂时没有空闲 GPU，请查看实例页面。`
++    : `${p.name || p.id} 尚未${h.kind === "delete" ? "gone" : "stopped"}，请到 RunPod 查看。`;
+   if (h.kind === "start" && S.pods.waitFor === p.url) S.pods.waitFor = "";
+   return "";
+ }
+@@ -11949,18 +11931,17 @@ const POD_STATE = {ready: ["Ready", "ok"], waiting: ["Starting - a pod can take
+   blocked: ["Found, but it doesn't let this computer in yet: on it, Preferences > Web UI > Allow on my network", "warn"]};
+ 
+ async function podsLoad(quiet) {
+-  if (!quiet) $("podsNote").textContent = "Checking your pods...";
++  if (!quiet) $("podsNote").textContent = "正在检查云实例…";
+   let r;
+   try { r = await api("/api/pods"); } catch (e) { $("podsNote").textContent = e.message; return; }
+   S.pods.list = r.pods || [];
+   for (const k of Object.keys(S.pods.pending))     // a deleted pod off the list altogether: its hold is done
+     if (!S.pods.list.some((p) => (p.id || p.url) === k)) delete S.pods.pending[k];
+   S.pods.key = r.key_saved;
+-  $("podKeyNote").textContent = r.key_saved ? "Key saved: your Fizgig pods are listed above." : "";
++  $("podKeyNote").textContent = r.key_saved ? "密钥已保存，你的 Fizgig 实例已列在上方。" : "";
+   podsDraw();
+   $("podsNote").textContent = r.error ? r.error : (S.pods.list.length ? "" :
+-    "No pods yet. Add one below, or deploy one and it shows here once you've added your RunPod API key. Fizgig on " +
+-    "your other computers shows here by itself once it has a password and is allowed on your network (its Preferences > Web UI).");
++    "还没有实例。可手动添加，或在保存 RunPod API 密钥后部署。其他电脑上的 Fizgig 设置密码并允许局域网访问后会自动列出。");
+   // keep checking while the tab is open: every 6 s while one is on its way up (and open it when it's ready if asked
+   // to), else every 30 s with an API key saved (a pod started or stopped on RunPod shows up by itself)
+   clearTimeout(S.pods.timer);
+@@ -11988,19 +11969,19 @@ function podsDraw() {
+       !p.id && p.url !== title ? p.url.replace(/^https?:\/\/|\/$/g, "") : "", build].filter(Boolean).join(" · ");
+     const btns = [];
+     if (hold === "stopping" || hold === "deleting") { /* nothing to press while it goes */ }
+-    else if (p.state === "ready") btns.push(el("button", {class: "btn btn-primary btn-sm", text: inApp() ? "Open" : "Open ↗",
++    else if (p.state === "ready") btns.push(el("button", {class: "btn btn-primary btn-sm", text: inApp() ? "展开" : "打开 ↗",
+       onclick: () => podOpen(p)}));
+     else if (p.state === "waiting" || hold === "starting") btns.push(el("button", {class: "btn btn-sm",
+-      text: S.pods.waitFor === p.url ? "Opens when ready..." : "Open when ready", onclick: () => {
++      text: S.pods.waitFor === p.url ? "就绪后打开…" : "就绪后打开", onclick: () => {
+         S.pods.waitFor = p.url; podsDraw(); }}));
+     if (p.account && !p.running && !hold && S.pods.key) btns.push(el("button", {class: "btn btn-primary btn-sm",
+-      text: "Start and open", onclick: () => podStart(p)}));
+-    if (p.account && p.running && !hold && S.pods.key) btns.push(el("button", {class: "btn btn-sm", text: "Stop",
+-      title: "Stop the pod (it stops billing for the GPU; its files stay on its volume)", onclick: () => podStop(p)}));
++      text: "启动并打开", onclick: () => podStart(p)}));
++    if (p.account && p.running && !hold && S.pods.key) btns.push(el("button", {class: "btn btn-sm", text: "停止",
++      title: "停止实例并停止 GPU 计费，文件仍保存在数据卷上", onclick: () => podStop(p)}));
+     if (p.account && S.pods.key && hold !== "deleting") btns.push(el("button", {class: "btn btn-sm btn-danger",
+-      text: "Delete pod", title: "Delete the pod on RunPod: it and its volume disk go for good",
++      text: "删除实例", title: "从 RunPod 永久删除实例及其数据卷",
+       onclick: () => { S.pods.confirmDel = S.pods.confirmDel === p.id ? null : p.id; podsDraw(); }}));
+-    if (p.saved) btns.push(el("button", {class: "btn btn-sm", text: "Forget", title: "Take it off this list (the pod itself is untouched)",
++    if (p.saved) btns.push(el("button", {class: "btn btn-sm", text: "从列表移除", title: "只从此列表移除，不改动实例",
+       onclick: async () => { await api("/api/pods/forget", {url: p.url}).catch(() => {}); podsLoad(true); }}));
+     return el("div", {class: "pod-row"},
+       el("span", {class: `pod-dot ${build ? "warn" : tone}`}),
+@@ -12009,7 +11990,7 @@ function podsDraw() {
+         // a stopped pod still pays for its volume disk; RunPod's own page has the price (its API reads 0)
+         st === "stopped" && p.account ? el("div", {class: "field-hint"}, "Its cost while stopped (its disk) is on ",
+           el("a", {class: "inline-link", href: "https://console.runpod.io/pods", target: "_blank", rel: "noopener",
+-            text: "your RunPod account"}), ".") : null,
++            text: "你的 RunPod 账号"}), ".") : null,
+         // only this RunPod pod's row (a computer on your network has no id)
+         p.account && p.id && S.pods.confirmDel === p.id && hold !== "deleting" ? podDeleteConfirm(p) : null),
+       el("div", {class: "pod-btns"}, ...btns));
+@@ -12036,13 +12017,13 @@ async function podStart(p) {
+ function podDeleteConfirm(p) {
+   const name = p.name || p.id;
+   return el("div", {class: "pod-confirm"},
+-    el("div", {}, el("b", {text: `Delete ${name}? `}), "The pod and everything on its volume disk (/workspace: LoRAs, " +
++    el("div", {}, el("b", {text: `删除 ${name}？ `}), "The pod and everything on its volume disk (/workspace: LoRAs, " +
+       "checkpoints, datasets, outputs) go for good. A network volume is kept."),
+     p.busy ? el("div", {class: "tc-warn", text: `It's training ${p.busy}. To keep its checkpoints, use Bring back on ` +
+       "its run card first."}) : null,
+     el("div", {class: "pod-btns"},
+-      el("button", {class: "btn btn-sm btn-danger", text: "Delete it", onclick: () => podDelete(p)}),
+-      el("button", {class: "btn btn-sm", text: "Cancel", onclick: () => { S.pods.confirmDel = null; podsDraw(); }})));
++      el("button", {class: "btn btn-sm btn-danger", text: "确认删除", onclick: () => podDelete(p)}),
++      el("button", {class: "btn btn-sm", text: "取消", onclick: () => { S.pods.confirmDel = null; podsDraw(); }})));
+ }
+ 
+ async function podDelete(p) {
+@@ -12052,7 +12033,7 @@ async function podDelete(p) {
+     S.pods.pending[p.id || p.url] = {kind: "delete", t: Date.now()};
+     if (S.pods.waitFor === p.url) S.pods.waitFor = "";
+     podsDraw();
+-    $("podsNote").textContent = `${p.name || p.id} is being deleted on RunPod.`;
++    $("podsNote").textContent = `正在从 RunPod 删除 ${p.name || p.id}。`;
+     setTimeout(() => podsLoad(true), 4000);
+   } catch (e) { $("podsNote").textContent = e.message; podsDraw(); }
+ }
+@@ -12063,7 +12044,7 @@ async function podStop(p) {
+     S.pods.pending[p.id || p.url] = {kind: "stop", t: Date.now()};
+     if (S.pods.waitFor === p.url) S.pods.waitFor = "";
+     podsDraw();
+-    $("podsNote").textContent = `${p.name || p.id} is stopping. Its files stay on its volume for next time.`;
++    $("podsNote").textContent = `${p.name || p.id} 正在停止，数据卷里的文件会保留。`;
+     setTimeout(() => podsLoad(true), 4000);
+   } catch (e) { $("podsNote").textContent = e.message; }
+ }
+@@ -12071,7 +12052,7 @@ async function podStop(p) {
+ // ---- Rent a pod: RunPod's cards with their live price and stock, cheapest per run first; Deploy opens RunPod's page
+ S.pick = {data: null, dc: ""};
+ async function pickLoad() {
+-  $("pickNote").textContent = "Asking RunPod what's free...";
++  $("pickNote").textContent = "正在查询 RunPod 可用资源…";
+   const q = new URLSearchParams({count: $("pickCount").value, ...(S.pick.dc ? {dc: S.pick.dc} : {})});
+   const ask = S.pick.ask = (S.pick.ask || 0) + 1;     // only the newest answer draws (1 and 2 GPUs switched fast)
+   let d;
+@@ -12085,7 +12066,7 @@ async function pickLoad() {
+   const vols = S.pick.data.volumes || [];
+   document.querySelectorAll(".pick-live").forEach((e) => { e.hidden = !S.pick.data.key; });
+   $("pickVolWrap").hidden = !vols.length;
+-  if (vols.length && !$("pickVol").options.length) $("pickVol").replaceChildren(el("option", {value: "", text: "Any data centre"}),
++  if (vols.length && !$("pickVol").options.length) $("pickVol").replaceChildren(el("option", {value: "", text: "任意机房"}),
+     ...vols.map((v) => el("option", {value: v.dc, text: `${v.name} (${v.dc})`})));
+   pickDraw();
+ }
+@@ -12098,17 +12079,17 @@ function pickDraw() {
+   // two cards in one pod, the second as a helper training a share: about 1.6x one card's speed (two RTX 4090s,
+   // MOSS-Image, measured 22 Oct); the price RunPod gives is the whole pod's
+   const n = d.count === 2 ? 2 : 1, both = n === 2 ? 1.6 : 1, card = (g) => `${n === 2 ? "2× " : ""}${g.gpu}`;
+-  const speedText = (g) => (g.gpu === "RTX 5090" ? "the card these speeds are measured against" : g.speed ?
+-    `about ${g.speed.toFixed(g.speed < 1 ? 2 : 1)}× a 5090's speed` : "") + (n === 2 && g.speed ? " (each card)" : "");
++  const speedText = (g) => (g.gpu === "RTX 5090" ? "速度对比基准" : g.speed ?
++    `约为 5090 速度的 ${g.speed.toFixed(g.speed < 1 ? 2 : 1)} 倍` : "") + (n === 2 && g.speed ? "（每张卡）" : "");
+   const deploy = (g) => el("a", {class: "btn btn-primary btn-sm", href: g.url, target: "_blank", rel: "noopener",
+-    text: "Deploy ↗", title: `RunPod's deploy page with ${n === 2 ? "two " + g.gpu + "s" : "the " + g.gpu} and Fizgig's template chosen`});
++    text: "部署 ↗", title: `在 RunPod 中打开已选 ${card(g)} 和 Fizgig 模板的部署页`});
+   const fits = d.gpus.filter((g) => g.vram >= min);
+   if (!d.key) {
+     $("pickList").replaceChildren(...fits.map((g) => el("div", {class: "pod-row"}, el("span", {class: "pod-dot"}),
+-      el("div", {class: "pod-main"}, el("div", {class: "pod-name", text: `${card(g)} · ${g.vram} GB${n === 2 ? " each" : ""}`}),
+-        el("div", {class: "field-hint", text: [speedText(g), g.note].filter(Boolean).join(". ")})),
++      el("div", {class: "pod-main"}, el("div", {class: "pod-name", text: `${card(g)} · ${g.vram} GB${n === 2 ? " / 卡" : ""}`}),
++        el("div", {class: "field-hint", text: [speedText(g), zhLiteral(g.note)].filter(Boolean).join("。")})),
+       el("div", {class: "pod-btns"}, deploy(g)))));
+-    $("pickNote").textContent = "Add your RunPod API key above to see which cards are free right now, their prices and what a run costs on each.";
++    $("pickNote").textContent = "添加 RunPod API 密钥后可查看当前可用显卡、价格和费用预估。";
+     return;
+   }
+   const rows = [];
+@@ -12126,13 +12107,13 @@ function pickDraw() {
+   $("pickList").replaceChildren(...shown.map(({g, o, run}, i) => {
+     const sub = [`$${o.price.toFixed(2)}/hr`, o.cloud === "secure" ? "Secure Cloud" : "Community Cloud (pick it on RunPod's page)",
+       o.stock && o.stock !== "Low" ? `${o.stock.toLowerCase()} stock` : "", speedText(g),
+-      run !== null ? `≈ $${run.toFixed(2)} a run` : ""].filter(Boolean).join(" · ") + (g.note ? `. ${g.note}` : "");
++      run !== null ? `≈ $${run.toFixed(2)} / 次` : ""].filter(Boolean).join(" · ") + (g.note ? `。${zhLiteral(g.note)}` : "");
+     return el("div", {class: "pod-row"}, el("span", {class: "pod-dot ok"}),
+-      el("div", {class: "pod-main"}, el("div", {class: "pod-name"}, `${card(g)} · ${g.vram} GB${n === 2 ? " each" : ""}`,
+-        ...(i === 0 && run !== null ? [el("span", {class: "pick-best", text: "Best value"})] : [])),
++      el("div", {class: "pod-main"}, el("div", {class: "pod-name"}, `${card(g)} · ${g.vram} GB${n === 2 ? " / 卡" : ""}`,
++        ...(i === 0 && run !== null ? [el("span", {class: "pick-best", text: "性价比最高"})] : [])),
+         el("div", {class: "field-hint", text: sub})), el("div", {class: "pod-btns"}, deploy(g)));
+-  }), ...(rows.length > 5 ? [el("button", {class: "btn btn-sm pick-more", text: S.pick.all ? "Show the best 5" :
+-    `Show all ${rows.length}`, onclick: () => { S.pick.all = !S.pick.all; pickDraw(); }})] : []));
++  }), ...(rows.length > 5 ? [el("button", {class: "btn btn-sm pick-more", text: S.pick.all ? "收起列表" :
++    `显示全部 ${rows.length} 项`, onclick: () => { S.pick.all = !S.pick.all; pickDraw(); }})] : []));
+   const vol = S.pick.dc ? ` Pick your volume on RunPod's page too: it's in ${S.pick.dc}.` : "";
+   $("pickNote").textContent = (rows.length ? "" : "Nothing fits those choices right now. ") +
+     [gone ? `${gone} more card${gone === 1 ? " has" : "s have"} none free right now` : "",
+@@ -12154,7 +12135,7 @@ const HELP_ICON = {
+ const svgEl = (s) => { const t = document.createElement("template"); t.innerHTML = s; return t.content.firstChild; };
+ 
+ async function helpLoad(quiet) {
+-  if (!quiet) $("helpNote").textContent = "Checking your helpers...";
++  if (!quiet) $("helpNote").textContent = "正在检查协作节点…";
+   const open = $("tab-helpers").classList.contains("active");   // open: the network is searched too (off it, nothing)
+   try { S.help.data = await api("/api/helpers" + (open ? "?look=1" : "")); } catch (e) { $("helpNote").textContent = e.message; return; }
+   if (!open) helpStrips();                // off the tab only its strips and the run card's line show
+@@ -12212,7 +12193,7 @@ function helpJob(h, kind) {
+     el("span", {class: "helper-job-icon"}, svgEl(HELP_ICON[kind])),
+     el("div", {class: "helper-job-main"},
+       el("div", {class: "helper-job-title"}, title,
+-        ...(kind === "share" ? [el("span", {class: "helper-exp", text: "EXPERIMENTAL"})] : []), box),
++        ...(kind === "share" ? [el("span", {class: "helper-exp", text: "实验功能"})] : []), box),
+       el("div", {class: "field-hint", text: what}),
+       ...(stat ? [el("div", {class: "helper-job-stat", text: stat})] : []),
+       ...(kind === "previews" && on && (S.help.data || {}).previews_off ?
+@@ -12239,16 +12220,15 @@ function helpJob(h, kind) {
+ // any epoch that previews or saves, so those always hold both halves)
+ function helpEvery(onlyEvery) {
+   const now = (S.help.data || {}).share_every || 3;
+-  const sel = el("select", {class: "w-combo-sm", title: "Fewer combines send the LoRA back and forth less often (each " +
+-    "costs two transfers); more often keeps the two sides closer together"},
+-    ...[1, 2, 3, 5].map((n) => el("option", {value: n, text: n === 1 ? "every epoch" : `every ${n} epochs`,
++  const sel = el("select", {class: "w-combo-sm", title: "合并越少，来回传输 LoRA 越少（每次两次传输）；频繁合并能让两边训练状态更接近。"},
++    ...[1, 2, 3, 5].map((n) => el("option", {value: n, text: n === 1 ? "每轮" : `每 ${n} 轮`,
+       ...(n === now ? {selected: true} : {})})));
+   sel.addEventListener("click", (e) => e.preventDefault());
+   sel.addEventListener("change", () => helpCall("/api/helpers/set", {id: "", every: Number(sel.value)}));
+   const send = el("input", {type: "checkbox", ...((S.help.data || {}).share_send_cache ? {checked: true} : {})});
+   send.addEventListener("change", () => helpCall("/api/helpers/set", {id: "", send_cache: send.checked}));
+   const every = el("div", {class: "helper-job-stat helper-every"}, "Combine ", sel,
+-    el("span", {text: " and before every preview and save"}));
++    el("span", {text: " ，以及每次生成预览和保存前"}));
+   if (onlyEvery) return every;         // helping another's run: its cache tick is that computer's to set
+   return el("div", {}, every,
+     // inside the tile's own label: the words tick this box, not the tile's switch
+@@ -12284,45 +12264,41 @@ function helpCard(h) {
+       el("div", {class: "pod-main"},
+         el("div", {class: "helper-name"}, h.name,
+           ...(where ? [el("span", {class: `helper-tag ${cls}`, text: where})] : []),
+-          ...(h.auto ? [el("span", {class: "helper-tag", text: "Added by itself",
+-            title: "One of your RunPod pods: added once it started, and taken off the list when the pod is deleted. Tick a job to use it"})] : []),
+-          ...(h.inbound ? [el("span", {class: "helper-tag in", text: "Connected from its side",
+-            title: "It connected to this Fizgig (a pod can't reach a home computer, so the home computer does the connecting)"})] : [])),
++          ...(h.auto ? [el("span", {class: "helper-tag", text: "自动添加",
++            title: "你的 RunPod 实例，启动后自动添加，删除后移除。勾选要分配的任务即可使用。"})] : []),
++          ...(h.inbound ? [el("span", {class: "helper-tag in", text: "由对方发起连接",
++            title: "对方连接到本机。云实例无法主动访问家庭电脑，因此由家庭电脑发起。"})] : [])),
+         el("div", {class: "field-hint", text: sub})),
+       el("div", {class: "pod-btns"},
+-        el("button", {class: "btn btn-sm", text: "Check picture", title: "With Previews on: this run's next preview round " +
+-          "renders here and on the helper, and the two are compared (the same setup gives the same picture)",
++        el("button", {class: "btn btn-sm", text: "检查一致性图片", title: "启用预览后，下一轮会在本机和协作节点各生成一次并对比。同设置应得到相同图片。",
+           ...(h.state === "ready" ? {} : {disabled: true}), onclick: () => helpCall("/api/helpers/check", {id: h.id})}),
+-        el("button", {class: "btn btn-sm", text: "Remove", title: "Stop using it as a helper (the computer itself is untouched)",
++        el("button", {class: "btn btn-sm", text: "移除", title: "不再用作协作节点，不改动对方设备",
+           onclick: () => helpCall("/api/helpers/remove", {id: h.id})}))),
+     el("div", {class: `helper-status ${tone}`}, el("span", {text: line}),
+       ...(frac != null ? [el("div", {class: "meter-bar"}, el("span", {style: `width:${Math.round(frac * 100)}%`}))] : [])),
+     ...(h.inbound ? (h.link ? [el("div", {class: "helper-link field-hint", text: h.link})] : [])
+       : [helpLink(h.url, h.link, h.link_mbps)]),
+     el("div", {class: "helper-jobs"}, helpJob(h, "previews"), helpJob(h, "share")),
+-    ...(m ? [el("div", {class: "helper-models"}, el("span", {text: `Models for ${m.family}:`}),
++    ...(m ? [el("div", {class: "helper-models"}, el("span", {text: `${m.family} 所需模型：`}),
+       ...m.have.map((n) => el("span", {class: "helper-model have", text: n})),
+       ...m.missing.map((n) => el("span", {class: "helper-model miss", text: n})),
+-      ...(m.missing.length ? [el("span", {class: "helper-model-note", text: "fetched by itself when a job needs them"}),
+-        el("button", {class: "btn btn-sm", text: "Get them now", title: "The helper downloads them now, from Hugging " +
+-          "Face, so the first job doesn't wait for them", onclick: () => helpCall("/api/helpers/fetch", {id: h.id})})] : []))] : []));
++      ...(m.missing.length ? [el("span", {class: "helper-model-note", text: "任务需要时自动下载"}),
++        el("button", {class: "btn btn-sm", text: "立即获取", title: "让协作节点现在就从 Hugging Face 下载，避免首个任务等待", onclick: () => helpCall("/api/helpers/fetch", {id: h.id})})] : []))] : []));
+ }
+ 
+ // a helper's link: its speeds (measured, or typed in as broadband is sold, in Mb/s), Measure again, or type them
+ function helpLink(url, line, mbps) {
+   const open = S.help.typing === url;
+-  const up = el("input", {type: "number", class: "w-combo-sm", min: "1", step: "1", placeholder: "up",
++  const up = el("input", {type: "number", class: "w-combo-sm", min: "1", step: "1", placeholder: "上传",
+     value: (mbps || {}).up || ""});
+-  const down = el("input", {type: "number", class: "w-combo-sm", min: "1", step: "1", placeholder: "down",
++  const down = el("input", {type: "number", class: "w-combo-sm", min: "1", step: "1", placeholder: "下载",
+     value: (mbps || {}).down || ""});
+   return el("div", {class: "helper-link"},
+-    el("span", {class: "field-hint", text: line || "Link: not measured yet"}),
+-    el("button", {class: "btn btn-sm", text: "Measure", title: "Time a few pieces each way, as a training share " +
+-      "sends them", onclick: () => { $("helpNote").textContent = "Measuring the link..."; helpCall("/api/helpers/link", {url}); }}),
+-    el("button", {class: "btn btn-sm", text: open ? "Cancel" : "Type speeds", title: "Your broadband's upload and " +
+-      "download in Mb/s, if the measure fails or looks wrong", onclick: () => { S.help.typing = open ? "" : url; helpDraw(); }}),
+-    ...(open ? [el("span", {class: "helper-link-type"}, up, el("span", {class: "field-hint", text: "up"}), down,
+-      el("span", {class: "field-hint", text: "down Mb/s"}), el("button", {class: "btn btn-primary btn-sm", text: "Save",
++    el("span", {class: "field-hint", text: line || "连接速度：尚未测量"}),
++    el("button", {class: "btn btn-sm", text: "测速", title: "按分担训练的传输方式分别测试上行和下行", onclick: () => { $("helpNote").textContent = "正在测量连接速度…"; helpCall("/api/helpers/link", {url}); }}),
++    el("button", {class: "btn btn-sm", text: open ? "取消" : "手动填写速度", title: "测速失败或不准确时填写上行、下行速度，单位 Mb/s", onclick: () => { S.help.typing = open ? "" : url; helpDraw(); }}),
++    ...(open ? [el("span", {class: "helper-link-type"}, up, el("span", {class: "field-hint", text: "上传"}), down,
++      el("span", {class: "field-hint", text: "下行 Mb/s"}), el("button", {class: "btn btn-primary btn-sm", text: "保存",
+         onclick: () => { S.help.typing = ""; helpCall("/api/helpers/link", {url, up: up.value, down: down.value}); }}))] : []));
+ }
+ 
+@@ -12343,32 +12319,31 @@ function helpDraw() {
+   const d = S.help.data || {};
+   const hs = d.helpers || [];
+   $("helpList").replaceChildren(...hs.map(helpCard));
+-  $("helpNote").textContent = hs.length ? "" : "No helpers yet. Add one in the next card: a pod, or another computer with Fizgig.";
++  $("helpNote").textContent = hs.length ? "" : "还没有协作节点。可在下一张卡片添加实例或运行 Fizgig 的其他电脑。";
+   $("helpFound").replaceChildren(...(d.found || []).map((f) => {
+     const [where] = HELP_WHERE[f.where] || [""];
+     const pod = /proxy\.runpod\.net/.test(f.url || "");
+     const pw = el("input", {type: "password", class: "w-combo-md", autocomplete: "off",
+-      placeholder: pod ? "password: leave empty" : "its password",
+-      title: pod ? "Fizgig finds a pod's password itself. Type it only if Fizgig says it couldn't." : ""});
++      placeholder: pod ? "密码可留空" : "对方的密码",
++      title: pod ? "Fizgig 会自动查找实例密码，只有提示找不到时才需填写。" : ""});
+     return el("div", {class: "pod-row"}, el("span", {class: "pod-dot ok"}),
+       el("div", {class: "pod-main"}, el("div", {class: "pod-name", text: f.name}),
+         el("div", {class: "field-hint", text: [where, f.gpu, f.vram ? `${f.vram} GB` : ""].filter(Boolean).join(" · ")})),
+       // a pod whose password RunPod's settings give, or that this computer is logged in to: no box to fill
+       el("div", {class: "pod-btns"}, ...(f.logged_in || f.auto_login ? [] : [pw]), el("button", {class: "btn btn-primary btn-sm",
+-        text: "Add as a helper", onclick: () => helpAdd(f.url, pw.value)})));
++        text: "添加为协作节点", onclick: () => helpAdd(f.url, pw.value)})));
+   }));
+   // this computer's other GPU: a second Fizgig on it, as a helper
+   const lc = d.local || {gpus: []};
+   $("helpLocal").replaceChildren(...(lc.gpus || []).map((g) => {
+     const on = lc.on === g.index;
+     return el("div", {class: "pod-row"}, el("span", {class: `pod-dot ${on ? "ok" : ""}`}),
+-      el("div", {class: "pod-main"}, el("div", {class: "pod-name", text: `This computer's other GPU: ${g.name}`}),
+-        el("div", {class: "field-hint", text: lc.text || (on ? "In use as a helper " +
+-          "(below, under Your helpers)" : `GPU ${g.index}${g.vram ? ` · ${g.vram} GB` : ""}: a second Fizgig ` +
++      el("div", {class: "pod-main"}, el("div", {class: "pod-name", text: `本机另一张 GPU：${g.name}`}),
++        el("div", {class: "field-hint", text: lc.text || (on ? "已用作协作节点，见下方列表" : `GPU ${g.index}${g.vram ? ` · ${g.vram} GB` : ""}: a second Fizgig ` +
+           "runs on it and joins as a helper, for previews, a training share or a moved run")})),
+-      el("div", {class: "pod-btns"}, on ? el("button", {class: "btn btn-sm", text: "Stop using it",
++      el("div", {class: "pod-btns"}, on ? el("button", {class: "btn btn-sm", text: "停止使用",
+         onclick: () => helpCall("/api/helpers/local", {on: false})}) : el("button", {class: "btn btn-primary btn-sm",
+-        text: "Use it as a helper", ...(lc.on != null ? {disabled: true} : {}),
++        text: "用作协作节点", ...(lc.on != null ? {disabled: true} : {}),
+         onclick: () => helpCall("/api/helpers/local", {on: true, index: g.index})})));
+   }));
+   const out = d.out || [];
+@@ -12376,8 +12351,8 @@ function helpDraw() {
+     const mine = d.helping && d.helping.url === o.url;
+     const isPod = /proxy\.runpod\.net/.test(o.url || "");
+     const pw = el("input", {type: "password", class: "w-combo-md", autocomplete: "off",
+-      placeholder: isPod ? "password: leave empty" : "its password",
+-      title: isPod ? "Fizgig finds a pod's password itself. Type it only if Fizgig says it couldn't." : ""});
++      placeholder: isPod ? "密码可留空" : "对方的密码",
++      title: isPod ? "Fizgig 会自动查找实例密码，只有提示找不到时才需填写。" : ""});
+     // its checkpoints list stays as it is across redraws (the ticks too); asked again only when it's opened
+     const kept = S.help.remote === o.url && S.help.panel && S.help.panel.url === o.url;
+     const panel = kept ? S.help.panel.box : el("div", {class: "helper-remote", style: S.help.remote === o.url ? "" : "display:none"});
+@@ -12389,15 +12364,13 @@ function helpDraw() {
+       el("div", {class: "pod-main"}, el("div", {class: "pod-name", text: o.name}),
+         el("div", {class: "field-hint", text: mine ? d.helping.text : o.url.replace(/^https?:\/\/|\/$/g, "")})),
+       el("div", {class: "pod-btns"}, ...(mine || o.logged_in ? [] : [pw]), mine ?
+-        el("button", {class: "btn btn-sm", text: "Stop helping", onclick: () => helpOutCall({url: o.url, on: false})}) :
+-        el("button", {class: "btn btn-primary btn-sm", text: "Help it with previews",
++        el("button", {class: "btn btn-sm", text: "停止协作", onclick: () => helpOutCall({url: o.url, on: false})}) :
++        el("button", {class: "btn btn-primary btn-sm", text: "协助生成预览",
+           ...(d.helping ? {disabled: true} : {}), onclick: () => helpOutCall(
+             {url: o.url, on: true, password: pw.value})}),
+-        el("button", {class: "btn btn-sm", text: "Help it train", title: "EXPERIMENTAL: train a share of each epoch's " +
+-          "images of its run on this GPU (its training folder comes here, and this computer makes the run's cache)", ...(d.helping ? {disabled: true} : {}),
++        el("button", {class: "btn btn-sm", text: "协助训练", title: "实验功能：用本机 GPU 训练远端每轮的一部分图片，训练目录传到本机并在本机生成缓存。", ...(d.helping ? {disabled: true} : {}),
+           onclick: () => helpOutCall({url: o.url, on: true, password: pw.value, mode: "share"})}),
+-        el("button", {class: "btn btn-sm", text: "Its checkpoints…", title: "Its run's checkpoints: fetch the ones you " +
+-          "pick and try your own prompts on them in LoRA Royale, on this GPU (type its password first if asked)",
++        el("button", {class: "btn btn-sm", text: "对方的检查点…", title: "获取选中的远端检查点，并用本机 GPU 在 LoRA Royale 中测试自己的提示词。需要时先填写对方密码。",
+           onclick: () => { S.help.remotePw = pw.value; S.help.remote = S.help.remote === o.url ? "" : o.url;
+             S.help.panel = null; helpDraw(); }}))),
+       ...linkRow, panel];
+@@ -12409,9 +12382,9 @@ function helpDraw() {
+   const here = d.helping;
+   $("helpHere").style.display = here ? "" : "none";
+   if (here) $("helpHere").replaceChildren(el("span", {class: "pod-dot warn"}),
+-    el("div", {class: "pod-main"}, el("div", {class: "pod-name", text: `This GPU is helping ${here.name}`}),
++    el("div", {class: "pod-main"}, el("div", {class: "pod-name", text: `此 GPU 正在协助 ${here.name}`}),
+       el("div", {class: "field-hint", text: here.text})),
+-    el("button", {class: "btn btn-sm", text: "Stop helping", onclick: () => helpCall("/api/helpers/help", {url: here.url, on: false})}));
++    el("button", {class: "btn btn-sm", text: "停止协作", onclick: () => helpCall("/api/helpers/help", {url: here.url, on: false})}));
+ }
+ 
+ // a pod's run brought home as it saves (its previews too), and the pod deleted once that's all here and checked
+@@ -12450,14 +12423,14 @@ function helpStrips() {
+   const strip = (id, list, icon, text) => {
+     $(id).style.display = list.length ? "" : "none";
+     if (list.length) $(id).replaceChildren(el("span", {class: "helper-job-icon"}, svgEl(HELP_ICON[icon])),
+-      el("div", {class: "pod-main"}, ...text), el("button", {class: "btn btn-sm", text: "Helpers", onclick: () => showTab("helpers")}));
++      el("div", {class: "pod-main"}, ...text), el("button", {class: "btn btn-sm", text: "协作节点", onclick: () => showTab("helpers")}));
+   };
+   const pvOff = (S.help.data || {}).previews_off;
+   strip("samplesHelper", pv, "previews", pvOff ? [pvOff] : [el("b", {text: names(pv)}), ` render${pv.length === 1 ? "s" : ""} this ` +
+     "computer's previews, so training doesn't stop for them. Everything below applies there as it does here."]);
+   const off = (S.help.data || {}).share_off;
+   strip("trainHelper", sh, "share", off ? [off] : [el("b", {text: names(sh)}), ` train${sh.length === 1 ? "s" : ""} ` +
+-    "a share of each epoch's images alongside this GPU. ", el("span", {class: "helper-exp", text: "EXPERIMENTAL"})]);
++    "a share of each epoch's images alongside this GPU. ", el("span", {class: "helper-exp", text: "实验功能"})]);
+   const live = hs.filter((h) => h.activity && (h.activity.kind === "previews" || h.activity.kind === "share"));
+   $("runHelper").style.display = live.length ? "" : "none";
+   if (live.length) $("runHelper").replaceChildren(...live.map((h) => el("span", {},
+@@ -12466,30 +12439,30 @@ function helpStrips() {
+ 
+ // another computer's run: its checkpoints, the ones you tick fetched here and opened in LoRA Royale (this GPU)
+ async function helpRemote(o, box) {
+-  box.replaceChildren(el("div", {class: "field-hint", text: "Asking it for its run's checkpoints..."}));
++  box.replaceChildren(el("div", {class: "field-hint", text: "正在获取对方的训练检查点…"}));
+   let r;
+   try { r = await api("/api/helpers/remote", {url: o.url, password: S.help.remotePw || ""}); S.help.remotePw = ""; }
+   catch (e) { box.replaceChildren(el("div", {class: "field-hint", text: e.message})); return; }
+   if (!r.items.length) { box.replaceChildren(el("div", {class: "field-hint", text: r.run ?
+-    `${r.run} hasn't saved a checkpoint yet.` : "Nothing training there."})); return; }
++    `${r.run} 还没有保存检查点。` : "对方没有正在训练的任务。"})); return; }
+   const mb = (n) => n >= 1e9 ? `${(n / 1e9).toFixed(1)} GB` : `${Math.round(n / 1e6)} MB`;
+   const epoch = (n) => (n.match(/-(\d{6})\.safetensors$/) || [])[1];
+   const ticks = r.items.map((it, i) => el("input", {type: "checkbox", ...(i < 4 ? {checked: true} : {})}));
+   const note = el("div", {class: "field-hint"});
+-  const go = el("button", {class: "btn btn-primary btn-sm", text: "Get them and open LoRA Royale", onclick: async () => {
++  const go = el("button", {class: "btn btn-primary btn-sm", text: "获取并打开 LoRA Royale", onclick: async () => {
+     const items = r.items.filter((_it, i) => ticks[i].checked);
+-    if (!items.length) { note.textContent = "Tick at least one."; return; }
++    if (!items.length) { note.textContent = "请至少勾选一项。"; return; }
+     go.disabled = true;
+     try {
+       const g = await api("/api/helpers/remote_get", {url: o.url, items, run: r.run, family: r.family});
+       const poll = async () => {
+         const st = await api("/api/helpers/remote_status").catch(() => ({}));
+         if (st.state === "running") {
+-          note.textContent = `Fetching ${st.name || ""}: ${mb(st.done)} of ${mb(st.total)}`;
++          note.textContent = `正在获取 ${st.name || ""}：${mb(st.done)}／${mb(st.total)}`;
+           return setTimeout(poll, 1000);
+         }
+         go.disabled = false;
+-        if (st.state !== "done") { note.textContent = st.error || "The fetch stopped."; return; }
++        if (st.state !== "done") { note.textContent = st.error || "获取已停止。"; return; }
+         note.textContent = `Here: ${g.folder}` + (st.te_note ? `. ${st.te_note}.` : "");
+         showTab("royale");
+         await royaleOpen();
+@@ -12509,11 +12482,11 @@ async function helpRemote(o, box) {
+ }
+ 
+ async function helpAdd(url, password) {
+-  $("helpAddNote").textContent = "Connecting...";
++  $("helpAddNote").textContent = "正在连接…";
+   try {
+     const r = await api("/api/helpers/add", {url, password});
+     $("helpAddUrl").value = ""; $("helpAddPw").value = "";
+-    $("helpAddNote").textContent = r.say || "Added.";
++    $("helpAddNote").textContent = r.say || "已添加。";
+   } catch (e) { $("helpAddNote").textContent = e.message; }
+   helpLoad(true);
+ }
+@@ -12537,26 +12510,26 @@ function wirePods() {
+     try {
+       const r = await api("/api/pods/add", {text: $("podAddText").value, name: $("podAddName").value});
+       $("podAddText").value = ""; $("podAddName").value = "";
+-      $("podAddNote").textContent = r.state === "ready" ? "Added. It's ready: press Open." :
+-        r.state === "waiting" ? "Added. Fizgig on it isn't answering yet (still starting): it shows Ready when it is." :
+-        "Added, but nothing answers there yet. A stopped pod needs starting on RunPod (or here, with your API key).";
++      $("podAddNote").textContent = r.state === "ready" ? "已添加并就绪，点击「打开」。" :
++        r.state === "waiting" ? "已添加，但 Fizgig 尚未响应，可能仍在启动。就绪后会显示状态。" :
++        "已添加，但没有响应。停止的实例需在 RunPod 启动，或输入 API 密钥后在此启动。";
+       podsLoad(true);
+     } catch (e) { $("podAddNote").textContent = e.message; }
+   };
+   $("podAdd").addEventListener("click", add);
+   $("podAddText").addEventListener("keydown", (e) => { if (e.key === "Enter") add(); });
+   $("podKeySave").addEventListener("click", async () => {
+-    $("podKeyNote").textContent = "Checking the key with RunPod...";
++    $("podKeyNote").textContent = "正在向 RunPod 验证密钥…";
+     try {
+       const r = await api("/api/pods/key", {key: $("podKey").value});
+       $("podKey").value = "";
+-      $("podKeyNote").textContent = `Key saved. ${r.found} Fizgig pod${r.found === 1 ? "" : "s"} on your account.`;
++      $("podKeyNote").textContent = `密钥已保存。你的账号有 ${r.found} 个 Fizgig 实例。`;
+       podsLoad(true); pickLoad();
+     } catch (e) { $("podKeyNote").textContent = e.message; }
+   });
+   $("podKeyClear").addEventListener("click", async () => {
+     await api("/api/pods/key", {key: ""}).catch(() => {});
+-    $("podKeyNote").textContent = "Key removed."; podsLoad(true); S.pick.dc = ""; $("pickVol").replaceChildren(); pickLoad();
++    $("podKeyNote").textContent = "已移除密钥。"; podsLoad(true); S.pick.dc = ""; $("pickVol").replaceChildren(); pickLoad();
+   });
+ }
+ 
+diff --git a/src/fizgig/web/static/index.html b/src/fizgig/web/static/index.html
+index fc420c7..79a65d9 100644
+--- a/src/fizgig/web/static/index.html
++++ b/src/fizgig/web/static/index.html
+@@ -1995,9 +1835,7 @@
+           <div class="tab-banner">
+-            <h1>Pods</h1>
+-            <p>Train on a rented GPU from here. A pod runs Fizgig in the cloud; open it and it's this same app, on a
+-              bigger card, while your own computer stays free. Closing it doesn't stop a run. (Rented GPUs: RunPod and
+-              Vast.ai supported, see the bottom of this tab)</p>
++            <h1>云实例</h1>
++            <p>从此处使用租用的 GPU。云实例运行同一套 Fizgig 界面，使用远端显卡，不占用本机。关闭页面不会停止训练。支持 RunPod 和 Vast.ai，说明在本页底部。</p>
+           </div>
+           <div class="section-card">
+-            <div class="card-title"><span>Your pods</span><button class="btn btn-sm" id="podsReload">Reload</button></div>
++            <div class="card-title"><span>你的云实例</span><button class="btn btn-sm" id="podsReload">刷新</button></div>
+             <div class="card-content">
+@@ -2008,9 +1846,8 @@
+           <div class="section-card">
+-            <div class="card-title">Add a pod</div>
+-            <div class="card-desc">Paste the pod's ID (the code under its name on RunPod's Pods page) or its address. The
+-              address of a Fizgig on another computer on your network works too.</div>
++            <div class="card-title">添加云实例</div>
++            <div class="card-desc">粘贴实例 ID（RunPod 实例名称下的代码）或地址，也可以使用局域网中另一台 Fizgig 的地址。</div>
+             <div class="card-content">
+-              <div class="field-row"><input type="text" id="podAddText" class="w-path" placeholder="e.g. lx6csscwpfdfvd" spellcheck="false">
+-                <input type="text" id="podAddName" class="w-combo-md" placeholder="name (optional)">
+-                <button class="btn btn-primary" id="podAdd">Add</button></div>
++              <div class="field-row"><input type="text" id="podAddText" class="w-path" placeholder="例如 lx6csscwpfdfvd" spellcheck="false">
++                <input type="text" id="podAddName" class="w-combo-md" placeholder="名称（可选）">
++                <button class="btn btn-primary" id="podAdd">添加</button></div>
+               <div class="field-hint" id="podAddNote"></div>
+@@ -2019,6 +1856,4 @@
+           <div class="section-card">
+-            <div class="card-title">RunPod API key (optional)</div>
+-            <div class="card-desc">With your key, your Fizgig pods are listed here by themselves (nothing to paste), and
+-              you can start and stop them without opening RunPod. Make one at RunPod &gt; Settings &gt; API Keys. It is
+-              saved on this computer only, in prefs.json.</div>
++            <div class="card-title">RunPod API 密钥（可选）</div>
++            <div class="card-desc">设置密钥后自动列出你的 Fizgig 实例，无需逐项粘贴，也能在此启动和停止。可到 RunPod 的 Settings → API Keys 创建。密钥只保存在本机 prefs.json。</div>
+             <div class="card-content">
+@@ -2026,4 +1861,4 @@
+                   placeholder="rpa_..." spellcheck="false">
+-                <button class="btn" id="podKeySave">Save</button><button class="btn" id="podKeyClear">Remove</button>
+-                <a class="btn" href="https://console.runpod.io/user/settings" target="_blank" rel="noopener">Get a key</a></div>
++                <button class="btn" id="podKeySave">保存</button><button class="btn" id="podKeyClear">移除</button>
++                <a class="btn" href="https://console.runpod.io/user/settings" target="_blank" rel="noopener">获取密钥</a></div>
+               <div class="field-hint" id="podKeyNote"></div>
+@@ -2032,34 +1867,29 @@
+           <div class="section-card pods-rent">
+-            <div class="card-title">Rent a pod</div>
+-            <div class="card-desc">Fizgig's RunPod template is ready to train, with nothing to install. With your API key,
+-              this lists the cards RunPod has free right now, their price, and roughly what a run costs on each. Deploy
+-              opens RunPod's page with that card and the template chosen. Once it has started it shows above by itself
+-              (with your key), or paste its ID.</div>
++            <div class="card-title">租用实例</div>
++            <div class="card-desc">Fizgig 的 RunPod 模板无需额外安装。配置 API 密钥后，这里会列出可用显卡、价格和大致训练费用。部署会打开已选显卡和模板的 RunPod 页面。启动后会自动出现在列表，也可粘贴 ID 添加。</div>
+             <div class="card-content">
+               <a class="google-pill" href="https://console.runpod.io/deploy?type=GPU&amp;gpu=RTX+5090&amp;count=1&amp;template=bdrdew7hxw&amp;ref=vkb387ep"
+-                target="_blank" rel="noopener" title="Open RunPod through Fizgig's link"><svg viewBox="0 0 48 48" aria-hidden="true"><path class="g-r" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.5 30.3 0 24 0 14.6 0 6.6 5.4 2.7 13.3l7.9 6.1C12.5 13.6 17.8 9.5 24 9.5z"/><path class="g-b" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 7l7.2 5.6c4.2-3.9 7.1-9.6 7.1-17.1z"/><path class="g-y" d="M10.5 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.1C1 16.6 0 20.2 0 24s1 7.4 2.7 10.7l7.8-6.1z"/><path class="g-g" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.2-5.6c-2 1.4-4.7 2.3-8.7 2.3-6.2 0-11.5-4.2-13.4-9.9l-7.9 6.1C6.6 42.6 14.6 48 24 48z"/></svg>
+-                <span>New to RunPod? <b>Sign up with Google</b> to support Fizgig</span></a>
+-              <div class="pick-disk"><b>On RunPod's page, add a disk before you deploy</b> (it isn't added for you):
++                target="_blank" rel="noopener" title="通过 Fizgig 的链接打开 RunPod"><svg viewBox="0 0 48 48" aria-hidden="true"><path class="g-r" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.5 30.3 0 24 0 14.6 0 6.6 5.4 2.7 13.3l7.9 6.1C12.5 13.6 17.8 9.5 24 9.5z"/><path class="g-b" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 7l7.2 5.6c4.2-3.9 7.1-9.6 7.1-17.1z"/><path class="g-y" d="M10.5 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.1C1 16.6 0 20.2 0 24s1 7.4 2.7 10.7l7.8-6.1z"/><path class="g-g" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.2-5.6c-2 1.4-4.7 2.3-8.7 2.3-6.2 0-11.5-4.2-13.4-9.9l-7.9 6.1C6.6 42.6 14.6 48 24 48z"/></svg>
++                <span>第一次使用 RunPod？ <b>用 Google 账号注册</b> ，支持 Fizgig</span></a>
++              <div class="pick-disk"><b>部署前请在 RunPod 页面添加磁盘</b> （不会自动添加）：
+                 <ol>
+-                  <li>On the right of RunPod's page, in the box called <b>Nothing mounted at the template's
+-                    path</b>, press <b>Add volume</b>.</li>
+-                  <li>Click <b>Volume disk</b> (marked Legacy). The dialog opens on <b>Global volume</b>: that one
+-                    doesn't work for Fizgig.</li>
+-                  <li>Leave <b>Size</b> at <b>300 GB</b>, press <b>Add volume disk</b>, then <b>Deploy Pod</b>.</li>
++                  <li>在 RunPod 页面右侧找到 <b>Nothing mounted at the template's path（模板路径未挂载）</b>，点击 <b>Add volume（添加数据卷）</b>.</li>
++                  <li>点击 <b>Volume disk（数据卷磁盘）</b> （标有 Legacy）。对话框默认显示 <b>Global volume（全局卷）</b>，该类型不适用于 Fizgig。</li>
++                  <li>将 <b>大小</b> 保持为 <b>300 GB</b>，点击 <b>Add volume disk（添加数据卷磁盘）</b>，再点 <b>Deploy Pod（部署实例）</b>.</li>
+                 </ol>
+-                Without it, your models and LoRAs are on the pod's small container disk and are lost when it stops.
+-                <a href="https://github.com/shootthesound/Fizgig/blob/master/docker/README.md#give-it-a-disk-on-runpods-deploy-page" target="_blank" rel="noopener">See an explanation with screenshots</a></div>
++                没有数据卷时，模型和 LoRA 会写到小型容器磁盘，实例停止后便会丢失。
++                <a href="https://github.com/shootthesound/Fizgig/blob/master/docker/README.md#give-it-a-disk-on-runpods-deploy-page" target="_blank" rel="noopener">查看带截图的说明</a></div>
+               <div class="pick-row">
+-                <label title="Two cards in one pod: on the pod, Helpers &gt; Add a helper &gt; Use it as a helper beside its other GPU, then Training share">GPUs
++                <label title="同一实例使用两张卡：在该实例的「协作节点 → 添加协作节点」中选择与另一张 GPU 协作，再开启「分担训练」。">显卡数量
+                   <select id="pickCount"><option value="1" selected>1</option><option value="2">2</option></select></label>
+-                <label>Memory <select id="pickVram" title="32 GB trains Krea 2 with no block swap; a smaller card swaps blocks and runs slower">
++                <label>显存 <select id="pickVram" title="32 GB 可在不交换模型块的情况下训练 Krea 2；显存较小的显卡需交换模型块，速度较慢。">
+                   <option value="24">24 GB+</option><option value="32" selected>32 GB+</option>
+                   <option value="48">48 GB+</option><option value="80">80 GB+</option></select></label>
+-                <label class="pick-live">Cloud <select id="pickCloud" title="Secure Cloud: RunPod's own data centres. Community Cloud: vetted hosts, cheaper">
+-                  <option value="any">Either</option><option value="secure">Secure</option>
+-                  <option value="community">Community</option></select></label>
+-                <label class="pick-live">Up to $<input id="pickMax" type="number" step="0.1" min="0" placeholder="any">/hr</label>
+-                <label class="pick-live" title="How long your run takes on an RTX 5090: each card's cost is worked out from it">A run of
+-                  <input id="pickHours" type="number" value="2" step="0.5" min="0.5"> h on a 5090</label>
+-                <label id="pickVolWrap" hidden title="Only the cards free in your volume's data centre">Volume
++                <label class="pick-live">云类型 <select id="pickCloud" title="安全云：RunPod 自有机房。社区云：经过审核的主机，通常更便宜。">
++                  <option value="any">不限</option><option value="secure">安全云</option>
++                  <option value="community">社区云</option></select></label>
++                <label class="pick-live">价格上限 $<input id="pickMax" type="number" step="0.1" min="0" placeholder="不限">／小时</label>
++                <label class="pick-live" title="一次训练在 RTX 5090 上的预计耗时，用于估算其他显卡的费用">预计耗时
++                  <input id="pickHours" type="number" value="2" step="0.5" min="0.5"> 小时（RTX 5090）</label>
++                <label id="pickVolWrap" hidden title="只列出数据卷所在机房可用的显卡">数据卷
+                   <select id="pickVol"></select></label>
+@@ -2069,10 +1899,8 @@
+               <div class="pick-links">
+-                <span class="pick-pill pick-pill-note">⚡ Every Deploy link is a referral one: it supports Fizgig at no
+-                  cost to you</span>
+-                <a class="pick-pill" href="https://github.com/shootthesound/Fizgig/blob/master/docker/README.md" target="_blank" rel="noopener">RunPod pod guide</a>
+-                <a class="pick-pill pick-pill-vast" href="https://cloud.vast.ai/?ref_id=757773&amp;creator_id=757773&amp;name=Fizgig%20LoRa%20Training%20and%20Fine-tuning" target="_blank" rel="noopener">Fizgig on Vast.ai ↗</a>
+-                <a class="pick-pill" href="https://github.com/shootthesound/Fizgig/blob/master/docs/VAST.md" target="_blank" rel="noopener">Vast.ai guide</a>
++                <span class="pick-pill pick-pill-note">⚡ 部署链接含推荐码，可免费支持 Fizgig。</span>
++                <a class="pick-pill" href="https://github.com/shootthesound/Fizgig/blob/master/docker/README.md" target="_blank" rel="noopener">RunPod 实例指南</a>
++                <a class="pick-pill pick-pill-vast" href="https://cloud.vast.ai/?ref_id=757773&amp;creator_id=757773&amp;name=Fizgig%20LoRa%20Training%20and%20Fine-tuning" target="_blank" rel="noopener">在 Vast.ai 上运行 Fizgig ↗</a>
++                <a class="pick-pill" href="https://github.com/shootthesound/Fizgig/blob/master/docs/VAST.md" target="_blank" rel="noopener">Vast.ai 指南</a>
+               </div>
+-              <div class="pick-vast-note">Vast.ai: start Fizgig's template on Vast's site (its link is a referral one
+-                too), then paste its address into <b>Add a pod</b> above.</div>
++              <div class="pick-vast-note">在 Vast.ai 启动 Fizgig 模板（该链接也含推荐码），然后将地址粘贴到上方的 <b>添加云实例</b> 。</div>
+             </div>
+@@ -2083,11 +1911,8 @@
+           <div class="tab-banner">
+-            <h1>Helpers</h1>
+-            <p>A helper is another Fizgig that takes work off this computer's GPU. It can be a pod, another computer
+-              on your network or on Tailscale, or a second GPU in this computer.</p>
+-            <p>A helper can make the previews, so training doesn't stop for them. It can train part of each epoch
+-              alongside this computer. Or it can take over a run while you need this computer: use Move to… on the
+-              run card.</p>
+-            <p>To work on another computer instead of this one, use the Pods tab.
++            <h1>协作节点</h1>
++            <p>协作节点是替本机 GPU 分担工作的另一个 Fizgig，可在云端、局域网、Tailscale 网络或本机第二张显卡运行。</p>
++            <p>协作节点可生成预览而不打断训练、与本机分担每轮训练，或在你需要使用本机时接手任务。可在训练卡片上选「迁移到」。</p>
++            <p>如果要直接在另一台设备操作，请使用「云实例」页。
+               <a href="https://github.com/shootthesound/Fizgig/blob/master/docs/HELPERS.md"
+-              target="_blank" rel="noopener">The helpers guide</a></p>
++              target="_blank" rel="noopener">协作节点指南</a></p>
+           </div>
+@@ -2095,3 +1920,3 @@
+           <div class="section-card">
+-            <div class="card-title"><span>Your helpers</span><button class="btn btn-sm" id="helpReload">Reload</button></div>
++            <div class="card-title"><span>你的协作节点</span><button class="btn btn-sm" id="helpReload">刷新</button></div>
+             <div class="card-content">
+@@ -2102,11 +1927,7 @@
+           <div class="section-card">
+-            <div class="card-title">Add a helper</div>
+-            <div class="card-desc">With your RunPod API key saved on the Pods tab, each pod you start is added by itself,
+-              with both jobs off, and taken off the list when you delete it.<br><br>
+-              Your other pods and the computers on your network that run Fizgig are listed below.
+-              Press <b>Add as a helper</b> beside one. For anything else, type its address in the last row.<br><br>
+-              <b>Passwords.</b> For one of your pods, leave the password box empty: Fizgig finds the password itself,
+-              using the RunPod API key saved on the Pods tab. For another computer, type the password set in its
+-              Preferences &gt; Web UI.<br><br>
+-              A helper must run the same Fizgig version as this computer.</div>
++            <div class="card-title">添加协作节点</div>
++            <div class="card-desc">在「云实例」页保存 RunPod API 密钥后，启动的实例会自动添加，默认不接任务；删除实例后会从列表移除。<br><br>
++              下方列出你的其他实例和局域网内运行 Fizgig 的设备。点击 <b>添加为协作节点</b> 。其他设备可在最后一行手动输入地址。<br><br>
++              <b>密码。</b> 自己的云实例可留空，Fizgig 会用「云实例」页保存的 RunPod API 密钥查找密码。其他电脑填写其「偏好设置 → Web 界面」里设定的密码。<br><br>
++              协作节点必须与本机运行相同的 Fizgig 版本。</div>
+             <div class="card-content">
+@@ -2115,11 +1936,10 @@
+               <div class="helper-add">
+-                <input type="text" id="helpAddUrl" class="w-path" placeholder="Or type its address: 192.168.0.20 on your network, 100.101.12.7 on Tailscale, or a pod's address (port 8081)" spellcheck="false">
+-                <input type="password" id="helpAddPw" class="w-combo-md" placeholder="its password" autocomplete="off"
+-                  title="Another computer: the password set in its Preferences > Web UI. One of your pods: leave it empty, Fizgig finds it.">
+-                <button class="btn btn-primary" id="helpAdd">Add</button>
++                <input type="text" id="helpAddUrl" class="w-path" placeholder="输入地址，例如局域网 192.168.0.20、Tailscale 100.101.12.7，或端口 8081 的云实例地址" spellcheck="false">
++                <input type="password" id="helpAddPw" class="w-combo-md" placeholder="对方的密码" autocomplete="off"
++                  title="其他电脑：填写其「偏好设置 → Web 界面」的密码；自己的云实例：可留空，Fizgig 会自动查找。">
++                <button class="btn btn-primary" id="helpAdd">添加</button>
+               </div>
+               <div class="field-hint" id="helpAddNote"></div>
+-              <div class="pick-vast-note">A Vast.ai instance: paste its address (<code>http://its-IP:its-port</code>, the
+-                port Vast mapped 8081 to) and its password above; one added on the Pods tab is listed already.
+-                <a href="https://github.com/shootthesound/Fizgig/blob/master/docs/VAST.md" target="_blank" rel="noopener">The Vast.ai guide</a></div>
++              <div class="pick-vast-note">Vast.ai 实例：在上方粘贴其地址（<code>http://its-IP:its-port</code>，端口为 Vast 映射到 8081 的端口）和密码。在「云实例」页添加过的会自动列出。
++                <a href="https://github.com/shootthesound/Fizgig/blob/master/docs/VAST.md" target="_blank" rel="noopener">Vast.ai 指南</a></div>
+             </div>
+@@ -2127,10 +1947,5 @@
+           <div class="section-card">
+-            <div class="card-title">Help another Fizgig with this GPU</div>
+-            <div class="card-desc">The other way round: a run is training on a pod, and this computer's GPU helps
+-              it. Your GPU makes the pod's previews or trains part of each epoch, so the pod's paid time goes on
+-              training. This computer connects to the pod, because a pod can't reach your computer. Starting a run
+-              here stops the helping.<br><br>
+-              <b>Its checkpoints</b> copies the run's saved epochs here, to try your own prompts on them in LoRA
+-              Royale. <b>Bring its checkpoints home</b> copies each one here as it's saved, and can delete the pod
+-              once they're all here.</div>
++            <div class="card-title">用本机 GPU 协助另一台 Fizgig</div>
++            <div class="card-desc">如果训练在云实例上运行，本机可为它生成预览或分担每轮训练，让付费时间更多用于训练。由于实例无法主动连接本机，由本机发起连接。启动本机训练后会停止协作。<br><br>
++              <b>对方的检查点</b> 把已保存的各轮检查点复制到本机，可在 LoRA Royale 中试用自己的提示词。 <b>把检查点同步到本机</b> 每个检查点保存后即同步到本机；全部同步后可删除实例。</div>
+             <div class="card-content">
+@@ -2141,16 +1956,7 @@
+           <div class="section-card">
+-            <div class="card-title">What goes where</div>
++            <div class="card-title">数据如何传输</div>
+             <div class="card-content helper-where">
+-              <div><b>Models</b>: a helper that doesn't have a model a job needs downloads it itself, from Hugging
+-                Face, before it starts the job. No model goes from this computer.</div>
+-              <div><b>Previews</b>: each preview round, the epoch's LoRA (about 300 MB for MOSS-Image: the exact
+-                weights that train), its encoded prompts and its preview settings go to the helper; the pictures come
+-                back into the run's samples folder, labelled with where they were made. The helper needs no text
+-                encoder.</div>
+-              <div><b>Training share</b>: the training folder (pictures and captions) goes to the helper once and it
+-                makes the run's cache itself, with this run's own model, VAE and text encoder (the same files, checked
+-                by hash, fetched if it hasn't got them). Where it can't get the same text encoder, or with <b>Send this
+-                computer's cache instead</b> ticked, the cache goes instead of the pictures. Then only the LoRA goes back
+-                and forth, once a round (Combine every, on its tile). After each round the tile says whether it's
+-                paying.</div>
++              <div><b>模型</b>：协作节点缺少模型时，会在接任务前自行从 Hugging Face 下载。本机不发送模型。</div>
++              <div><b>预览</b>：每轮发送当轮 LoRA（MOSS-Image 约 300 MB）、已编码提示词及预览设置。预览图回传至任务的 samples 目录并标记生成位置；协作节点不需要文本编码器。</div>
++              <div><b>分担训练</b>：训练目录的图片和标注只发送一次。协作节点用相同的模型、VAE 和文本编码器构建缓存；文件会按哈希检查，缺少时下载。如果无法取得同一文本编码器，或已勾选 <b>改用本机的缓存</b> ，则只发送缓存、不发送图片。之后每次合并周期仅来回传输 LoRA（间隔见节点卡片），每轮结束后卡片会显示协作收益。</div>
+             </div>

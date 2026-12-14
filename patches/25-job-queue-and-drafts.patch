@@ -1,0 +1,54 @@
+diff --git a/src/fizgig/web/static/app.js b/src/fizgig/web/static/app.js
+index ec55b97..5b5cc1a 100644
+--- a/src/fizgig/web/static/app.js
++++ b/src/fizgig/web/static/app.js
+@@ -3077,11 +3070,11 @@ function jobPillShow() {
+     ["not yet queued", [live ? `${paused() ? "Paused" : "Training"}: ${S.run.lora}` : "",
+       items.length ? `${items.length} queued` : ""].filter(Boolean).join(" · ")];
+   p.classList.toggle("attention", !!c.ended);
+-  $("jobPillText").replaceChildren(el("span", {class: "job-pill-label"}, el("b", {text: "Viewing: "}), name || "",
++  $("jobPillText").replaceChildren(el("span", {class: "job-pill-label"}, el("b", {text: "正在查看： "}), name || "",
+     el("span", {class: "job-pill-state", text: " · " + state})), el("span", {class: "job-pill-caret", text: "▾"}));
+   $("jobPillText").title = c.ended
+     ? `${c.lora} is finished` + (c.next ? `, and ${c.next} is training. Press to switch.` : ".")
+-    : c.kind === "capjob" ? "The queued caption job these tabs show: its settings are on the Captions tab. Press to switch."
++    : c.kind === "capjob" ? "当前显示排队标注任务的设置，点击切换到标注页。"
+     : (c.kind === "draft" && !same ? "These tabs show a run that is not yet queued or started. Press to look at a job instead."
+     : "The job these tabs show. Press to switch to another, or back to the normal view.") +
+       (window.innerWidth > 900 ? " Drag it to move it; double-click puts it back." : "");
+@@ -3154,7 +3147,7 @@ function startupOffer() {
+   if (S.startupSeen === o.id) return;
+   S.startupSeen = o.id;
+   const name = o.lora || "A run", n = o.queued;
+-  $("startupTitle").textContent = `${name} was cut off`;
++  $("startupTitle").textContent = `${name} 已中断`;
+   $("startupText").textContent = `${name} was training when Fizgig closed. ` +
+     (o.can_continue ? `It is saved at ${o.unit} ${o.done}` + (o.of ? ` of ${o.of}` : "") + `: carrying on starts from there, and anything it trained after that save is gone. `
+       : "It had not saved anything yet, so it can't be carried on. ") +
+@@ -3170,7 +3163,7 @@ function startupOffer() {
+     (n ? `The ${n} queued run${n === 1 ? " is" : "s are"} removed. ` : "") +
+     `${name} and what it saved stay on Runs & outputs.`, "fresh"));
+   $("startupChoices").replaceChildren(...rows);
+-  $("startupNote").textContent = "Nothing starts until you choose.";
++  $("startupNote").textContent = "在你作出选择前不会开始。";
+   $("startupModal").classList.add("active");
+ }
+ async function startupChoose(choice) {
+@@ -3182,7 +3175,7 @@ async function startupChoose(choice) {
+     // what it held came from the session before, and is neither the run now going nor anything queued
+     if (choice === "fresh") await ctxNormal();
+     else { await ctxNormal(true); showTab("training"); }
+-    if (r && r.form && choice === "continue") $("runStatus").textContent = "Carrying on from its last save.";
++    if (r && r.form && choice === "continue") $("runStatus").textContent = "正在从最近保存处继续。";
+     pollRun();
+   } catch (e) {
+     $("startupNote").textContent = e.message;
+@@ -3270,7 +3263,7 @@ async function ctxNewLike() {
+     const pane = document.querySelector(".notebook-pane");
+     if (pane) pane.scrollTop = 0;
+     window.scrollTo(0, 0);
+-    $("runStatus").textContent = `A new run set up from ${was}, named ${name}: change what you like, then Start or Add to queue.`;
++    $("runStatus").textContent = `已用 ${was} 的设置创建新任务 ${name}。调整后可开始训练或加入队列。`;
+   } catch (e) { $("runStatus").textContent = e.message; }
+ }
+ 

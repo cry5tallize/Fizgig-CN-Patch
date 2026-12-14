@@ -1,0 +1,323 @@
+diff --git a/src/fizgig/web/static/app.js b/src/fizgig/web/static/app.js
+index ec55b97..5b5cc1a 100644
+--- a/src/fizgig/web/static/app.js
++++ b/src/fizgig/web/static/app.js
+@@ -3681,10 +3674,10 @@ function newsCard() {
+   body.innerHTML = "";
+   for (const it of items) {
+     const item = el("div", {class: "news-item"},
+-      el("div", {class: "news-head"}, el("b", {text: it.title}), el("span", {class: "field-hint", text: " · " + it.date})));
+-    for (const para of String(it.body || "").split("\n\n")) item.append(el("p", {class: "news-text", text: para}));
++      el("div", {class: "news-head"}, el("b", {text: zhLiteral(it.title)}), el("span", {class: "field-hint", text: " · " + zhLiteral(it.date)})));
++    for (const para of String(it.body || "").split("\n\n")) item.append(el("p", {class: "news-text", text: zhLiteral(para)}));
+     if (it.links && it.links.length) item.append(el("div", {class: "news-links"}, ...it.links.map((l) =>
+-      el("a", {class: "inline-link", target: "_blank", rel: "noopener", href: l.href, text: l.text + " →"}))));
++      el("a", {class: "inline-link", target: "_blank", rel: "noopener", href: l.href, text: zhLiteral(l.text) + " →"}))));
+     body.append(item);
+   }
+ }
+@@ -3752,11 +3745,10 @@ function renderDatasets() {
+       (d.elsewhere ? " elsewhere" : ""), title: d.path, role: "button", tabindex: "0", onclick: choose,
+       onkeydown: (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); choose(); } }}, mosaic,
+       el("div", {class: "dataset-meta"}, el("b", {text: d.name}),
+-        d.elsewhere ? el("span", {class: "dataset-where", text: d.path, title: "A folder you picked, outside the training data folder"}) : null,
++        d.elsewhere ? el("span", {class: "dataset-where", text: d.path, title: "你在训练数据目录之外选择的文件夹"}) : null,
+         el("span", {text: what}),
+         d.sub_items ? el("span", {class: "dataset-subs", text: `+ ${d.sub_items} in ${d.sub_folders} sub-folder` +
+-          (d.sub_folders === 1 ? "" : "s"), title: "Trained on only when Also train on its sub-folders is ticked on " +
+-          "the Training tab"}) : null,
++          (d.sub_folders === 1 ? "" : "s"), title: "仅在训练页勾选「同时训练子文件夹」时参与训练"}) : null,
+         total ? el("span", {class: d.captioned >= total ? "ok" : "warn", text: caps}) : null,
+         el("span", {class: "dataset-when", text: d.time ? new Date(d.time * 1000).toLocaleDateString() : ""}),
+         el("div", {class: "dataset-actions"},
+@@ -3766,10 +3758,10 @@ function renderDatasets() {
+             () => api("/api/datasets/forget", {path: d.path}).then(loadDatasets)) : null)));
+     host.append(card);
+   }
+-  if (shown.length < list.length) host.append(el("button", {class: "btn dataset-more", text: `Show all ${list.length}`,
++  if (shown.length < list.length) host.append(el("button", {class: "btn dataset-more", text: `显示全部 ${list.length} 项`,
+     onclick: () => { S.datasetsAll = true; renderDatasets(); }}));
+   if (!list.length) host.append(el("div", {class: "field-hint datasets-empty", text: r.total ?
+-    "No folder matches that." : "No training data yet. Upload a folder below, or pick one with Choose… above."}));
++    "没有符合条件的文件夹。" : "暂无训练数据。请在下面上传文件夹，或用上方「选择」指定一个。"}));
+   // nothing in Fizgig's own training_data folder: your datasets may be in a folder of your own - one press points
+   // Fizgig at it (Preferences' Training data folder), and its folders are listed here from then on
+   if (!r.total && !S.onPod && !(S.uploadRoot && S.uploadRoot.set)) {
+@@ -3778,9 +3770,9 @@ function renderDatasets() {
+       catch (e) { host.append(el("div", {class: "field-hint warn", text: e.message})); }
+     };
+     host.append(el("div", {class: "datasets-elsewhere-hint"},
+-      el("span", {text: "Your datasets are in another folder? Point Fizgig at it and its folders show here: "}),
+-      el("button", {class: "btn btn-sm btn-primary", text: "Use that folder…",
+-        title: "Pick the folder that holds your training folders (it becomes Preferences > Training data folder)",
++      el("span", {text: "数据集在其他位置？设置目录后即可在此看到它的子文件夹： "}),
++      el("button", {class: "btn btn-sm btn-primary", text: "使用此文件夹…",
++        title: "选择存放所有训练目录的位置，并在偏好设置中设为训练数据目录",
+         onclick: () => pick("", true, use)})));
+   }
+ }
+@@ -12765,7 +12738,7 @@ function podFetchShow(s) {
+   $("podFetchStatus").textContent =
+     run ? `Downloading into ${s.folder}: ${podFetchGB(s.bytes)}` + (s.total ? ` of ${podFetchGB(s.total)}` : "") +
+           (s.speed ? `, ${podFetchGB(s.speed)}/s` : "") + left + "." :
+-    s.state === "done" ? `Downloaded: ${s.folder} (${podFetchGB(s.bytes)}).` :
++    s.state === "done" ? `已下载：${s.folder}（${podFetchGB(s.bytes)}）。` :
+     s.state === "failed" || s.state === "stopped" ? s.message : "";
+ }
+ async function podFetchPoll() {
+@@ -12779,7 +12752,7 @@ function podFetchInit() {
+   S._podFetchOn = true;
+   $("podFetchCard").style.display = "";
+   $("podFetchGo").onclick = async () => {
+-    $("podFetchStatus").textContent = "Checking the link and the disk…";
++    $("podFetchStatus").textContent = "正在检查链接和磁盘…";
+     const r = await api("/api/pod/dataset/fetch", {link: $("podFetchLink").value, name: $("podFetchName").value})
+       .catch((e) => ({error: e.message}));
+     if (r.error) { $("podFetchStatus").textContent = r.error; return; }
+@@ -12807,7 +12780,7 @@ async function podLocalInit() {
+ async function podLocalLoad() {
+   const btn = $("podLocalReload");
+   btn.disabled = true;
+-  if (!S.podLocal.busy) $("podLocalStatus").textContent = "Looking at this computer's training folders...";
++  if (!S.podLocal.busy) $("podLocalStatus").textContent = "正在查看本机训练文件夹…";
+   try {
+     const r = await appBridge().local_datasets();
+     S.podLocal.list = r.datasets || [];
+@@ -12827,8 +12800,8 @@ function podLocalDraw() {
+     const what = [d.pictures && `${d.pictures} picture${d.pictures === 1 ? "" : "s"}`,
+       d.clips && `${d.clips} clip${d.clips === 1 ? "" : "s"}`, d.songs && `${d.songs} song${d.songs === 1 ? "" : "s"}`]
+       .filter(Boolean).join(" · ");
+-    const send = el("button", {class: "btn btn-sm btn-primary", text: S.onPod ? "Send to this pod" :
+-      `Send to ${S.hostName || "your other computer"}`, disabled: S.podLocal.busy,
++    const send = el("button", {class: "btn btn-sm btn-primary", text: S.onPod ? "发送到此实例" :
++      `发送到 ${S.hostName || "your other computer"}`, disabled: S.podLocal.busy,
+       onclick: () => podLocalSend(d)});
+     return el("div", {class: "dataset-card", title: d.path},
+       el("div", {class: "dataset-mosaic n" + Math.min(4, d.thumbs.length)},
+@@ -12837,13 +12810,13 @@ function podLocalDraw() {
+       el("div", {class: "dataset-meta"}, el("b", {text: d.name}), el("span", {text: `${what} · ${mb(d.bytes)}`}),
+         d.sub_items ? el("span", {class: "dataset-subs", text: `+ ${d.sub_items} in ${d.sub_folders} sub-folder` +
+           (d.sub_folders === 1 ? "" : "s") + ((S.values || {}).TRAIN_SUBFOLDERS ? " (sent too)" : " (not sent)"),
+-          title: "Sent only when Also train on its sub-folders is ticked on the Training tab"}) : null,
++          title: "仅在训练页勾选「同时训练子文件夹」时一起发送"}) : null,
+         total ? el("span", {class: d.captioned >= total ? "ok" : "warn",
+-          text: d.captioned >= total ? "all captioned" : `${d.captioned} of ${total} captioned`}) : null,
++          text: d.captioned >= total ? "已全部标注" : `已标注 ${d.captioned}／${total} 个`}) : null,
+         el("div", {class: "dataset-actions"}, send)));
+   }));
+   if (!list.length && !S.podLocal.busy && !$("podLocalStatus").textContent)
+-    $("podLocalStatus").textContent = `No training folders on this computer yet (${S.podLocal.root}).`;
++    $("podLocalStatus").textContent = `本机尚无训练文件夹（${S.podLocal.root}）。`;
+ }
+ 
+ async function podLocalSend(d) {
+@@ -12884,12 +12857,12 @@ function podBuildGuard() {
+   if (!a || !pageIsElsewhere() || a.build || $("fizgigBuildBlock")) return;
+   const o = el("div", {id: "fizgigBuildBlock", class: "build-block"},
+     el("div", {class: "build-block-card"},
+-      el("div", {class: "build-block-title", text: S.onPod ? "This computer and the pod run different builds of Fizgig" :
+-        "Your two computers run different builds of Fizgig"}),
++      el("div", {class: "build-block-title", text: S.onPod ? "本机与云实例的 Fizgig 版本不同" :
++        "两台电脑的 Fizgig 版本不同"}),
+       el("p", {text: `Fizgig on this computer is older than ${S.onPod ? "the pod's" : "the one on " + (S.hostName || "your other computer")}. Update it - close Fizgig and run update_fizgig.bat ` +
+         "(update_fizgig_rocm.bat on AMD; venv/bin/python update_fizgig.py on Linux or a Mac), then open it again."}),
+-      el("div", {class: "field-row"}, a.home ? el("button", {class: "btn", text: "Switch to this computer", onclick: () => a.home()}) : null,
+-        el("button", {class: "btn", text: "Open anyway", title: "Use it as it is: most of it works, something newer than this computer's Fizgig may not",
++      el("div", {class: "field-row"}, a.home ? el("button", {class: "btn", text: "切回本机", onclick: () => a.home()}) : null,
++        el("button", {class: "btn", text: "仍然打开", title: "可以继续使用；比本机版本更新的部分功能可能不可用。",
+           onclick: () => o.remove()}))));
+   document.body.append(o);
+ }
+@@ -12923,30 +12896,33 @@ function dropIntoTraining(tabId, reload) {
+     if (!files(e) || e.defaultPrevented) return;
+     e.preventDefault();
+     tab.classList.add("drop-over");
+-    say.textContent = S.imageFolder ? `Drop to add to ${S.imageFolder}` : "Pick a training folder on Start first.";
++    say.textContent = S.imageFolder ? `松开后将文件添加到 ${S.imageFolder}` : "请先在「开始」页选择训练文件夹。";
+   });
+   tab.addEventListener("dragleave", (e) => { if (!tab.contains(e.relatedTarget)) { tab.classList.remove("drop-over"); say.textContent = ""; } });
+   tab.addEventListener("drop", async (e) => {
+     if (!files(e) || e.defaultPrevented) return;
+     e.preventDefault();
+     tab.classList.remove("drop-over");
+-    if (!S.imageFolder) { say.textContent = "Pick a training folder on Start first, then drop the pictures here."; return; }
++    if (!S.imageFolder) { say.textContent = "请先在「开始」页选择训练文件夹，再把图片拖到这里。"; return; }
+     const picked = [];
+     for (const en of [...e.dataTransfer.items].map((it) => it.webkitGetAsEntry && it.webkitGetAsEntry()).filter(Boolean))
+       await collect(en, picked);
+     const keep = sortUpload(picked).keep.filter((f) => !/\.(zip|json)$/i.test(f.name));
+-    if (!keep.length) { say.textContent = "Nothing to add: no pictures, .mp4 clips, songs or captions in what was dropped."; return; }
++    if (!keep.length) { say.textContent = "没有可添加的文件：拖入的内容不含图片、.mp4 视频、音频或标注文件。"; return; }
+     let added = 0;
+     const bad = [];
++    const dropError = (message) => zhLiteral(message)
++      .replace(/: the training folder already has a file of that name - rename it to add it\.$/, "：训练文件夹已有同名文件，请改名后再添加。")
++      .replace(/: only pictures, \.mp4 clips, songs and caption files can be added here\.$/, "：这里只能添加图片、.mp4 视频、音频和标注文件。");
+     for (const [i, f] of keep.entries()) {
+-      say.textContent = `Adding ${i + 1} of ${keep.length} to the training folder: ${f.name}`;
++      say.textContent = `正在添加到训练文件夹（${i + 1}/${keep.length}）：${f.name}`;
+       try {
+         const r = await uploadResumable({folder: "", name: tidyName(f.name), into: S.imageFolder}, f, () => {});
+-        if (r.ok) added += r.skipped ? 0 : 1; else bad.push(r.data.error || f.name);
++        if (r.ok) added += r.skipped ? 0 : 1; else bad.push(dropError(r.data.error || f.name));
+       } catch (err) { bad.push(`${f.name}: ${err.message}`); }
+     }
+-    say.textContent = `Added ${added} file${added === 1 ? "" : "s"} to ${S.imageFolder}.` +
+-      (bad.length ? ` Left out ${bad.length}: ${bad.slice(0, 3).join(" ")}${bad.length > 3 ? " …" : ""}` : "");
++    say.textContent = `已向 ${S.imageFolder} 添加 ${added} 个文件。` +
++      (bad.length ? `未添加 ${bad.length} 个：${bad.slice(0, 3).join("；")}${bad.length > 3 ? "…" : ""}` : "");
+     if (added) reload();
+   });
+ }
+@@ -13083,7 +13059,7 @@ function uploadButton(r, input, set) {
+     picker.value = "";
+     if (files.length) take(files);
+   });
+-  const btn = el("label", {class: "btn", title: "From the device you're using now, sent to the machine running Fizgig. On the computer running Fizgig itself there's no need: Choose… picks it directly. A file (or folder) dragged onto the box or this button goes up the same way."},
++  const btn = el("label", {class: "btn", title: "从当前设备上传到运行 Fizgig 的设备。若就在本机运行，直接点「选择」。也可拖放文件或文件夹到此框或按钮。"},
+     r.kind === "folder" ? "Upload a folder…" : "Upload…", picker);
+   // a file dragged from the desktop onto the box or its Upload button goes up as Upload… sends it (#392)
+   const dropOn = (t) => {
+diff --git a/src/fizgig/web/static/index.html b/src/fizgig/web/static/index.html
+index fc420c7..79a65d9 100644
+--- a/src/fizgig/web/static/index.html
++++ b/src/fizgig/web/static/index.html
+@@ -178,8 +176,7 @@
+           <div class="tab-banner">
+-            <h1>Welcome to Fizgig</h1>
+-            <p>Train LoRAs and fine-tunes: pick a model and your training folder, set the previews,
+-              then start a run and watch it here.</p>
++            <h1>欢迎使用 Fizgig</h1>
++            <p>训练 LoRA 或全量微调：先选择模型和训练文件夹，设置预览，再启动训练并查看进度。</p>
+           </div>
+           <div class="section-card news-card" id="newsCard" style="display:none">
+-            <div class="card-title">News</div>
++            <div class="card-title">动态</div>
+             <div class="card-content" id="newsBody"></div>
+@@ -187,7 +184,6 @@
+           <div class="section-card accent-card">
+-            <div class="card-title">Model</div>
+-            <div class="card-desc">What you're training. The Samples, Training and Preferences tabs follow it (Samples and
+-              Training have the same picker).</div>
++            <div class="card-title">模型</div>
++            <div class="card-desc">选择要训练的模型。预览、训练和偏好设置会跟随此处切换。</div>
+             <div class="card-content">
+-              <div class="field-row"><span class="field-label">Model:</span>
++              <div class="field-row"><span class="field-label">模型：</span>
+                 <select id="familySelect" class="w-combo-lg family-pick"></select></div>
+@@ -197,11 +193,9 @@
+           <div class="section-card accent-card">
+-            <div class="card-title">Training folder</div>
+-            <div class="card-desc">The folder this run trains on: your pictures (or clips, or songs), each with its
+-              caption file. Pick one from <b>Your training data</b> below, or press <b>Choose…</b> for a folder
+-              anywhere else.</div>
++            <div class="card-title">训练文件夹</div>
++            <div class="card-desc">放置训练图片、视频或音频及对应标注。可从下方的<b>你的训练数据</b>中选取，或点<b>选择…</b>浏览其他位置。</div>
+             <div class="card-content">
+-              <div class="field-row"><span class="field-label">Folder:</span>
++              <div class="field-row"><span class="field-label">文件夹：</span>
+                 <input type="text" id="imageFolder" class="w-path" placeholder="/workspace/datasets/my_subject">
+                 <button class="btn btn-primary" data-pick="imageFolder" data-dir="1"
+-                  title="Pick a folder on the machine running Fizgig">Choose…</button></div>
++                  title="在运行 Fizgig 的设备上选择文件夹">选择…</button></div>
+               <div class="field-hint" id="folderSummary"></div>
+@@ -210,8 +204,8 @@
+           <div class="section-card" id="datasetsCard">
+-            <div class="card-title"><span>Your training data</span>
+-              <button class="btn btn-sm" id="datasetsReload">Reload</button></div>
+-            <div class="card-desc" id="datasetsDesc">A shortcut: the folders in your training data folder. Click one to make it the training folder above.</div>
++            <div class="card-title"><span>你的训练数据</span>
++              <button class="btn btn-sm" id="datasetsReload">刷新</button></div>
++            <div class="card-desc" id="datasetsDesc">点击此处列出的文件夹，即可将它用作本次训练的数据。</div>
+             <div class="card-content">
+-              <div class="field-row" id="datasetsSearchRow" style="display:none"><span class="field-label">Search:</span>
+-                <input type="text" id="datasetsSearch" class="w-path" placeholder="folder name"></div>
++              <div class="field-row" id="datasetsSearchRow" style="display:none"><span class="field-label">搜索：</span>
++                <input type="text" id="datasetsSearch" class="w-path" placeholder="文件夹名称"></div>
+               <div class="dataset-grid" id="datasetsGrid"></div>
+@@ -220,17 +214,14 @@
+           <div class="section-card accent-card" id="podFetchCard" style="display:none">
+-            <div class="card-title"><span>Download a training folder to this pod</span></div>
+-            <div class="card-desc">For a big dataset, download it straight onto the pod instead of sending it up from
+-              your computer. Paste a Hugging Face dataset link (or a link to one of its folders), a Google Drive share
+-              link to a zip, or a direct link to a zip or tar. Archives are unpacked into a folder of their own; if the
+-              download stops, Download again with the same link carries on where it left off.</div>
++            <div class="card-title"><span>将训练文件夹下载到此云实例</span></div>
++            <div class="card-desc">大型数据集可直接下载到云实例，不必从本机上传。支持 Hugging Face 数据集或子目录、Google Drive 的 ZIP 分享链接，以及 ZIP 或 TAR 直链。归档会解压到单独的目录；中断后，用同一链接再次下载即可续传。</div>
+             <div class="card-content">
+-              <div class="field-row"><span class="field-label">Link:</span>
++              <div class="field-row"><span class="field-label">链接：</span>
+                 <input type="text" id="podFetchLink" class="w-path"
+-                  placeholder="https://huggingface.co/datasets/… or a Google Drive / zip link"></div>
+-              <div class="field-row"><span class="field-label">Folder name:</span>
+-                <input type="text" id="podFetchName" class="w-path" placeholder="from the link"></div>
++                  placeholder="例如 https://huggingface.co/datasets/…，也支持 Google Drive 或 ZIP 链接"></div>
++              <div class="field-row"><span class="field-label">文件夹名称：</span>
++                <input type="text" id="podFetchName" class="w-path" placeholder="从链接自动获取"></div>
+               <div class="field-row">
+-                <button class="btn btn-primary" id="podFetchGo">Download</button>
+-                <button class="btn" id="podFetchStop" style="display:none">Stop</button>
+-                <button class="btn" id="podFetchUse" style="display:none">Train on this folder</button></div>
++                <button class="btn btn-primary" id="podFetchGo">下载</button>
++                <button class="btn" id="podFetchStop" style="display:none">停止</button>
++                <button class="btn" id="podFetchUse" style="display:none">使用此文件夹训练</button></div>
+               <div class="field-hint" id="podFetchStatus"></div>
+@@ -239,11 +230,9 @@
+           <div class="section-card accent-card" id="podLocalCard" style="display:none">
+-            <div class="card-title"><span>From this computer</span>
+-              <div class="card-title-tools"><select id="podLocalSort" class="w-combo-md" title="Order of the folders">
+-                  <option value="new">Newest first</option><option value="old">Oldest first</option>
+-                  <option value="az">Name A-Z</option><option value="za">Name Z-A</option>
+-                  <option value="big">Largest first</option><option value="many">Most files first</option>
+-                </select><button class="btn btn-sm" id="podLocalReload">Refresh</button></div></div>
+-            <div class="card-desc" id="podLocalDesc">The training folders on the computer you're at. Send one here and it trains here: it
+-              goes up with its captions, picks up where it left off if the connection drops, and skips what's already
+-              here. Then it's the training folder.</div>
++            <div class="card-title"><span>来自本机</span>
++              <div class="card-title-tools"><select id="podLocalSort" class="w-combo-md" title="文件夹排序方式">
++                  <option value="new">最新优先</option><option value="old">最早优先</option>
++                  <option value="az">名称 A–Z</option><option value="za">名称 Z–A</option>
++                  <option value="big">最大优先</option><option value="many">文件最多优先</option>
++                </select><button class="btn btn-sm" id="podLocalReload">刷新</button></div></div>
++            <div class="card-desc" id="podLocalDesc">这些是本机的训练文件夹。发送后，图片和标注一起上传；断线后可续传，已存在的文件会跳过。上传完成后，可将它用作当前训练目录。</div>
+             <div class="card-content">
+@@ -254,11 +243,10 @@
+           <div class="section-card" id="uploadCard">
+-            <div class="card-title">Upload a training folder</div>
+-            <div class="card-desc">The folder above is on the machine running Fizgig. If your training data (pictures, clips or
+-              songs) is on the computer you're using now, upload it here, with the caption .txt files (a .zip works too).</div>
++            <div class="card-title">上传训练文件夹</div>
++            <div class="card-desc">上方选择的是运行 Fizgig 的电脑上的文件夹。数据如果在当前设备，请连同标注 TXT 一起上传，也可以上传 ZIP。</div>
+             <div class="card-content" id="uploadBody">
+-              <div class="field-row"><span class="field-label">New folder name:</span>
++              <div class="field-row"><span class="field-label">新文件夹名称：</span>
+                 <input type="text" id="uploadName" class="w-combo-lg" placeholder="my_subject"></div>
+-              <div class="upload-drop" id="uploadDrop">Drop a folder or files here, or
+-                <label class="btn" title="From the device you're using now, sent to the machine running Fizgig. On the computer running Fizgig itself there's no need: Choose… picks it directly.">Upload a folder…<input type="file" id="uploadDir" webkitdirectory hidden></label>
+-                <label class="btn" title="From the device you're using now, sent to the machine running Fizgig. On the computer running Fizgig itself there's no need: Choose… picks it directly.">Upload files…<input type="file" id="uploadFiles" multiple hidden
++              <div class="upload-drop" id="uploadDrop">把文件夹或文件拖到这里，或
++                <label class="btn" title="从当前设备上传到运行 Fizgig 的设备。如果 Fizgig 就在本机运行，直接点「选择」即可。">上传文件夹…<input type="file" id="uploadDir" webkitdirectory hidden></label>
++                <label class="btn" title="从当前设备上传到运行 Fizgig 的设备。如果 Fizgig 就在本机运行，直接点「选择」即可。">上传文件…<input type="file" id="uploadFiles" multiple hidden
+                   accept="image/*,.mp4,audio/*,.m4a,.txt,.caption,.json,.zip"></label></div>
+@@ -266,4 +254,4 @@
+               <div class="field-hint" id="uploadStatus"></div>
+-              <div class="field-hint" id="uploadFm" style="display:none">A big dataset? Drag the folder into this pod's
+-                <a class="fm-link" target="_blank" rel="noopener">file manager</a> instead, into
++              <div class="field-hint" id="uploadFm" style="display:none">数据集太大？可以通过此云实例的
++                <a class="fm-link" target="_blank" rel="noopener">文件管理器</a> 将文件夹拖入
+                 <code>/workspace/training_data</code>.</div>
+@@ -272,10 +260,9 @@
+           <div class="section-card warning-card" id="modelWarning" style="display:none">
+-            <div class="card-title">Model files needed</div>
++            <div class="card-title">缺少模型文件</div>
+             <div class="card-desc" id="modelWarningText"></div>
+-            <div class="card-content"><button class="btn btn-primary" data-goto="prefs">Open Preferences</button></div>
++            <div class="card-content"><button class="btn btn-primary" data-goto="prefs">打开偏好设置</button></div>
+           </div>
+           <div class="section-card" id="phoneCard" style="display:none">
+-            <div class="card-title">Open on your phone</div>
+-            <div class="card-desc">Scan the code with your phone's camera: it opens this Fizgig already logged in, and
+-              the phone stays logged in for 30 days, so you can keep an eye on a run from anywhere.</div>
++            <div class="card-title">在手机上打开</div>
++            <div class="card-desc">用手机相机扫码即可登录此 Fizgig 实例。手机会保持登录 30 天，方便随时查看训练进度。</div>
+             <div class="card-content phone-row">

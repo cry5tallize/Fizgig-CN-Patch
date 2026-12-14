@@ -1,0 +1,885 @@
+diff --git a/src/fizgig/web/static/app.js b/src/fizgig/web/static/app.js
+index ec55b97..5b5cc1a 100644
+--- a/src/fizgig/web/static/app.js
++++ b/src/fizgig/web/static/app.js
+@@ -5909,7 +5899,7 @@ async function loadPrep() {
+     faceSettingsShow(o.face_settings);
+   }
+   $("prepFolder").textContent = (S.imageFolder ? `Folder: ${S.imageFolder}  (set on the Start tab)` :
+-    "Choose the training folder on the Start tab first.") + subfoldersHint();
++    "请先在「开始」页选择训练文件夹。") + subfoldersHint();
+   await prepSummary();
+   pollPrep();
+   lookPoll();
+@@ -5966,12 +5956,10 @@ function maskSamShow(r) {
+   $("maskSamBox").style.display = on ? "" : "none";
+   $("maskKinds").style.display = on ? "none" : "";
+   $("maskMethod").querySelectorAll("button").forEach((b) => b.classList.toggle("active", (b.dataset.sam === "1") === on));
+-  $("maskMethodHint").textContent = on ? "Meta's Segment Anything: type what to mask (\"person\", \"hair\", " +
+-    "\"the dog\") and it finds it, with sharper edges. A 1.75 GB download, once; it runs on the GPU." :
+-    "Google's person finder: pick a part of the person below. Small and quick, on the CPU. For an object, an animal or anything else, use SAM 3.1.";
+-  $("maskRunHint").textContent = on ? "It runs on the GPU, a fraction of a second a picture once loaded (several " +
+-    "seconds a picture without a GPU). Make masks when nothing is training." :
+-    "It runs on the CPU, a fraction of a second a picture. The first time, it downloads Google's person finder (16 MB).";
++  $("maskMethodHint").textContent = on ? "Meta 的 Segment Anything：输入要遮盖的对象（如 person、hair、the dog），可获得较清晰的边缘。首次下载 1.75 GB，使用 GPU。" :
++    "Google 人物检测：在下方选人体区域。轻量且在 CPU 上运行。要识别物体、动物等对象，请用 SAM 3.1。";
++  $("maskRunHint").textContent = on ? "加载后用 GPU 生成，每张不到一秒；没有 GPU 时每张需数秒。请在没有训练时运行。" :
++    "在 CPU 上运行，每张不到一秒。首次下载 Google 人物检测模型（16 MB）。";
+   const st = $("maskSamState");
+   st.style.display = on ? "" : "none";
+   if (f.state === "running") {
+@@ -5982,15 +5970,15 @@ function maskSamShow(r) {
+     st.replaceChildren("SAM 3.1 is downloaded.");
+   } else {
+     st.replaceChildren(el("button", {class: "btn btn-primary",
+-      text: f.state === "failed" ? "Try the download again" : `Download SAM 3.1 (${sam.gb || 1.75} GB)`, onclick: async () => {
++      text: f.state === "failed" ? "重试下载" : `下载 SAM 3.1（${sam.gb || 1.75} GB）`, onclick: async () => {
+         await api("/api/masks/sam_fetch", {}).catch((e) => { st.textContent = e.message; });
+         maskInfo(); }}), el("span", {class: "field-hint", text: f.state === "failed" ? downloadFailedText(f.error) :
+-        " Needed once, before the first masks."}));
++        " 首次生成遮罩前需要下载一次。"}));
+   }
+   $("maskSamPreview").disabled = !on || !sam.path || !r.pictures || S.prep.running;
+ }
+ async function maskSamPreview() {
+-  $("maskSamPrevState").textContent = "Finding them (the first time loads SAM 3.1, a few seconds) …";
++  $("maskSamPrevState").textContent = "正在查找对象…（首次加载 SAM 3.1 需要几秒）";
+   $("maskSamPreview").disabled = true;
+   try {
+     // two pictures not shown yet in this folder, until every one has been: then a fresh round
+@@ -6000,7 +5988,7 @@ async function maskSamPreview() {
+     S.prep.samShown = r.fresh ? r.fresh : [...S.prep.samShown, ...r.pictures.map((p) => p.name)];
+     $("maskSamPreviews").replaceChildren(...r.pictures.map((p) => el("figure", {class: "mask-sam-shot"},
+       el("img", {src: p.src, alt: p.name}),
+-      el("figcaption", {text: p.cover ? `${p.name} · ${Math.round(p.cover * 100)}% masked` : `${p.name} · nothing found`}))));
++      el("figcaption", {text: p.cover ? `${p.name} · 遮罩覆盖 ${Math.round(p.cover * 100)}%` : `${p.name} · 未找到对象`}))));
+     $("maskSamPrevState").textContent = "Blue is what the LoRA learns; nothing is saved yet. Press again for two " +
+       `more (${Math.min(S.prep.samShown.length, r.of)} of ${r.of} seen).`;
+   } catch (e) { $("maskSamPrevState").textContent = e.message; }
+@@ -6015,41 +6003,40 @@ function maskShow(r) {
+   const kind = (document.querySelector('input[name="maskKind"]:checked') || {}).value || "person";
+   maskSamShow(r);
+   const sam = $("maskSam").checked;
+-  $("maskInfo").textContent = !r.available && !sam ? "Making masks needs an update: run update_fizgig to add its one new " +
+-    "package (ai-edge-litert)." : r.pictures ? `${r.with_mask} of ${r.pictures} pictures have a mask.` : "";
++  $("maskInfo").textContent = !r.available && !sam ? "生成遮罩需要更新。运行 update_fizgig 添加 ai-edge-litert。" : r.pictures ? `${r.with_mask}／${r.pictures} 张图片已有遮罩。` : "";
+   const subj = $("maskSubject");
+   subj.disabled = !r.baselines || !r.faces || (!sam && (kind === "not_faces" || kind === "background"));
+   if (subj.disabled) subj.checked = false;
+-  $("maskSubjectHint").textContent = sam ? (!r.faces ? "Needs face detection, which isn't installed here (run install_fizgig.py)." :
+-    r.baselines ? "Finds your subject by their face, with the Look Filter's 3 baselines, and keeps only what's on them." :
+-    "Needs the Look Filter's 3 baselines: choose them and scan the folder (the last card on this tab), then come back.") :
+-    kind === "not_faces" ? "Not for Everything but the faces: every face is left out." :
+-    kind === "background" ? "Not for Just the background: every person is left out." :
+-    !r.faces ? "Needs face detection, which isn't installed here (run install_fizgig.py)." :
+-    r.baselines ? "Finds your subject by their face, with the Look Filter's 3 baselines; everyone else counts as background." :
+-    "Needs the Look Filter's 3 baselines: choose them and scan the folder (the last card on this tab), then come back.";
++  $("maskSubjectHint").textContent = sam ? (!r.faces ? "需要人脸检测；请在本机运行 install_fizgig.py 安装。" :
++    r.baselines ? "使用外貌筛选的 3 张基准图匹配主体人脸，只保留主体区域。" :
++    "需要 3 张外貌基准图。请在本页底部选图区选择并扫描文件夹，再回来。") :
++    kind === "not_faces" ? "不适用于「人脸以外全部」，因为该选项会排除所有人脸。" :
++    kind === "background" ? "不适用于「仅背景」，因为该选项会排除所有人物。" :
++    !r.faces ? "需要人脸检测；请在本机运行 install_fizgig.py 安装。" :
++    r.baselines ? "使用外貌筛选的 3 张基准图匹配主体，其他人物视为背景。" :
++    "需要 3 张外貌基准图。请在本页底部选图区选择并扫描文件夹，再回来。";
+   $("maskRun").disabled = (sam ? !(r.sam || {}).path : !r.available) || !r.pictures || S.prep.running;
+ }
+ // Make masks' Stop asks twice, like the training Stop: the first press turns it into "Confirm stop" for 30 s
+ const MASK_STOP = {timer: null};
+ function maskStopReset() {
+   clearTimeout(MASK_STOP.timer); MASK_STOP.timer = null;
+-  $("maskStop").textContent = "Stop"; $("maskStop").title = "";
++  $("maskStop").textContent = "停止"; $("maskStop").title = "";
+ }
+ function maskStopClick() {
+   if (!MASK_STOP.timer) {
+-    $("maskStop").textContent = "Confirm stop";
+-    $("maskStop").title = "Click again within 30 s: it finishes the picture it's on and keeps the masks already made";
++    $("maskStop").textContent = "确认停止";
++    $("maskStop").title = "30 秒内再次点击以停止；正在处理的图片会完成，已生成的遮罩会保留。";
+     MASK_STOP.timer = setTimeout(maskStopReset, 30000);
+     return;
+   }
+   maskStopReset();
+   $("maskStop").disabled = true;
+   api("/api/masks/stop", {}).catch(() => {}).finally(() => { $("maskStop").disabled = false; });
+-  $("maskState").textContent = "Stopping after this picture…";
++  $("maskState").textContent = "处理完当前图片后停止…";
+ }
+ async function maskRun() {
+-  if (!S.imageFolder) { $("maskState").textContent = "Choose the training folder on the Start tab first."; return; }
++  if (!S.imageFolder) { $("maskState").textContent = "请先在「开始」页选择训练文件夹。"; return; }
+   const kind = (document.querySelector('input[name="maskKind"]:checked') || {}).value || "person";
+   try {
+     await api("/api/masks/make", {folder: S.imageFolder, kind, subject_only: $("maskSubject").checked,
+@@ -6076,7 +6063,7 @@ function meShown() {
+ }
+ async function meOpen() {
+   const m = meState();
+-  if (!S.imageFolder) { $("meState").textContent = "Choose the training folder on the Start tab first."; return; }
++  if (!S.imageFolder) { $("meState").textContent = "请先在「开始」页选择训练文件夹。"; return; }
+   try {
+     const r = await api("/api/masks/edit/list?folder=" + encodeURIComponent(S.imageFolder));
+     m.list = r.pictures; m.folder = S.imageFolder;
+@@ -6089,19 +6076,19 @@ async function meGo(i, force) {
+   const m = meState(), shown = meShown();
+   if (!shown.length) {
+     m.at = -1; m.name = ""; m.pic = null;
+-    $("meCount").textContent = "0 of 0"; $("meName").textContent = "No pictures here.";
++    $("meCount").textContent = "0／0"; $("meName").textContent = "此处没有图片。";
+     meDraw(); return;
+   }
+   i = (i + shown.length) % shown.length;
+   if (!force && shown[i].name === m.name) return;
+   if (m.dirty && !(await meSave())) return;           // moving on saves the one you were on
+   m.at = i; m.name = shown[i].name;
+-  $("meCount").textContent = `${i + 1} of ${shown.length}`;
++  $("meCount").textContent = `${i + 1}／${shown.length}`;
+   $("meName").textContent = m.name;
+-  $("meState").textContent = "Loading…";
++  $("meState").textContent = "正在加载…";
+   const q = `folder=${encodeURIComponent(S.imageFolder)}&name=${encodeURIComponent(m.name)}&t=${encodeURIComponent(TOKEN)}`;
+   const pic = await meImage("/api/masks/edit/picture?" + q).catch(() => null);
+-  if (!pic || m.name !== shown[i].name) { $("meState").textContent = pic ? "" : "Couldn't load the picture."; return; }
++  if (!pic || m.name !== shown[i].name) { $("meState").textContent = pic ? "" : "图片无法加载。"; return; }
+   const k = Math.min(1, Math.sqrt(ME_MAX_PX / (pic.naturalWidth * pic.naturalHeight)));
+   const w = Math.max(1, Math.round(pic.naturalWidth * k)), h = Math.max(1, Math.round(pic.naturalHeight * k));
+   const mask = el("canvas", {width: w, height: h});
+@@ -6111,7 +6098,7 @@ async function meGo(i, force) {
+   }
+   m.pic = pic; m.mask = mask; m.dirty = false; m.undo = []; m.redo = [];
+   meStateLine();
+-  $("meState").textContent = shown[i].mask ? "" : "No mask yet: paint one with the Brush.";
++  $("meState").textContent = shown[i].mask ? "" : "尚无遮罩，可用画笔绘制。";
+   meFit();
+ }
+ function meImage(src) {
+@@ -6249,8 +6236,8 @@ async function meSave() {
+     const item = m.list.find((p) => p.name === m.name);
+     if (item) item.mask = !r.removed;
+     meStateLine();
+-    $("meState").textContent = r.removed ? "All black, so the mask was removed: this picture trains as normal." :
+-      `Saved ${m.name.replace(/\.[^.]+$/, "")}-masklabel.png.`;
++    $("meState").textContent = r.removed ? "遮罩全黑，已移除。此图将正常参与训练。" :
++      `已保存 ${m.name.replace(/\.[^.]+$/, "")}-masklabel.png。`;
+     maskInfo();
+     return true;
+   } catch (e) { $("meState").textContent = e.message; return false; }
+@@ -6279,7 +6266,7 @@ const meSay = (v) => `${ME_TOOLS[v.tool]}, Size ${v.size}, Softness ${v.soft}, S
+ const meShort = (v) => `${ME_TOOLS[v.tool]} ${v.size}/${v.soft}/${v.strength}`;
+ function meKeepTips() {
+   for (const b of $("meKeeps").querySelectorAll("button"))
+-    b.title = `Slot ${b.dataset.keep}: ${meSay(meSlot(b.dataset.keep))} (${b.dataset.keep})`;
++    b.title = `槽位 ${b.dataset.keep}：${meSay(meSlot(b.dataset.keep))}（${b.dataset.keep}）`;
+ }
+ function meKeepFold() { $("meKeepRow").innerHTML = ""; }
+ function meRecall(n) {
+@@ -6288,7 +6275,7 @@ function meRecall(n) {
+   meTool(v.tool);        // the mode first: it owns the cursor and its own button's highlight
+   $("meSize").value = v.size; $("meSoft").value = v.soft; $("meStrength").value = v.strength;
+   meDraw();              // the ring drawn under the cursor follows the new size
+-  $("meState").textContent = `Slot ${n}: ${meSay(v)}.`;
++  $("meState").textContent = `槽位 ${n}：${meSay(v)}。`;
+ }
+ function meKeepOpen() {
+   const host = $("meKeepRow");
+@@ -6296,15 +6283,15 @@ function meKeepOpen() {
+   const at = meGrab();
+   // Prompt and slots on separate lines: a field-label is fixed at 175 px and will not wrap, so a whole sentence
+   // of a prompt runs out from under the buttons beside it. Two me-bars break where they need to.
+-  const picks = [1, 2, 3].map((n) => el("button", {class: "btn btn-sm", text: `Slot ${n} · ${meShort(meSlot(n))}`, onclick: () => {
++  const picks = [1, 2, 3].map((n) => el("button", {class: "btn btn-sm", text: `槽位 ${n} · ${meShort(meSlot(n))}`, onclick: () => {
+     const v = meGrab(), d = meKept();                 // what the sliders say now, not when the row opened
+     d.slots = {...(d.slots || {}), ["slot" + n]: v};
+     try { localStorage.setItem(ME_KEY, JSON.stringify(d)); } catch (e) { /* private window: not kept */ }
+     meKeepFold(); meKeepTips();
+-    $("meState").textContent = `Kept as slot ${n}: ${meSay(v)}.`;
++    $("meState").textContent = `已存为槽位 ${n}：${meSay(v)}。`;
+   }}));
+-  host.append(el("div", {class: "me-bar"}, el("span", {class: "field-hint", text: `Keep ${meSay(at)} as slot:`})),
+-    el("div", {class: "me-bar"}, ...picks, el("button", {class: "btn btn-sm", text: "Cancel", onclick: () => meKeepFold()})));
++  host.append(el("div", {class: "me-bar"}, el("span", {class: "field-hint", text: `将 ${meSay(at)} 存到槽位：`})),
++    el("div", {class: "me-bar"}, ...picks, el("button", {class: "btn btn-sm", text: "取消", onclick: () => meKeepFold()})));
+ }
+ 
+ function meWire() {
+@@ -6420,7 +6407,7 @@ async function meSamClick(p, takeAway) {
+     c.drawImage(found, 0, 0);
+     c.globalCompositeOperation = "source-over";
+     m.dirty = true; m.samLoaded = true; meStateLine();
+-    $("meState").textContent = takeAway ? "Taken away." : "Added.";
++    $("meState").textContent = takeAway ? "已移除。" : "已添加。";
+   } catch (e) { $("meState").textContent = e.message; }
+   finally { m.samBusy = false; meBusy(""); meDraw(); }
+ }
+@@ -6455,8 +6442,8 @@ async function prepSummary() {
+   document.querySelectorAll(".prep-face").forEach((r) => { r.style.display = faceOn ? "" : "none"; });
+   if (crops) $("prepNoFaces").style.display = "none";
+   else $("prepNoFaces").style.display = S.prep.opts.face_tools ? "none" : "";
+-  $("prepMpHint").textContent = crops ? "MP" : "MP (larger images shrink to fit; smaller are left alone)";
+-  $("prepRunTitle").textContent = crops ? "2 · Run it" : "3 · Run it";
++  $("prepMpHint").textContent = crops ? "MP" : "MP（大图按目标缩小，小图保持原样）";
++  $("prepRunTitle").textContent = crops ? "2 · 开始处理" : "3 · 开始处理";
+   if (!S.imageFolder) { $("prepSummary").textContent = ""; return; }
+   const r = await api(`/api/prep/summary?folder=${encodeURIComponent(S.imageFolder)}&mode=${encodeURIComponent(p.mode)}` +
+     `&mp=${p.mp}&replace=${p.replace ? 1 : 0}&crops_only=${p.crops_only ? 1 : 0}&min_face=${encodeURIComponent(p.min_face)}` +
+@@ -6466,8 +6453,8 @@ async function prepSummary() {
+   $("prepMain").style.display = r.audio_only ? "none" : "";
+   $("prepSummary").replaceChildren(...r.lines.map((t) => el("div", {text: t})));
+   $("prepMpWarn").textContent = r.warn || "";
+-  if (!S.prep.running) $("prepRun").textContent = crops ? "✨ Make Detail Crops Now" :
+-    r.count ? `✨ Prepare ${r.count} Image${r.count === 1 ? "" : "s"} Now` : "✨ Prepare Images Now";
++  if (!S.prep.running) $("prepRun").textContent = crops ? "✨ 立即生成细节裁剪" :
++    r.count ? `✨ 立即处理 ${r.count} 张图片` : "✨ 立即处理图片";
+ }
+ 
+ async function pollPrep() {
+@@ -6481,12 +6468,12 @@ async function pollPrep() {
+     const was = S.prep.running;
+     S.prep.running = r.state === "running";
+     $("prepRun").disabled = S.prep.running;
+-    if (S.prep.running) $("prepRun").textContent = "Preparing…";
+-    $("prepState").textContent = S.prep.running ? "Working on the Fizgig computer: you can leave this page." :
+-      r.state === "done" ? "Done." : r.state === "failed" ? "It stopped with an error: see the log." : "";
++    if (S.prep.running) $("prepRun").textContent = "正在处理…";
++    $("prepState").textContent = S.prep.running ? "正在运行 Fizgig 的设备上处理，可以离开此页。" :
++      r.state === "done" ? "已完成。" : r.state === "failed" ? "因错误停止，请查看日志。" : "";
+     if (S.prep.masking) {
+-      $("maskState").textContent = S.prep.running ? "Making masks on the Fizgig computer: you can leave this page." :
+-        r.state === "done" ? "Done." : r.state === "failed" ? "It stopped with an error: see below." : "";
++      $("maskState").textContent = S.prep.running ? "正在运行 Fizgig 的设备上生成遮罩，可以离开此页。" :
++        r.state === "done" ? "已完成。" : r.state === "failed" ? "因错误停止，详见下方。" : "";
+       $("maskRun").disabled = S.prep.running;
+       $("maskStop").style.display = S.prep.running ? "" : "none";
+       if (!S.prep.running) maskStopReset();
+@@ -6497,7 +6484,7 @@ async function pollPrep() {
+ }
+ 
+ async function prepRun() {
+-  if (!S.imageFolder) { $("prepState").textContent = "Choose the training folder on the Start tab first."; return; }
++  if (!S.imageFolder) { $("prepState").textContent = "请先在「开始」页选择训练文件夹。"; return; }
+   const p = prepSettings();
+   try {
+     await api("/api/prep/run", {folder: S.imageFolder, ...p});
+@@ -6532,7 +6519,7 @@ function faceSettingsShow(f, msg) {
+   $("prepYoloRow").style.display = f.detector === "insightface" ? "none" : "";
+   $("prepDetectorHint").textContent = FACE_HINTS[f.detector] || "";
+   $("prepIdentityHint").textContent = f.identity === "auto" && f.detector !== "auto" ?
+-    `With this face finder that means ${f.detector === "yolo" ? "Anime/furry/drawn" : "People (the default)"}.` :
++    `在当前人脸检测器下表示 ${f.detector === "yolo" ? "Anime/furry/drawn" : "People (the default)"}。` :
+     LOOK_HINTS[f.identity] || "";
+   $("prepYoloHint").textContent = `Blank: Fdetailer if it's saved as ${f.local_model}, otherwise a free anime head ` +
+     "finder that downloads the first time it's used. docs/FACE_BACKENDS.md explains how to get Fdetailer.";
+@@ -6560,7 +6547,7 @@ function faceSettingsWire() {
+   const input = $("prepYolo"), set = (p) => faceSettingsSave({yolo_model: p});
+   input.addEventListener("change", () => set(input.value.trim()));
+   const row = $("prepYoloPick");
+-  row.append(el("button", {class: "btn", text: "Choose…", title: "Pick from what is on the machine running Fizgig",
++  row.append(el("button", {class: "btn", text: "选择…", title: "在运行 Fizgig 的设备上选择",
+     onclick: () => pick(input.value || ((S.prep.face || {}).local_model || "").replace(/[\\/][^\\/]*$/, ""), false,
+       (p) => { input.value = p; set(p); })}));
+   const up = uploadButton({kind: "path", key: "FACE_YOLO_MODEL", accept: ".onnx"}, input, set);
+@@ -6571,15 +6558,15 @@ function faceSettingsWire() {
+ function prepTest() {
+   pick(S.imageFolder, false, async (path) => {
+     const host = $("prepTestResult");
+-    host.replaceChildren(el("div", {class: "field-hint", text: "Finding faces… (the first time loads the face model)"}));
++    host.replaceChildren(el("div", {class: "field-hint", text: "正在识别人脸…（首次需加载人脸模型）"}));
+     try {
+       const r = await api("/api/prep/test", {path, face: $("prepFace").value});
+-      if (!r.faces.length) { host.replaceChildren(el("div", {class: "field-hint", text: "No faces found in that photo."})); return; }
++      if (!r.faces.length) { host.replaceChildren(el("div", {class: "field-hint", text: "这张照片没有检测到人脸。"})); return; }
+       host.replaceChildren(
+         el("div", {class: "field-hint", text: `${r.faces.length} face${r.faces.length === 1 ? "" : "s"} found (${r.finder}): ` +
+           r.faces.map((f, i) => `face ${i + 1}, ${f.gender === "unknown" ? "?" : f.gender}, ${f.area.toLocaleString()} px` +
+             (f.selected ? " (chosen for the crop)" : "")).join("; ") + ". Green = chosen, yellow = the others."}),
+-        el("img", {class: "prep-test-img", src: r.image, alt: "faces found"}));
++        el("img", {class: "prep-test-img", src: r.image, alt: "检测到的人脸"}));
+     } catch (e) { host.replaceChildren(el("div", {class: "problems", text: e.message})); }
+   });
+ }
+@@ -6616,13 +6603,13 @@ function lookForget() {
+ async function lookPickOpen() {
+   const host = $("lookPicker");
+   if (S.prep.picking) { S.prep.picking = false; host.style.display = "none"; return; }
+-  if (!S.imageFolder) { $("lookStatus").textContent = "Choose the training folder on the Start tab first."; return; }
++  if (!S.imageFolder) { $("lookStatus").textContent = "请先在「开始」页选择训练文件夹。"; return; }
+   S.prep.picking = true;
+   host.style.display = "";
+-  host.replaceChildren(el("div", {class: "field-hint", text: "Loading the folder's pictures…"}));
++  host.replaceChildren(el("div", {class: "field-hint", text: "正在加载目录中的图片…"}));
+   const r = await api(`/api/captions?folder=${encodeURIComponent(S.imageFolder)}&ext=${encodeURIComponent(capExt())}&family=${encodeURIComponent(S.family || "")}`).catch(() => ({items: []}));
+   const pics = r.items.filter((it) => /\.(png|jpe?g|webp|bmp)$/i.test(it.name));
+-  host.replaceChildren(el("div", {class: "field-hint look-pick-hint", text: "Click the 3 pictures that best show the face you're training."}),
++  host.replaceChildren(el("div", {class: "field-hint look-pick-hint", text: "选择最能代表主体面部的 3 张图片。"}),
+     ...pics.map((it) => el("button", {class: "look-tile pick" + (S.prep.bases.includes(it.path) ? " chosen" : ""),
+       title: it.name, onclick: (e) => {
+         const i = S.prep.bases.indexOf(it.path);
+@@ -6636,7 +6623,7 @@ async function lookPickOpen() {
+ 
+ function lookBasesShow() {
+   $("lookBases").replaceChildren(...S.prep.bases.map((p) => el("img", {src: thumbOf(p), title: p, alt: ""})),
+-    el("span", {class: "field-hint", text: `${S.prep.bases.length} of 3 chosen`}));
++    el("span", {class: "field-hint", text: `已选 ${S.prep.bases.length}／3 张`}));
+   $("lookScan").disabled = S.prep.bases.length !== 3 || !!S.prep.lookRunning;
+ }
+ 
+@@ -6666,8 +6653,8 @@ async function lookPoll() {
+   $("lookPeak").textContent = r.state === "done" && r.rows && r.rows.length ? adaPeak(r.embedder) : "";
+   const mine = r.folder === S.imageFolder;        // the last scan may be of another folder
+   if (r.state === "running") {
+-    $("lookStatus").textContent = r.progress[0] ? `Scoring faces… ${r.progress[0]}/${r.progress[1]}` :
+-      "Loading the face model and choosing the look match (the first time downloads about 300 MB)…";
++    $("lookStatus").textContent = r.progress[0] ? `正在评估人脸… ${r.progress[0]}／${r.progress[1]}` :
++      "正在加载人脸模型并选择匹配方式…（首次下载约 300 MB）";
+     S.prep.lookTimer = setTimeout(lookPoll, 1000);
+   } else if (r.state === "failed") $("lookStatus").textContent = r.error;
+   else if (r.state === "done" && r.rows.length && !mine) $("lookStatus").textContent = S.prep.intro;
+@@ -6692,9 +6679,9 @@ function lookRender() {
+   const pages = Math.max(1, Math.ceil(rows.length / LOOK_PAGE));
+   S.prep.page = Math.min(S.prep.page, pages - 1);
+   $("lookPages").style.display = pages > 1 ? "" : "none";
+-  $("lookPageInfo").textContent = `Page ${S.prep.page + 1} of ${pages} · ${rows.length} pictures · ${S.prep.marked.size} marked`;
++  $("lookPageInfo").textContent = `第 ${S.prep.page + 1}／${pages} 页 · ${rows.length} 张图 · 已标记 ${S.prep.marked.size} 张`;
+   $("lookPrev").disabled = S.prep.page === 0; $("lookNext").disabled = S.prep.page >= pages - 1;
+-  $("lookCount").textContent = S.prep.marked.size ? `${S.prep.marked.size} marked` : "";
++  $("lookCount").textContent = S.prep.marked.size ? `已标记 ${S.prep.marked.size} 张` : "";
+   $("lookMove").disabled = !S.prep.marked.size;
+   for (const x of rows.slice(S.prep.page * LOOK_PAGE, (S.prep.page + 1) * LOOK_PAGE)) {
+     const marked = S.prep.marked.has(x.path);
+@@ -6704,14 +6691,14 @@ function lookRender() {
+       el("span", {class: "look-name", text: x.name}),
+       el("span", {class: "look-verdict", text: (x.score != null ? `${Math.round(x.score * 100)}% · ` : "") + x.verdict.toUpperCase() +
+         (x.baseline ? " · ★ baseline" : "")}),
+-      el("span", {class: "look-mark", text: marked ? "✕ marked to move out" : ""}));
++      el("span", {class: "look-mark", text: marked ? "✕ 已标记移出" : ""}));
+     host.append(tile);
+   }
+ }
+ 
+ function lookSuggest() {
+   const r = S.prep.look;
+-  if (!r || r.cutoff == null) { $("lookStatus").textContent = "Not enough scored faces for statistics: mark by eye."; return; }
++  if (!r || r.cutoff == null) { $("lookStatus").textContent = "有效人脸评分不足，无法统计，请目测标记。"; return; }
+   const newly = r.rows.filter((x) => x.suggest && !S.prep.marked.has(x.path));
+   newly.forEach((x) => S.prep.marked.add(x.path));
+   $("lookStatus").textContent = `Auto-suggest marked ${newly.length} picture(s) (dataset median ${Math.round(r.median * 100)}%, ` +
+@@ -6727,7 +6714,7 @@ function lookMoveAsk() {
+     el("div", {class: "field-hint", text: `Move ${n} picture(s), with their captions, out of the dataset to ` +
+       `${S.imageFolder}${sep}excluded_by_look? Nothing is deleted: move them back to put them in again.`}),
+     el("div", {class: "field-row"},
+-      el("button", {class: "btn btn-sm btn-danger", text: "Move", onclick: async (ev) => {
++      el("button", {class: "btn btn-sm btn-danger", text: "移出", onclick: async (ev) => {
+         ev.currentTarget.disabled = true;           // the confirm goes when it's done; on an error it says why
+         try {
+           const r = await api("/api/look/move", {folder: S.imageFolder, paths: [...S.prep.marked], ext: capExt()});
+@@ -6738,7 +6725,7 @@ function lookMoveAsk() {
+           await lookPoll(); loadDatasets();
+         } catch (e) { $("lookConfirm").replaceChildren(el("div", {class: "problems", text: e.message})); }
+       }}),
+-      el("button", {class: "btn btn-sm", text: "Cancel", onclick: () => { $("lookConfirm").innerHTML = ""; }}))));
++      el("button", {class: "btn btn-sm", text: "取消", onclick: () => { $("lookConfirm").innerHTML = ""; }}))));
+ }
+ 
+ // ---- Find duplicate pictures (web/duplicates.py, @Murf-Code's scan): groups, Keep / Move out, move aside ----
+@@ -6759,12 +6746,12 @@ function dupReset() {
+   $("dupConfirm").innerHTML = "";
+ }
+ async function dupScan() {
+-  if (!S.imageFolder) { $("dupStatus").textContent = "Choose the training folder on the Start tab first."; return; }
++  if (!S.imageFolder) { $("dupStatus").textContent = "请先在「开始」页选择训练文件夹。"; return; }
+   dupReset();
+   $("dupScan").disabled = true;
+   try {
+     await api("/api/dupes/scan", {folder: S.imageFolder});
+-    $("dupStatus").textContent = "Scanning…";
++    $("dupStatus").textContent = "正在扫描…";
+     dupPoll();
+   } catch (e) { $("dupStatus").textContent = e.message; $("dupScan").disabled = false; }
+ }
+@@ -6772,12 +6759,12 @@ async function dupPoll() {
+   clearTimeout(S.dup.timer);
+   const r = await api("/api/dupes/status", {folder: S.dup.folder, strictness: +$("dupStrict").value, offset: 0}).catch((e) => ({stage: "error", error: e.message}));
+   if (r.stage === "scanning" || r.stage === "matching") {
+-    $("dupStatus").textContent = r.stage === "matching" ? "Comparing the pictures…" : `Reading pictures: ${r.processed || 0} of ${r.total || 0}…`;
++    $("dupStatus").textContent = r.stage === "matching" ? "正在比较图片…" : `正在读取图片：${r.processed || 0}／${r.total || 0}…`;
+     S.dup.timer = setTimeout(dupPoll, 700);
+     return;
+   }
+   $("dupScan").disabled = false;
+-  if (r.stage === "error") { $("dupStatus").textContent = `The scan stopped: ${r.error || "unknown error"}`; return; }
++  if (r.stage === "error") { $("dupStatus").textContent = `扫描中止：${r.error || "unknown error"}`; return; }
+   dupShow(r);
+ }
+ async function dupLoad(offset) {
+@@ -6804,11 +6791,11 @@ function dupRender() {
+   host.innerHTML = "";
+   $("dupTools").style.display = S.dup.count ? "" : "none";
+   const n = dupMarkedAll().length;
+-  $("dupCount").textContent = n ? `${n} marked` : "";
++  $("dupCount").textContent = n ? `已标记 ${n} 张` : "";
+   $("dupMove").disabled = !n;
+   const pages = Math.ceil(S.dup.count / 24);
+   $("dupPages").style.display = pages > 1 ? "" : "none";
+-  $("dupPageInfo").textContent = `Groups ${S.dup.offset + 1}-${Math.min(S.dup.count, S.dup.offset + 24)} of ${S.dup.count}`;
++  $("dupPageInfo").textContent = `第 ${S.dup.offset + 1}–${Math.min(S.dup.count, S.dup.offset + 24)} 组，共 ${S.dup.count} 组`;
+   $("dupPrev").disabled = S.dup.offset === 0; $("dupNext").disabled = S.dup.next == null;
+   for (const g of S.dup.groups) {
+     const grid = el("div", {class: "look-grid"});
+@@ -6820,7 +6807,7 @@ function dupRender() {
+         el("img", {loading: "lazy", src: thumbOf(it.path), alt: ""}),
+         el("span", {class: "look-name", text: it.name}),
+         el("span", {class: "look-verdict", text: `${it.width}×${it.height}` + (it.path === big.path ? " · largest" : "")}),
+-        el("span", {class: "look-mark", text: marked ? "✕ marked to move out" : ""})));
++        el("span", {class: "look-mark", text: marked ? "✕ 已标记移出" : ""})));
+     }
+     host.append(el("div", {class: "field-hint", style: "margin-top:12px",
+       text: `${g.count} pictures · ` + (g.identical ? "identical-looking" : `differ by up to ${g.distance} of 16`) +
+@@ -6835,7 +6822,7 @@ function dupMoveAsk() {
+     el("div", {class: "field-hint", text: `Move ${n} picture(s), with their captions and masks, out of the dataset to ` +
+       `${S.dup.folder}${sep}excluded_duplicates? Nothing is deleted: move them back to put them in again.`}),
+     el("div", {class: "field-row"},
+-      el("button", {class: "btn btn-sm btn-danger", text: "Move", onclick: async (ev) => {
++      el("button", {class: "btn btn-sm btn-danger", text: "移出", onclick: async (ev) => {
+         ev.currentTarget.disabled = true;
+         try {
+           const r = await api("/api/dupes/move", {folder: S.dup.folder, paths: marked, ext: capExt(), strictness: +$("dupStrict").value});
+@@ -6846,7 +6833,7 @@ function dupMoveAsk() {
+           loadDatasets();
+         } catch (e) { $("dupConfirm").replaceChildren(el("div", {class: "problems", text: e.message})); }
+       }}),
+-      el("button", {class: "btn btn-sm", text: "Cancel", onclick: () => { $("dupConfirm").innerHTML = ""; }}))));
++      el("button", {class: "btn btn-sm", text: "取消", onclick: () => { $("dupConfirm").innerHTML = ""; }}))));
+ }
+ function dupWire() {
+   dupStrictSay();
+@@ -6862,29 +6849,29 @@ function dupWire() {
+ function presetSaveOpen() {
+   const host = $("presetSaveRow");
+   if (host.childNodes.length) { host.innerHTML = ""; return; }
+-  const name = el("input", {type: "text", class: "w-path", placeholder: "A name for this preset",
++  const name = el("input", {type: "text", class: "w-path", placeholder: "预设名称",
+     value: S.values.__preset && !S.fam.form.presets.some((p) => p.name === S.values.__preset) ? S.values.__preset : ""});
+   const msg = el("span", {class: "field-hint"});
+   const save = async (overwrite) => {
+     const n = name.value.trim();
+-    if (!n) { msg.textContent = "Type a name first."; return; }
++    if (!n) { msg.textContent = "请先输入名称。"; return; }
+     try {
+       const r = await api("/api/preset/save", {family: S.family, name: n, values: S.values, overwrite: !!overwrite});
+       if (r.exists) {
+         msg.replaceChildren(document.createTextNode(`There's a preset called ${n} already. `),
+-          el("button", {class: "btn btn-sm btn-danger", text: "Replace it", onclick: () => save(true)}));
++          el("button", {class: "btn btn-sm btn-danger", text: "覆盖", onclick: () => save(true)}));
+         return;
+       }
+       S.values.__preset = n;
+       saveState();
+       host.innerHTML = "";
+       await renderPresets();
+-      $("runStatus").textContent = `Saved the preset ${n}: it's in both apps' preset list for this model.`;
++      $("runStatus").textContent = `已保存预设 ${n}，此模型在两个界面中均可使用。`;
+     } catch (e) { msg.textContent = e.message; }
+   };
+   name.addEventListener("keydown", (e) => { if (e.key === "Enter") save(false); });
+-  host.append(el("div", {class: "field-row"}, name, el("button", {class: "btn btn-primary", text: "Save", onclick: () => save(false)}),
+-    el("button", {class: "btn", text: "Cancel", onclick: () => { host.innerHTML = ""; }}), msg));
++  host.append(el("div", {class: "field-row"}, name, el("button", {class: "btn btn-primary", text: "保存", onclick: () => save(false)}),
++    el("button", {class: "btn", text: "取消", onclick: () => { host.innerHTML = ""; }}), msg));
+   name.focus();
+ }
+ 
+diff --git a/src/fizgig/web/static/index.html b/src/fizgig/web/static/index.html
+index fc420c7..79a65d9 100644
+--- a/src/fizgig/web/static/index.html
++++ b/src/fizgig/web/static/index.html
+@@ -290,15 +277,11 @@
+           <div class="tab-banner">
+-            <h1>Image Prep</h1>
+-            <p>Resize, convert to PNG, and optionally face-crop your training images. Optional: skip straight to
+-              Captions if your images are already prepared.</p>
++            <h1>图像预处理</h1>
++            <p>调整训练图片的尺寸、转换为 PNG，也可裁剪人脸特写。图片已准备好时，可以直接进入「标注」。</p>
+           </div>
+           <div class="section-card" id="gizmoCard" style="display:none">
+-            <div class="card-title">Working from video or audio?</div>
+-            <div class="card-desc">Gizmo cuts training clips, voice segments and song sections. Video: scrub to a moment, pick a
+-              length, save - frame rate, frame count, sizing and sound all come out on spec. Audio: open a recording, scrub the
+-              waveform, caption the voice (with optional Whisper transcription) and export ready training segments. Still images
+-              need none of this.</div>
++            <div class="card-title">要处理视频或音频？</div>
++            <div class="card-desc">用 Gizmo 剪辑训练视频、语音片段和歌曲片段。视频可拖动到指定位置、选时长后保存，输出符合帧率、帧数、尺寸和声音要求；音频可浏览波形、添加语音标注（可用 Whisper 转录）并导出训练片段。静态图片不需要此步骤。</div>
+             <div class="card-content">
+-              <div class="field-row"><button class="btn btn-primary" id="gizmoOpen">🎬🎙 Open Gizmo</button>
+-                <span class="field-hint" id="gizmoNote">opens in its own window on this computer - Fizgig keeps running</span></div>
++              <div class="field-row"><button class="btn btn-primary" id="gizmoOpen">🎬🎙 打开 Gizmo</button>
++                <span class="field-hint" id="gizmoNote">在本机独立窗口打开，Fizgig 会继续运行</span></div>
+             </div>
+@@ -306,5 +289,4 @@
+           <div class="section-card">
+-            <div class="card-title">Training folder</div>
+-            <div class="card-desc">Everything below happens inside the training folder from the Start tab: prepared
+-              images land there, ready for the Captions tab and training.</div>
++            <div class="card-title">训练文件夹</div>
++            <div class="card-desc">以下操作都在「开始」页选定的训练文件夹内进行。处理后的图片放回此处，供标注和训练使用。</div>
+             <div class="card-content"><div class="field-hint" id="prepFolder"></div></div>
+@@ -312,12 +294,7 @@
+           <div class="section-card" id="gizmoAway" style="display:none">
+-            <div class="card-title">Working from video or audio?</div>
+-            <div class="card-desc">Gizmo cuts training clips and voice segments: frame rate, frame count, sizing and
+-              sound come out on spec, with optional Whisper transcription for voice. It opens in its own window on the
+-              computer running Fizgig, so it isn't offered on this page: use it in Fizgig on your own computer (Image
+-              Prep, Open Gizmo), then upload what it makes. Still images need none of this.</div>
++            <div class="card-title">要处理视频或音频？</div>
++            <div class="card-desc">Gizmo 可按要求裁剪视频和语音，并支持 Whisper 转录。它在运行 Fizgig 的电脑上独立打开，当前页面不能打开。请在本机 Fizgig 的「图像预处理 → 打开 Gizmo」中处理后再上传；静态图片不需要此步骤。</div>
+           </div>
+           <div class="section-card" id="prepAudioOnly" style="display:none">
+-            <div class="card-desc">🎙 Audio-only training set: this tab prepares images, and voice recordings need none
+-              of it. Segments are cut, captioned and sized in Gizmo's audio tab; your files here are
+-              already ready to train.</div>
++            <div class="card-desc">🎙 纯音频数据集无需图像预处理。可在 Gizmo 的音频页裁剪片段、写标注和设定长度；当前文件可直接用于训练。</div>
+           </div>
+@@ -325,51 +302,38 @@
+             <div class="section-card">
+-              <div class="card-title">1 · What to do</div>
++              <div class="card-title">1 · 选择处理方式</div>
+               <div class="card-content">
+                 <label class="radio-label"><input type="radio" name="prepMode" value="Auto Prep (Face Crops)">
+-                  Resize + face close-ups — recommended for people</label>
+-                <div class="field-hint radio-hint">Every photo is resized and saved as PNG, plus a zoomed-in copy of
+-                  the face saved beside it: more detail shots for better likeness. 💡 Works best on high-res
+-                  originals: if your photos are already shrunk to training size, the face close-ups come out soft.
+-                  Start from the biggest versions you have.</div>
+-                <label class="radio-label"><input type="radio" name="prepMode" value="Resize Only"> Resize only</label>
+-                <div class="field-hint radio-hint">Just resize and convert to PNG. Use for styles, objects, or
+-                  already-cropped sets.</div>
++                  调整尺寸并裁剪人脸特写（推荐用于人物）</label>
++                <div class="field-hint radio-hint">每张照片会缩放后保存为 PNG，并额外保存一张放大的人脸特写，帮助模型学习细节。建议用高分辨率原图；已经缩到训练尺寸的照片，裁出的特写容易模糊。</div>
++                <label class="radio-label"><input type="radio" name="prepMode" value="Resize Only"> 仅调整尺寸</label>
++                <div class="field-hint radio-hint">只缩放并转成 PNG，适合风格、物体或已经裁剪过的数据集。</div>
+                 <label class="radio-label"><input type="radio" name="prepMode" value="Face Crop Only">
+-                  Face close-ups only</label>
+-                <div class="field-hint radio-hint">Keep only the cropped face from each photo: the full shot is not
+-                  kept.</div>
++                  仅保留人脸特写</label>
++                <div class="field-hint radio-hint">每张照片只保留人脸裁剪图，不保留整张照片。</div>
+                 <label class="radio-label"><input type="radio" name="prepMode" value="Detail Crops (Style)">
+-                  Detail crops — for a style</label>
+-                <div class="field-hint radio-hint">Each picture also trains as one square crop
+-                  at its own scale, so brushwork and texture aren't shrunk away. The crop is at a random spot, moved off
+-                  flat areas, and the same spot at every size. Run it once per folder; after that,
+-                  each run makes its own crops at Start, at the size it trains at, captioned with the Style task.</div>
++                  风格训练：细节裁剪</label>
++                <div class="field-hint radio-hint">每张图会在原尺度上额外使用一块正方形裁剪，保留笔触和纹理。裁剪位置随机选取并避开平坦区域，不同尺寸使用同一位置。每个文件夹只需运行一次；此后每次训练会按目标尺寸生成裁剪，并用「风格」任务标注。</div>
+                 <label class="checkbox-label radio-hint" id="prepCropsOnlyRow"><input type="checkbox" id="prepCropsOnly">
+-                  Train on the crops only</label>
+-                <div class="field-hint radio-hint" id="prepCropsOnlyHint">Moves the full pictures, with their captions
+-                  and masks, into a detail_masters sub-folder that never trains (it stays in the folder for making crops at
+-                  other sizes). Untick and run again to move them back.</div>
++                  只用裁剪图训练</label>
++                <div class="field-hint radio-hint" id="prepCropsOnlyHint">把原图、标注和遮罩移入 detail_masters 子目录，仅保留它们以供其他尺寸裁剪，不参与训练。取消勾选并重新运行可移回。</div>
+                 <div class="field-row prep-opts">
+-                  <span class="field-label">Target megapixels:</span><select id="prepMp" class="w-combo"></select>
+-                  <span class="field-hint" id="prepMpHint">MP (larger images shrink to fit; smaller are left alone)</span>
++                  <span class="field-label">目标像素量：</span><select id="prepMp" class="w-combo"></select>
++                  <span class="field-hint" id="prepMpHint">MP（大图会缩小，小图保持原样）</span>
+                 </div>
+                 <div class="field-row prep-opts prep-face">
+-                  <span class="field-label">Face:</span><select id="prepFace" class="w-combo"></select>
+-                  <span class="field-label">Padding:</span>
++                  <span class="field-label">人脸：</span><select id="prepFace" class="w-combo"></select>
++                  <span class="field-label">边距：</span>
+                   <input type="text" id="prepPadding" class="w-num" value="20">
+-                  <span class="field-hint">% around the face</span>
++                  <span class="field-hint">% 的人脸周边留白</span>
+                 </div>
+                 <div class="field-row prep-opts prep-face">
+-                  <span class="field-label">Min face width:</span>
++                  <span class="field-label">最小人脸宽度：</span>
+                   <input type="text" id="prepMinFace" class="w-num" value="400">
+-                  <span class="field-hint">px in the photo. A smaller face has too little detail to be worth a
+-                    close-up, so that photo gets none (0: every face)</span>
++                  <span class="field-hint">以原图像素计。人脸太小则不裁剪特写；设为 0 时不限制。</span>
+                 </div>
+                 <details class="tc-box prep-chars" id="prepChars">
+-                  <summary>Anime/furry/drawn characters</summary>
+-                  <div class="field-hint">Face close-ups, the Look Filter and likeness scores are made for people's
+-                    faces. For anime, furry or drawn characters (fursuits too), pick Anime/furry/drawn for both
+-                    choices here. People's sets need nothing changed. More in docs/FACE_BACKENDS.md.</div>
++                  <summary>动漫、兽设与手绘角色</summary>
++                  <div class="field-hint">人脸特写、外貌一致性筛选和相似度评分默认用于真人。动漫、兽设、手绘角色及兽装请将下方两项都切换到对应模式；真人数据集无需修改。详见 docs/FACE_BACKENDS.md。</div>
+                   <div class="field-row prep-opts">
+-                    <span class="field-label">Face finder:</span><select id="prepDetector" class="w-combo-lg"></select>
++                    <span class="field-label">人脸检测：</span><select id="prepDetector" class="w-combo-lg"></select>
+                   </div>
+@@ -377,3 +341,3 @@
+                   <div class="field-row prep-opts">
+-                    <span class="field-label">Look match:</span><select id="prepIdentity" class="w-combo-lg"></select>
++                    <span class="field-label">外貌匹配：</span><select id="prepIdentity" class="w-combo-lg"></select>
+                   </div>
+@@ -382,4 +346,4 @@
+                     <div class="field-row prep-opts" id="prepYoloPick">
+-                      <span class="field-label">YOLO face model:</span>
+-                      <input type="text" id="prepYolo" class="w-path" placeholder="Blank: the built-in choice (below)">
++                      <span class="field-label">YOLO 人脸模型：</span>
++                      <input type="text" id="prepYolo" class="w-path" placeholder="留空使用下方内置模型">
+                     </div>
+@@ -389,7 +353,4 @@
+                 </details>
+-                <div class="field-hint" id="prepNoFaces" style="display:none">Face detection isn't installed on the
+-                  Fizgig computer: run install_fizgig.py there to add it. Resize only still works.</div>
+-                <div class="field-hint" id="prepSizingNote">Sizing is by target area (megapixels), not longest side: this matches how
+-                  training buckets your images, so prepping costs you no resolution. Aspect ratio is kept; nothing is
+-                  cropped.</div>
++                <div class="field-hint" id="prepNoFaces" style="display:none">运行 Fizgig 的设备尚未安装人脸检测组件。请在那里运行 install_fizgig.py；仅调整尺寸仍可使用。</div>
++                <div class="field-hint" id="prepSizingNote">按目标像素面积缩放，而不是按最长边，与训练分桶方式一致。保留宽高比，不做裁剪。</div>
+                 <div class="problems" id="prepMpWarn"></div>
+@@ -398,8 +359,8 @@
+             <div class="section-card" id="prepOriginals">
+-              <div class="card-title">2 · Your originals</div>
++              <div class="card-title">2 · 处理原图</div>
+               <div class="card-content">
+                 <label class="radio-label"><input type="radio" name="prepReplace" value="0" checked>
+-                  Keep them safe — moved to an 'originals' subfolder</label>
++                  保留原图：移入 originals 子目录</label>
+                 <label class="radio-label"><input type="radio" name="prepReplace" value="1">
+-                  Replace them ⚠ originals are gone after this</label>
++                  覆盖原图 ⚠ 处理后原图不再保留</label>
+               </div>
+@@ -407,3 +368,3 @@
+             <div class="section-card accent-card">
+-              <div class="card-title">📋 What will happen</div>
++              <div class="card-title">📋 预计执行的操作</div>
+               <div class="card-content"><div class="prep-summary" id="prepSummary"></div></div>
+@@ -411,9 +372,9 @@
+             <div class="section-card">
+-              <div class="card-title" id="prepRunTitle">3 · Run it</div>
++              <div class="card-title" id="prepRunTitle">3 · 开始处理</div>
+               <div class="card-content">
+-                <div class="field-row"><button class="btn btn-primary" id="prepRun">✨ Prepare Images Now</button>
++                <div class="field-row"><button class="btn btn-primary" id="prepRun">✨ 立即处理图片</button>
+                   <span class="field-hint" id="prepState"></span></div>
+-                <div class="field-row" id="prepTestRow"><span class="field-hint">Want to check first?</span>
+-                  <button class="btn btn-sm" id="prepTest">Test face detection on one photo…</button>
+-                  <span class="field-hint">optional and safe: shows the crop, writes nothing</span></div>
++                <div class="field-row" id="prepTestRow"><span class="field-hint">想先检查效果？</span>
++                  <button class="btn btn-sm" id="prepTest">用一张照片测试人脸检测…</button>
++                  <span class="field-hint">可选，只展示裁剪效果，不写入文件</span></div>
+                 <div id="prepTestResult"></div>
+@@ -422,3 +383,3 @@
+             <div class="section-card">
+-              <div class="card-title">Output log</div>
++              <div class="card-title">输出日志</div>
+               <div class="card-content"><pre class="console-terminal prep-log" id="prepLog"></pre></div>
+@@ -426,23 +387,20 @@
+             <div class="section-card" id="maskCard">
+-              <div class="card-title">Masks for masked training (optional)</div>
+-              <div class="card-desc">Makes a black-and-white mask for each picture, for the Training tab's Masked
+-                training: what you want the LoRA to learn is white, the rest black. Each is saved beside its picture as
+-                photo-masklabel.png; the pictures themselves don't change.</div>
++              <div class="card-title">为遮罩训练生成遮罩（可选）</div>
++              <div class="card-desc">为每张图片生成黑白遮罩，用于训练页的「遮罩训练」。白色是 LoRA 要学习的区域，黑色是其他区域。遮罩以 photo-masklabel.png 保存到原图旁，不修改原图。</div>
+               <div class="card-content">
+                 <div class="field-hint" id="maskInfo"></div>
+-                <div class="mask-step">1. How the masks are made</div>
++                <div class="mask-step">1. 选择生成方式</div>
+                 <input type="checkbox" id="maskSam" hidden>
+-                <span class="seg" id="maskMethod"><button class="btn" data-sam="0">Person finder</button><button
+-                  class="btn" data-sam="1">SAM 3.1: from words</button></span>
++                <span class="seg" id="maskMethod"><button class="btn" data-sam="0">人物检测</button><button
++                  class="btn" data-sam="1">SAM 3.1：按文字识别</button></span>
+                 <div class="field-hint" id="maskMethodHint"></div>
+                 <div class="mask-sam-state" id="maskSamState" style="display:none"></div>
+-                <div class="mask-step">2. What the masks show</div>
++                <div class="mask-step">2. 指定遮罩区域</div>
+                 <div id="maskSamBox" style="display:none">
+-                  <div class="field-row"><span class="field-label">Mask these:</span>
+-                    <input type="text" id="maskSamInclude" class="w-path" placeholder="e.g. person" value="person"></div>
+-                  <div class="field-row"><span class="field-label">Leave these out:</span>
+-                    <input type="text" id="maskSamExclude" class="w-path" placeholder="optional, e.g. glasses, phone"></div>
+-                  <div class="field-hint">A few words for each thing, separated by commas (person, the handbag, the dog).
+-                    Everything in Mask these is white, then anything in Leave these out is taken away.</div>
+-                  <div class="field-row"><button class="btn" id="maskSamPreview">Preview on 2 random pictures</button>
++                  <div class="field-row"><span class="field-label">包含：</span>
++                    <input type="text" id="maskSamInclude" class="w-path" placeholder="例如 person" value="person"></div>
++                  <div class="field-row"><span class="field-label">排除：</span>
++                    <input type="text" id="maskSamExclude" class="w-path" placeholder="可选，例如 glasses, phone"></div>
++                  <div class="field-hint">每个对象用几个词描述，以逗号分隔（如 person, the handbag, the dog）。「包含」设为白色，再扣除「排除」指定的区域。</div>
++                  <div class="field-row"><button class="btn" id="maskSamPreview">随机预览 2 张图片</button>
+                     <span class="field-hint" id="maskSamPrevState"></span></div>
+@@ -451,32 +409,24 @@
+                 <div id="maskKinds"></div>
+-                <div class="mask-step">3. Options</div>
++                <div class="mask-step">3. 生成选项</div>
+                 <label class="checkbox-label"><input type="checkbox" id="maskSubject">
+-                  Only my subject, when there are several people</label>
+-                <div class="field-hint radio-hint" id="maskSubjectHint">Finds your subject by their face, with the
+-                  Look Filter's 3 baselines (the last card on this tab); everyone else counts as background.</div>
+-                <label class="checkbox-label"><input type="checkbox" id="maskReplace"> Replace masks already there</label>
+-                <div class="field-hint radio-hint">Off: masks already in the folder, including any you painted
+-                  yourself, are kept.</div>
+-                <div class="field-row" style="margin-top: 16px"><button class="btn btn-primary" id="maskRun">Make masks</button>
+-                  <button class="btn" id="maskStop" style="display:none">Stop</button>
++                  有多个人时只遮盖训练主体</label>
++                <div class="field-hint radio-hint" id="maskSubjectHint">根据外貌一致性筛选中的 3 张基准图匹配主体人脸，其他人物都视为背景。</div>
++                <label class="checkbox-label"><input type="checkbox" id="maskReplace"> 替换已有遮罩</label>
++                <div class="field-hint radio-hint">关闭时保留目录中已有的遮罩，包括手工绘制的遮罩。</div>
++                <div class="field-row" style="margin-top: 16px"><button class="btn btn-primary" id="maskRun">生成遮罩</button>
++                  <button class="btn" id="maskStop" style="display:none">停止</button>
+                   <span class="field-hint" id="maskState"></span></div>
+-                <div class="field-hint"><span id="maskRunHint">It runs on the CPU, a fraction of a second a picture.
+-                  The first time, it downloads Google's person finder (16 MB).</span><br><br>Check the masks on the Captions tab: a picture
+-                  with a mask has a Show mask button. A mask that's wrong can be painted over in any editor, or
+-                  deleted (the picture then trains as normal).</div>
++                <div class="field-hint"><span id="maskRunHint">用 CPU 生成，每张仅需不到一秒。首次使用会下载 Google 人物检测模型（16 MB）。</span><br><br>可在「标注」页用「显示遮罩」查看。有问题的遮罩可用编辑器重画或删除；删除后原图照常训练。</div>
+                 <pre class="console-terminal prep-log" id="maskLog" style="display:none"></pre>
+                 <details class="mask-edit" id="maskEdit">
+-                  <summary><span class="me-sum-title">4. Edit masks</span><span class="me-sum-sub">Check and fix
+-                    the masks by hand: paint, erase, or click with SAM</span></summary>
+-                  <div class="field-hint">Paint over a mask that's wrong, or make one by hand. White is what the LoRA
+-                    learns. Each picture's mask is saved beside it as photo-masklabel.png: when you press
+-                    <b>Save now</b>, and on its own when you move to another picture, change the filter, close Edit
+-                    masks or leave this tab. A mask saved all black is deleted (the picture then trains as normal).</div>
++                  <summary><span class="me-sum-title">4. 编辑遮罩</span><span class="me-sum-sub">手动检查并修正遮罩：绘制、擦除，或用 SAM 点选</span></summary>
++                  <div class="field-hint">可修正或手绘遮罩，白色是 LoRA 学习的区域。每张图的遮罩都以 photo-masklabel.png 保存到原图旁：可点击
++                    <b>立即保存</b>，也会在切换图片、更改筛选、关闭遮罩编辑或离开此页时自动保存。全黑遮罩会被删除，原图恢复普通训练。</div>
+                   <div class="me-bar">
+-                    <button class="btn btn-sm" id="mePrev" title="Previous picture (←)">←</button>
++                    <button class="btn btn-sm" id="mePrev" title="上一张（←）">←</button>
+                     <span class="me-count" id="meCount"></span>
+-                    <button class="btn btn-sm" id="meNext" title="Next picture (→)">→</button>
++                    <button class="btn btn-sm" id="meNext" title="下一张（→）">→</button>
+                     <select id="meFilter" class="w-combo st-small-select">
+-                      <option value="all">All pictures</option><option value="mask">With a mask</option>
+-                      <option value="none">Without a mask</option></select>
++                      <option value="all">全部图片</option><option value="mask">有遮罩</option>
++                      <option value="none">无遮罩</option></select>
+                     <span class="me-name" id="meName"></span>
+@@ -484,8 +434,8 @@
+                   <div class="me-bar">
+-                    <span class="seg" id="meTool"><button class="btn btn-sm active" data-tool="brush" title="Paint white: learned (B). Right-click paints black">Brush</button><button
+-                      class="btn btn-sm" data-tool="erase" title="Paint black: not learned (E). Right-click paints white">Eraser</button><button
+-                      class="btn btn-sm" data-tool="sam" title="Click a thing to add it to the mask, right-click or Alt+click to take it away (S). Needs SAM 3.1, downloaded on this card">SAM click</button></span>
+-                    <label class="me-slider" title="Brush size ([ and ])">Size <input type="range" id="meSize" min="2" max="400" value="40"></label>
+-                    <label class="me-slider" title="Soft edges: 0 is a hard edge">Softness <input type="range" id="meSoft" min="0" max="100" value="30"></label>
+-                    <label class="me-slider" title="How white each stroke paints: below 100 paints grey (learned partly)">Strength <input type="range" id="meStrength" min="5" max="100" value="100"></label>
++                    <span class="seg" id="meTool"><button class="btn btn-sm active" data-tool="brush" title="涂白表示学习（B）；右键涂黑">画笔</button><button
++                      class="btn btn-sm" data-tool="erase" title="涂黑表示不学习（E）；右键涂白">橡皮擦</button><button
++                      class="btn btn-sm" data-tool="sam" title="单击对象将其加入遮罩，右键或 Alt+单击移除（S）。需要从此卡片下载 SAM 3.1。">SAM 点选</button></span>
++                    <label class="me-slider" title="画笔大小（[ 和 ]）">大小 <input type="range" id="meSize" min="2" max="400" value="40"></label>
++                    <label class="me-slider" title="边缘柔化：0 表示硬边">柔度 <input type="range" id="meSoft" min="0" max="100" value="30"></label>
++                    <label class="me-slider" title="每笔涂白的强度：低于 100 为灰色（部分学习）">强度 <input type="range" id="meStrength" min="5" max="100" value="100"></label>
+                     <span class="seg" id="meKeeps"><button class="btn btn-sm" data-keep="1">1</button><button
+@@ -493,3 +443,3 @@
+                       class="btn btn-sm" data-keep="3">3</button></span>
+-                    <button class="btn btn-sm" id="meKeep" title="Keep the tool and the Size, Softness and Strength as they are, in one of the three slots">Keep these settings…</button>
++                    <button class="btn btn-sm" id="meKeep" title="将当前工具、大小、柔度和强度保存到三个槽位之一">保存当前设置…</button>
+                   </div>
+@@ -497,11 +447,11 @@
+                   <div class="me-bar">
+-                    <span class="seg" id="meView"><button class="btn btn-sm active" data-view="over">Picture + mask</button><button
+-                      class="btn btn-sm" data-view="mask">Mask only</button><button class="btn btn-sm" data-view="pic">Picture only</button></span>
+-                    <label class="me-slider" title="How strongly the mask shows over the picture">Mask shows <input type="range" id="meShow" min="10" max="90" value="55"></label>
+-                    <button class="btn btn-sm" id="meFit" title="Fit the picture (0)">Fit</button>
+-                    <button class="btn btn-sm" id="meUndo" title="Undo (Ctrl+Z)">Undo</button>
+-                    <button class="btn btn-sm" id="meRedo" title="Redo (Ctrl+Y)">Redo</button>
+-                    <button class="btn btn-sm" id="meFill" title="The whole picture white">Fill</button>
+-                    <button class="btn btn-sm" id="meClear" title="The whole picture black">Clear</button>
+-                    <button class="btn btn-sm" id="meInvert" title="Swap white and black">Invert</button>
++                    <span class="seg" id="meView"><button class="btn btn-sm active" data-view="over">图片与遮罩叠加</button><button
++                      class="btn btn-sm" data-view="mask">仅遮罩</button><button class="btn btn-sm" data-view="pic">仅图片</button></span>
++                    <label class="me-slider" title="遮罩叠在图片上的显示强度">遮罩显示强度 <input type="range" id="meShow" min="10" max="90" value="55"></label>
++                    <button class="btn btn-sm" id="meFit" title="使图片适应窗口（0）">适应窗口</button>
++                    <button class="btn btn-sm" id="meUndo" title="撤销（Ctrl+Z）">撤销</button>
++                    <button class="btn btn-sm" id="meRedo" title="重做（Ctrl+Y）">重做</button>
++                    <button class="btn btn-sm" id="meFill" title="将整张图片涂白">填充</button>
++                    <button class="btn btn-sm" id="meClear" title="将整张图片涂黑">清空</button>
++                    <button class="btn btn-sm" id="meInvert" title="交换黑白">反相</button>
+                   </div>
+@@ -511,9 +461,7 @@
+                     <span class="me-saved" id="meSaved"></span>
+-                    <button class="btn btn-primary btn-sm" id="meSave" disabled>Save now</button>
+-                    <button class="btn btn-sm" id="meRevert" title="Throw away the changes since the last save" disabled>Revert</button>
++                    <button class="btn btn-primary btn-sm" id="meSave" disabled>立即保存</button>
++                    <button class="btn btn-sm" id="meRevert" title="丢弃上次保存后的更改" disabled>恢复上次保存</button>
+                     <span class="field-hint" id="meState"></span>
+                   </div>
+-                  <div class="field-hint">Scroll to zoom, hold Space and drag (or drag with the middle button) to move
+-                    around. Keys: B brush, E eraser, S SAM click, [ ] size, 1 2 3 kept settings (they start as Brush, Eraser, SAM), Ctrl+Z / Ctrl+Y, 0 fit, ← → pictures. Right-click with the Brush erases, with the Eraser paints. SAM click: click
+-                    something to add it to the mask, right-click or Alt+click to take it away.</div>
++                  <div class="field-hint">滚轮缩放，按住空格拖动或用中键拖动平移。快捷键：B 画笔、E 橡皮擦、S SAM 点选、[ ] 调整大小、1 2 3 调用预设（初始为画笔、橡皮擦、SAM）、Ctrl+Z／Ctrl+Y 撤销和重做、0 适应窗口、← → 切图。画笔右键擦除，橡皮擦右键涂白。SAM 可单击添加对象，右键或 Alt+单击移除。</div>
+                 </details>
+@@ -523,14 +471,8 @@
+           <div class="section-card" id="dupCard">
+-            <div class="card-title">Find duplicate pictures</div>
+-            <div class="card-desc">Finds pictures in the training folder that are the same shot: copies, resized or
+-              re-saved versions, and near-identical frames. A duplicate trains that picture twice as often, which can
+-              bake it in. Each group shows the pictures that match, with their sizes: the largest is labelled and
+-              left unmarked, the others are marked. Click a picture to mark or unmark it, then move the marked ones
+-              out in one go (to an
+-              excluded_duplicates subfolder, with their captions and masks; nothing is deleted). It runs on the CPU,
+-              so it's fine while a model is loaded.</div>
++            <div class="card-title">查找重复图片</div>
++            <div class="card-desc">查找同一画面的复制、缩放、重新保存版本和近似帧。重复图片会增加该画面的训练频次，导致过拟合。每组会显示相似图片和尺寸，默认不勾选最大的一张。可点图调整标记，再一次移出所有标记项；图片、标注和遮罩仅移入 excluded_duplicates，不删除。扫描用 CPU，不影响已加载的模型。</div>
+             <div class="card-content">
+               <div class="field-row">
+-                <button class="btn btn-primary" id="dupScan">Scan folder</button>
+-                <label class="field-label" for="dupStrict">How alike:</label>
++                <button class="btn btn-primary" id="dupScan">扫描文件夹</button>
++                <label class="field-label" for="dupStrict">相似程度：</label>
+                 <input type="range" id="dupStrict" min="0" max="16" step="1" value="4" style="flex:0 1 220px">
+@@ -540,3 +482,3 @@
+               <div class="field-row" id="dupTools" style="display:none">
+-                <button class="btn btn-danger" id="dupMove" disabled>Move marked out of the dataset</button>
++                <button class="btn btn-danger" id="dupMove" disabled>移出标记的图片</button>
+                 <span class="field-hint" id="dupCount"></span>
+@@ -546,5 +488,5 @@
+               <div class="field-row" id="dupPages" style="display:none">
+-                <button class="btn btn-sm" id="dupPrev">‹ Previous</button>
++                <button class="btn btn-sm" id="dupPrev">‹ 上一页</button>
+                 <span class="field-hint" id="dupPageInfo"></span>
+-                <button class="btn btn-sm" id="dupNext">Next ›</button>
++                <button class="btn btn-sm" id="dupNext">下一页 ›</button>
+               </div>
+@@ -553,21 +495,11 @@
+           <div class="section-card" id="lookCard">
+-            <div class="card-title">Final step: Look Consistency Filter (faces)</div>
+-            <div class="card-desc">For a person or character LoRA: it scores faces, so skip it for a style, object or
+-              place. Run it last, after every other prep stage: it scores the finished training folder. Pick three
+-              baseline pictures that best show the face you're training; every picture's face is scored against
+-              all three and averaged (face similarity; for anime, furry or drawn characters see "Anime/furry/drawn
+-              characters" in step 1), so no one photo's angle, expression or light sets the bar.
+-              It finds pictures that drifted off-look, the near-misses a loss curve can't see. Click pictures to mark
+-              them, or let Auto-Suggest flag the outliers, then move the marked ones out in one go (to an
+-              excluded_by_look subfolder; nothing is deleted). The scores are saved with the dataset, so low scorers
+-              you keep can ease in with the Training tab's "Warm up look outliers".</div>
++            <div class="card-title">最后一步：外貌一致性筛选（人脸）</div>
++            <div class="card-desc">适合人物和角色 LoRA，不用于风格、物体或场景。请在其他预处理完成后运行。选择 3 张最能代表主体的基准图，每张图片都会与 3 张基准图比对并取平均，降低单张图的角度、表情和光线影响。动漫、兽设和手绘角色可参考第 1 步。可手动标记或自动标记偏离的图片，再移入 excluded_by_look（不删除）。评分随数据集保存，保留的低分图片可在训练页启用「偏离样本预热」。</div>
+             <div class="card-content">
+               <div class="field-row">
+-                <button class="btn" id="lookPick">Choose 3 baselines…</button>
++                <button class="btn" id="lookPick">选择 3 张基准图…</button>
+                 <span class="look-bases" id="lookBases"></span>
+-                <button class="btn btn-primary" id="lookScan" disabled>Scan folder</button>
++                <button class="btn btn-primary" id="lookScan" disabled>扫描文件夹</button>
+               </div>
+-              <div class="field-hint" id="lookStatus">Each score is the average similarity to your 3 baselines. The
+-                same person typically lands at 30–70%, the baselines included (each is scored against the other two
+-                as well as itself).</div>
++              <div class="field-hint" id="lookStatus">评分是对 3 张基准图的平均相似度。同一人物通常为 30–70%，基准图也会参与计算。</div>
+               <div class="field-hint" id="lookDecision"></div>
+@@ -576,4 +508,4 @@
+               <div class="field-row" id="lookTools" style="display:none">
+-                <button class="btn" id="lookSuggest">Auto-Suggest drift</button>
+-                <button class="btn btn-danger" id="lookMove" disabled>Move marked out of the dataset</button>
++                <button class="btn" id="lookSuggest">自动标记偏离图片</button>
++                <button class="btn btn-danger" id="lookMove" disabled>移出标记的图片</button>
+                 <span class="field-hint" id="lookCount"></span>
+@@ -582,5 +514,5 @@
+               <div class="field-row" id="lookPages" style="display:none">
+-                <button class="btn btn-sm" id="lookPrev">‹ Previous</button>
++                <button class="btn btn-sm" id="lookPrev">‹ 上一页</button>
+                 <span class="field-hint" id="lookPageInfo"></span>
+-                <button class="btn btn-sm" id="lookNext">Next ›</button>
++                <button class="btn btn-sm" id="lookNext">下一页 ›</button>
+               </div>
