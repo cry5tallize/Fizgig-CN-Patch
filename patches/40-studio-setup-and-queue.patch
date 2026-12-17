@@ -1,5 +1,5 @@
 diff --git a/src/fizgig/web/static/app.js b/src/fizgig/web/static/app.js
-index ec55b97..b4d025c 100644
+index 67882f5..b9887cb 100644
 --- a/src/fizgig/web/static/app.js
 +++ b/src/fizgig/web/static/app.js
 @@ -2200,13 +2194,11 @@ function renderChoiceDraw(id, L) {
@@ -213,10 +213,10 @@ index ec55b97..b4d025c 100644
      const at = (e) => { const b = cv.getBoundingClientRect(); return [(e.clientX - b.left) * dw / b.width, (e.clientY - b.top) * dh / b.height]; };
      let drag = null;
 diff --git a/src/fizgig/web/static/index.html b/src/fizgig/web/static/index.html
-index fc420c7..79a65d9 100644
+index 97c4a6d..d9665ed 100644
 --- a/src/fizgig/web/static/index.html
 +++ b/src/fizgig/web/static/index.html
-@@ -902,13 +808,12 @@
+@@ -903,13 +809,12 @@
            <div class="tab-banner">
 -            <h1>Studio</h1>
 -            <p>Tweak a finished LoRA block by block and see it live: the baseline beside your change, rendered on the
@@ -236,7 +236,7 @@ index fc420c7..79a65d9 100644
 +              <div class="field-row" id="stFrankRow" style="display:none"><span class="field-label">工作室模式：</span>
 +                <span class="seg" id="stModeSeg"><button class="btn btn-sm active" data-frank="0" title="逐块调整 LoRA，或不加载 LoRA 直接用基础模型生成。">LoRA</button><button class="btn btn-sm" data-frank="1" id="stModeFrank" title="逐块混合另一基础模型。滑块从 0（当前模型）到 1（供体模型）。不使用 LoRA；基线是当前模型，调整后是混合模型。">Frankenstein</button></span>
                  <input type="checkbox" id="stFrank" hidden>
-@@ -917,39 +822,39 @@
+@@ -918,39 +823,39 @@
                <div id="stOpts" style="display:none"></div>
 -              <div class="field-row" id="stDitRow"><span class="field-label">Render with:</span>
 +              <div class="field-row" id="stDitRow"><span class="field-label">生成模型：</span>
@@ -302,7 +302,7 @@ index fc420c7..79a65d9 100644
 -                    <span class="field-hint">History</span><input type="range" id="stDmixHist" min="0" max="0.95" step="0.05" value="0.5">
 +                    <span class="field-hint">历史权重</span><input type="range" id="stDmixHist" min="0" max="0.95" step="0.05" value="0.5">
                      <span class="field-hint st-mix-txt" id="stDmixHistTxt"></span></span></div>
-@@ -1134,5 +1036,5 @@
+@@ -1135,5 +1037,5 @@
            <div class="section-card" id="stProfile" style="display:none">
 -            <div class="card-title">Profile found for this LoRA</div>
 +            <div class="card-title">找到此 LoRA 的分析结果</div>
@@ -310,7 +310,7 @@ index fc420c7..79a65d9 100644
 -              <a class="btn btn-sm" id="stReport" target="_blank" rel="noopener">📊 Open full report</a></div>
 +              <a class="btn btn-sm" id="stReport" target="_blank" rel="noopener">📊 查看完整报告</a></div>
            </div>
-@@ -1140,11 +1042,11 @@
+@@ -1141,11 +1043,11 @@
              <div class="card-title st-qbar-head" id="stQHead" role="button" tabindex="0" aria-expanded="false"
 -              title="Studio's own queue: click to show or hide its jobs">
 -              <span class="st-qbar-name"><span class="st-qbar-arrow" id="stQArrow">▸</span> Studio queue</span>
@@ -327,21 +327,21 @@ index fc420c7..79a65d9 100644
 -              <div class="field-hint">Each job is saved into the Studio outputs folder (Preferences) as it finishes. Leaving Studio or starting a training run pauses the queue after the job rendering now; it never carries on by itself.</div>
 +              <div class="field-hint">每个任务完成时会保存到偏好设置的工作室输出目录。离开工作室或启动训练后，当前任务完成即暂停队列，不会自行恢复。</div>
              </div>
-@@ -2258,4 +2063,4 @@
+@@ -2259,4 +2064,4 @@
      <div class="modal-window startup-window">
 -      <div class="modal-header"><span>The Studio queue is paused</span>
 -        <button class="btn" id="stqLater" title="Keep it paused">✕</button></div>
 +      <div class="modal-header"><span>工作室队列已暂停</span>
 +        <button class="btn" id="stqLater" title="保持暂停">✕</button></div>
        <div class="modal-body">
-@@ -2263,4 +2068,4 @@
+@@ -2264,4 +2069,4 @@
          <div class="startup-choices">
 -          <button class="startup-choice main" type="button" id="stqResume"><b>Resume the queue</b><span>The next job starts now (or as soon as the GPU is free).</span></button>
 -          <button class="startup-choice" type="button" id="stqKeep"><b>Keep it paused</b><span>Nothing renders until you press Resume on the Studio queue card.</span></button>
 +          <button class="startup-choice main" type="button" id="stqResume"><b>恢复队列</b><span>下一任务会立即开始，或在 GPU 空闲时开始。</span></button>
 +          <button class="startup-choice" type="button" id="stqKeep"><b>保持暂停</b><span>在工作室队列中点击「继续」前不会生成。</span></button>
          </div>
-@@ -2271,7 +2076,6 @@
+@@ -2272,7 +2077,6 @@
      <div class="modal-window crop-window">
 -      <div class="modal-header"><span id="cropTitle">Crop to the clip's shape</span>
 +      <div class="modal-header"><span id="cropTitle">按片段比例裁剪</span>
@@ -351,7 +351,7 @@ index fc420c7..79a65d9 100644
 -          inside becomes the frame.</div>
 +        <div class="field-hint">拖动裁剪框移动，拖动角点调整大小。框会保持片段比例，框内区域将成为画面。</div>
          <canvas id="cropCanvas"></canvas>
-@@ -2279,5 +2083,5 @@
+@@ -2280,5 +2084,5 @@
        </div>
 -      <div class="modal-footer"><label class="checkbox-label" id="cropFreeBox" style="display:none" title="Unlocks the box's shape: drag a corner and the box snaps to the shapes the Width and Height lists can make, so what you see is the frame you get. Use this crop sets the clip to that size."><input type="checkbox" id="cropFree"> Free crop</label>
 -        <button class="btn" id="cropCentre">Centre</button>

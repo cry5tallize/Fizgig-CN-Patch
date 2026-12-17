@@ -1,5 +1,5 @@
 diff --git a/src/fizgig/web/static/app.js b/src/fizgig/web/static/app.js
-index ec55b97..b4d025c 100644
+index 67882f5..b9887cb 100644
 --- a/src/fizgig/web/static/app.js
 +++ b/src/fizgig/web/static/app.js
 @@ -3681,10 +3670,10 @@ function newsCard() {
@@ -56,7 +56,7 @@ index ec55b97..b4d025c 100644
          onclick: () => pick("", true, use)})));
    }
  }
-@@ -12765,7 +12726,7 @@ function podFetchShow(s) {
+@@ -12839,7 +12798,7 @@ function podFetchShow(s) {
    $("podFetchStatus").textContent =
      run ? `Downloading into ${s.folder}: ${podFetchGB(s.bytes)}` + (s.total ? ` of ${podFetchGB(s.total)}` : "") +
            (s.speed ? `, ${podFetchGB(s.speed)}/s` : "") + left + "." :
@@ -65,7 +65,7 @@ index ec55b97..b4d025c 100644
      s.state === "failed" || s.state === "stopped" ? s.message : "";
  }
  async function podFetchPoll() {
-@@ -12779,7 +12740,7 @@ function podFetchInit() {
+@@ -12853,7 +12812,7 @@ function podFetchInit() {
    S._podFetchOn = true;
    $("podFetchCard").style.display = "";
    $("podFetchGo").onclick = async () => {
@@ -74,7 +74,7 @@ index ec55b97..b4d025c 100644
      const r = await api("/api/pod/dataset/fetch", {link: $("podFetchLink").value, name: $("podFetchName").value})
        .catch((e) => ({error: e.message}));
      if (r.error) { $("podFetchStatus").textContent = r.error; return; }
-@@ -12807,7 +12768,7 @@ async function podLocalInit() {
+@@ -12881,7 +12840,7 @@ async function podLocalInit() {
  async function podLocalLoad() {
    const btn = $("podLocalReload");
    btn.disabled = true;
@@ -83,7 +83,7 @@ index ec55b97..b4d025c 100644
    try {
      const r = await appBridge().local_datasets();
      S.podLocal.list = r.datasets || [];
-@@ -12827,8 +12788,8 @@ function podLocalDraw() {
+@@ -12901,8 +12860,8 @@ function podLocalDraw() {
      const what = [d.pictures && `${d.pictures} picture${d.pictures === 1 ? "" : "s"}`,
        d.clips && `${d.clips} clip${d.clips === 1 ? "" : "s"}`, d.songs && `${d.songs} song${d.songs === 1 ? "" : "s"}`]
        .filter(Boolean).join(" · ");
@@ -94,7 +94,7 @@ index ec55b97..b4d025c 100644
        onclick: () => podLocalSend(d)});
      return el("div", {class: "dataset-card", title: d.path},
        el("div", {class: "dataset-mosaic n" + Math.min(4, d.thumbs.length)},
-@@ -12837,13 +12798,13 @@ function podLocalDraw() {
+@@ -12911,13 +12870,13 @@ function podLocalDraw() {
        el("div", {class: "dataset-meta"}, el("b", {text: d.name}), el("span", {text: `${what} · ${mb(d.bytes)}`}),
          d.sub_items ? el("span", {class: "dataset-subs", text: `+ ${d.sub_items} in ${d.sub_folders} sub-folder` +
            (d.sub_folders === 1 ? "" : "s") + ((S.values || {}).TRAIN_SUBFOLDERS ? " (sent too)" : " (not sent)"),
@@ -111,7 +111,7 @@ index ec55b97..b4d025c 100644
  }
  
  async function podLocalSend(d) {
-@@ -12884,12 +12845,12 @@ function podBuildGuard() {
+@@ -12958,12 +12917,12 @@ function podBuildGuard() {
    if (!a || !pageIsElsewhere() || a.build || $("fizgigBuildBlock")) return;
    const o = el("div", {id: "fizgigBuildBlock", class: "build-block"},
      el("div", {class: "build-block-card"},
@@ -128,7 +128,7 @@ index ec55b97..b4d025c 100644
            onclick: () => o.remove()}))));
    document.body.append(o);
  }
-@@ -12923,30 +12884,33 @@ function dropIntoTraining(tabId, reload) {
+@@ -12997,30 +12956,33 @@ function dropIntoTraining(tabId, reload) {
      if (!files(e) || e.defaultPrevented) return;
      e.preventDefault();
      tab.classList.add("drop-over");
@@ -169,7 +169,7 @@ index ec55b97..b4d025c 100644
      if (added) reload();
    });
  }
-@@ -13083,7 +13047,7 @@ function uploadButton(r, input, set) {
+@@ -13157,7 +13119,7 @@ function uploadButton(r, input, set) {
      picker.value = "";
      if (files.length) take(files);
    });
@@ -179,7 +179,7 @@ index ec55b97..b4d025c 100644
    // a file dragged from the desktop onto the box or its Upload button goes up as Upload… sends it (#392)
    const dropOn = (t) => {
 diff --git a/src/fizgig/web/static/index.html b/src/fizgig/web/static/index.html
-index fc420c7..79a65d9 100644
+index 97c4a6d..d9665ed 100644
 --- a/src/fizgig/web/static/index.html
 +++ b/src/fizgig/web/static/index.html
 @@ -178,8 +176,7 @@

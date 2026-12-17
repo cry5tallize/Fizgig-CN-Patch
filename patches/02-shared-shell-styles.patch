@@ -1,5 +1,5 @@
 diff --git a/src/fizgig/web/static/app.js b/src/fizgig/web/static/app.js
-index ec55b97..b4d025c 100644
+index 67882f5..b9887cb 100644
 --- a/src/fizgig/web/static/app.js
 +++ b/src/fizgig/web/static/app.js
 @@ -2,6 +2,7 @@
@@ -19,7 +19,7 @@ index ec55b97..b4d025c 100644
    return data;
  }
  const debounce = (fn, ms) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; };
-@@ -11838,8 +11809,8 @@ function phoneCard() {
+@@ -11912,8 +11881,8 @@ function phoneCard() {
    const toPrefs = () => {
      showTab("prefs");
      setTimeout(() => {
@@ -30,7 +30,7 @@ index ec55b97..b4d025c 100644
      }, 300);
    };
    const hidden = () => {                     // a blurred stand-in where the code goes
-@@ -11856,8 +11827,8 @@ function phoneCard() {
+@@ -11930,8 +11899,8 @@ function phoneCard() {
    const ready = () => {
      clearInterval(timer);
      hidden();
@@ -41,7 +41,7 @@ index ec55b97..b4d025c 100644
    };
    const show = async () => {
      let r;
-@@ -11865,26 +11836,25 @@ function phoneCard() {
+@@ -11939,26 +11908,25 @@ function phoneCard() {
      box.innerHTML = qrSvg(r.url);
      box.classList.remove("blurred");
      let left = r.seconds || 30;
@@ -77,7 +77,7 @@ index ec55b97..b4d025c 100644
            catch (e) { note.textContent = e.message; }
          });
    }).catch(() => {});
-@@ -11902,20 +11872,20 @@ function fileManagerLinks(fm) {
+@@ -11976,20 +11944,20 @@ function fileManagerLinks(fm) {
    $("uploadFm").style.display = fm ? "" : "none";
    // the login pill above the button: admin, and the password on Show (asked of the pod only then, never kept)
    const pw = $("sideFilesPw"), show = $("sideFilesShow");
@@ -105,7 +105,7 @@ index ec55b97..b4d025c 100644
      else if (a.classList.contains("fm-text")) a.removeAttribute("href");
    }
  }
-@@ -12568,12 +12529,12 @@ function showAbout(a) {
+@@ -12642,12 +12601,12 @@ function showAbout(a) {
    if (pv && pv.pinned && pv.pinned === a.commit) {
      const say = el("span", {class: "field-hint"});
      $("aboutUpdate").replaceChildren(`This pod runs the same Fizgig as ${pv.by || "the computer that last used it"}, so ` +
@@ -121,7 +121,7 @@ index ec55b97..b4d025c 100644
            for (let i = 0; i < 200; i++) {
              await new Promise((res) => setTimeout(res, 3000));
              const r = await fetch("/api/about", {headers: {"X-Fizgig-Token": TOKEN}}).catch(() => null);
-@@ -12587,12 +12548,12 @@ function showAbout(a) {
+@@ -12661,12 +12620,12 @@ function showAbout(a) {
    }
    const r = a.release || {}, newer = r.status === "update_available";
    $("aboutRelease").replaceChildren(...(newer ? [el("div", {class: "about-banner"},
@@ -138,7 +138,7 @@ index ec55b97..b4d025c 100644
  }
  
  // ---- login -------------------------------------------------------------------------------------------------
-@@ -12601,7 +12562,7 @@ async function login() {
+@@ -12675,7 +12634,7 @@ async function login() {
    const r = await fetch("/api/login", {method: "POST", headers: {"X-Fizgig-Token": TOKEN, "Content-Type": "application/json"},
      body: JSON.stringify({password: $("loginPassword").value, remember: $("loginRemember").checked})});
    if (r.ok) { $("loginModal").classList.remove("active"); boot(); }
@@ -147,7 +147,7 @@ index ec55b97..b4d025c 100644
  }
  
  // ---- tabs and wiring ---------------------------------------------------------------------------------------
-@@ -13400,7 +13364,7 @@ function wire() {
+@@ -13474,7 +13436,7 @@ function wire() {
      const box = $("runTrainMaps"), id = S.run && S.run.history_id;
      if (!id) return;
      if (box.style.display !== "none") { box.style.display = "none"; return; }
@@ -156,7 +156,7 @@ index ec55b97..b4d025c 100644
      try { const load = trainMapsLoad(id); trainMapsPanel(box, await load(), {...S.run, id}, load); }
      catch (e) { box.replaceChildren(el("div", {class: "problems", text: e.message})); }
    });
-@@ -13408,7 +13372,7 @@ function wire() {
+@@ -13482,7 +13444,7 @@ function wire() {
      const box = $("runImageLoss"), id = S.run && S.run.history_id;
      if (!id || $("btnImageLoss").classList.contains("is-off")) return;
      if (box.style.display !== "none") { box.style.display = "none"; return; }
@@ -165,7 +165,7 @@ index ec55b97..b4d025c 100644
      try { const load = imageLossLoad(id); imageLossPanel(box, await load(), {...S.run, id}, load); }
      catch (e) { box.replaceChildren(el("div", {class: "problems", text: e.message})); }
    });
-@@ -13451,7 +13415,7 @@ function wire() {
+@@ -13525,7 +13487,7 @@ function wire() {
      if (!entries.some((en) => en.isDirectory)) return uploadFiles([...e.dataTransfer.files]);
      const dirs = entries.filter((en) => en.isDirectory);
      if (dirs.length === 1) nameFromFolder(dirs[0].name);
@@ -174,7 +174,7 @@ index ec55b97..b4d025c 100644
      const files = [];
      for (const en of entries) await collect(en, files);
      uploadFiles(files);
-@@ -13491,7 +13455,7 @@ function wire() {
+@@ -13565,7 +13527,7 @@ function wire() {
        const r = await api("/api/mkdir", {parent: $("pickerPath").value, name: $("pickerNewName").value});
        newRow(false);
        await browse(r.path);
@@ -183,7 +183,7 @@ index ec55b97..b4d025c 100644
      } catch (e) { $("pickerNewMsg").textContent = e.message; }
    };
    $("pickerNewMake").addEventListener("click", makeFolder);
-@@ -13502,7 +13466,7 @@ function wire() {
+@@ -13576,7 +13538,7 @@ function wire() {
      S.outputsOpen = !S.outputsOpen;
      for (const id of ["outBody", "outRuns"]) $(id).style.display = S.outputsOpen ? "" : "none";
      $("outFolded").style.display = S.outputsOpen ? "none" : "";
@@ -192,7 +192,7 @@ index ec55b97..b4d025c 100644
      if (S.outputsOpen) loadOutputs();
    });
    $("runsReload").addEventListener("click", loadRuns);
-@@ -13516,7 +13480,7 @@ function wire() {
+@@ -13590,7 +13552,7 @@ function wire() {
      try { showAbout(await api("/api/about")); } catch (e) { /* the box still reads well without them */ }
    });
    $("aboutCheck").addEventListener("click", async () => {      // the desktop's Check for updates
@@ -201,7 +201,7 @@ index ec55b97..b4d025c 100644
      await api("/api/about?check=1").catch(() => null);
      for (let i = 0; i < 30; i++) {
        await new Promise((r) => setTimeout(r, 1000));
-@@ -13548,7 +13512,7 @@ function wire() {
+@@ -13622,7 +13584,7 @@ function wire() {
    $("likResume").addEventListener("click", async () => {
      const d = S.lik.data || {};
      $("likResume").style.display = "none";
@@ -210,7 +210,7 @@ index ec55b97..b4d025c 100644
      try { await likenessSet(d.baselines || []); }
      catch (e) { $("likStatus").textContent = "🎯 " + (e.message || "couldn't start"); }
    });
-@@ -13620,7 +13584,7 @@ function wire() {
+@@ -13694,7 +13656,7 @@ function wire() {
    $("gizmoCard").style.display = gizmoHere ? "" : "none";
    $("gizmoAway").style.display = gizmoHere ? "none" : "";
    $("gizmoOpen").addEventListener("click", async () => {
@@ -219,7 +219,7 @@ index ec55b97..b4d025c 100644
      catch (e) { $("gizmoNote").textContent = e.message; }
    });
    $("podStopKeep").addEventListener("click", () => api("/api/pod/keep", {}).then(pollRun).catch(() => {}));
-@@ -13676,18 +13640,18 @@ function wire() {
+@@ -13750,18 +13712,18 @@ function wire() {
          const queued = ((S.run.web_queue || {}).items || []).some((i) => i.id === r.id);
          if (ed && queued) {                                   // saved: still that queued run, as it now is
            queueEditing({...ed, n: r.position || ed.n});
@@ -241,7 +241,7 @@ index ec55b97..b4d025c 100644
      }
    });
    $("queueEditSave").addEventListener("click", () => $("btnQueue").click());
-@@ -13697,7 +13661,7 @@ function wire() {
+@@ -13771,7 +13733,7 @@ function wire() {
      const c = S.ctx || {};
      if (c.kind === "queue") await ctxSwitch({kind: "draft"});
      else queueEditing(null);
@@ -250,7 +250,7 @@ index ec55b97..b4d025c 100644
    });
    $("webQueueStart").addEventListener("click", () => api("/api/queue/start", {}).then(pollRun)
      .catch((e) => { $("runStatus").textContent = e.message; }));
-@@ -13706,11 +13670,11 @@ function wire() {
+@@ -13780,11 +13742,11 @@ function wire() {
      const b = $("webQueueClear"), ids = S.queueIds || [];
      if (!ids.length) return;
      if (!b.dataset.sure) {
@@ -265,7 +265,7 @@ index ec55b97..b4d025c 100644
      if (S.editQueue) queueEditing(null);
      for (const id of ids) await api("/api/queue/remove", {id}).catch(() => {});
      pollRun();
-@@ -13727,18 +13691,17 @@ function wire() {
+@@ -13801,18 +13763,17 @@ function wire() {
      if (!STOP_CONFIRM.timer) {
        const b = $("btnStop");
        const held = b.dataset.idle === "Stop paused run";
@@ -289,7 +289,7 @@ index ec55b97..b4d025c 100644
        .catch((e) => showProblems([`Stop didn't reach the server: ${e.message}`])).finally(pollRun);
    });
    $("btnResume").addEventListener("click", resumeClick);
-@@ -13804,7 +13767,7 @@ wireTheme();
+@@ -13878,7 +13839,7 @@ wireTheme();
  
  boot().catch((e) => {             // a start that fails says so, rather than sitting on "Starting Fizgig…"
    if (e && e.message === "login") return;
@@ -299,7 +299,7 @@ index ec55b97..b4d025c 100644
    document.querySelector("#bootCover .boot-spin").style.display = "none";
  });
 diff --git a/src/fizgig/web/static/index.html b/src/fizgig/web/static/index.html
-index fc420c7..79a65d9 100644
+index 97c4a6d..d9665ed 100644
 --- a/src/fizgig/web/static/index.html
 +++ b/src/fizgig/web/static/index.html
 @@ -1,3 +1,3 @@
@@ -472,22 +472,22 @@ index fc420c7..79a65d9 100644
 -            new parts won't work.</div>
 +          <div class="card-content">Fizgig 已更新，但服务仍在运行旧版。请关闭并重新打开 Fizgig 窗口或浏览器版服务，再刷新此页；重启前部分新功能不可用。</div>
          </div>
-@@ -2248,3 +2053,3 @@
+@@ -2249,3 +2054,3 @@
        <div class="modal-header"><span id="startupTitle"></span>
 -        <button class="btn" id="startupLater" title="Decide later: nothing starts, and the queue stays held">✕</button></div>
 +        <button class="btn" id="startupLater" title="稍后再决定；不会开始任务，队列保持挂起。">✕</button></div>
        <div class="modal-body">
-@@ -2287,3 +2091,3 @@
+@@ -2288,3 +2092,3 @@
      <div class="modal-window about-window">
 -      <div class="modal-header"><span>About Fizgig</span>
 +      <div class="modal-header"><span>关于 Fizgig</span>
          <button class="btn" data-close="aboutModal">✕</button></div>
-@@ -2291,3 +2095,3 @@
+@@ -2292,3 +2096,3 @@
          <h2>Fizgig</h2>
 -        <div class="about-sub">LoRA &amp; Fine-tune Studio — by Peter Neill</div>
 +        <div class="about-sub">LoRA 与全量微调工作台 — 作者 Peter Neill</div>
          <div class="about-version" id="aboutVersion"></div>
-@@ -2295,22 +2099,13 @@
+@@ -2296,22 +2100,13 @@
          <div class="about-release" id="aboutRelease"></div>
 -        <p><button class="btn btn-sm" id="aboutCheck">Check for updates</button> <span class="field-hint" id="aboutCheckSay"></span></p>
 -        <p>By trade I'm a photographer and videographer — mostly live music, portraits, and a bit of teaching — and an
@@ -518,14 +518,14 @@ index fc420c7..79a65d9 100644
 -      <div class="modal-footer"><button class="btn btn-primary" data-close="aboutModal">Close</button></div>
 +      <div class="modal-footer"><button class="btn btn-primary" data-close="aboutModal">关闭</button></div>
      </div>
-@@ -2321,4 +2116,4 @@
+@@ -2322,4 +2117,4 @@
      <div class="modal-window welcome-window">
 -      <div class="modal-header"><span>Welcome to Fizgig 8</span>
 -        <button class="btn btn-sm" id="welcomeX" title="Close">✕</button></div>
 +      <div class="modal-header"><span>欢迎使用 Fizgig 8</span>
 +        <button class="btn btn-sm" id="welcomeX" title="关闭">✕</button></div>
        <div class="modal-body welcome-body">
-@@ -2326,21 +2121,18 @@
+@@ -2327,21 +2122,18 @@
          <div class="welcome-text">
 -          <p><b>The steps haven't changed.</b> Start → Image Prep → Captions → Samples → Training, numbered down the
 -            left instead of across the top. The tools you use afterwards (Runs &amp; outputs, Studio, Profiler and the
@@ -561,19 +561,19 @@ index fc420c7..79a65d9 100644
 +            <a href="https://github.com/shootthesound/Fizgig/blob/master/docs/WEB_UI.md#on-your-phones-home-screen" target="_blank" rel="noopener">手机访问</a> ·
 +            <a href="https://github.com/shootthesound/Fizgig/blob/master/docs/WEB_UI.md" target="_blank" rel="noopener">其他功能</a></p>
          </div>
-@@ -2348,4 +2140,4 @@
+@@ -2349,4 +2141,4 @@
        <div class="modal-footer">
 -        <label class="checkbox-label welcome-never"><input type="checkbox" id="welcomeNever"> Don't show this again</label>
 -        <button class="btn btn-primary" id="welcomeClose">Get started</button>
 +        <label class="checkbox-label welcome-never"><input type="checkbox" id="welcomeNever"> 不再显示</label>
 +        <button class="btn btn-primary" id="welcomeClose">开始使用</button>
        </div>
-@@ -2356,3 +2148,3 @@
+@@ -2357,3 +2149,3 @@
    <div class="job-pill" id="jobPill" style="display:none">
 -    <span class="job-pill-grip" id="jobPillGrip" aria-hidden="true" title="Drag to move it; double-click puts it back"><i></i><i></i><i></i><i></i><i></i><i></i></span>
 +    <span class="job-pill-grip" id="jobPillGrip" aria-hidden="true" title="拖动可移动，双击可归位"><i></i><i></i><i></i><i></i><i></i><i></i></span>
      <button class="job-pill-text" id="jobPillText" aria-haspopup="true"></button>
-@@ -2365,18 +2157,13 @@
+@@ -2366,18 +2158,13 @@
      <div class="modal-window sysmem-window">
 -      <div class="modal-header"><span>For full training speed on Windows</span>
 -        <button class="btn btn-sm" id="sysmemX" title="Close">✕</button></div>
@@ -600,7 +600,7 @@ index fc420c7..79a65d9 100644
 +        <label class="checkbox-label"><input type="checkbox" id="sysmemNever"> 不再显示</label>
 +        <button class="btn btn-primary" id="sysmemClose">确定</button>
        </div>
-@@ -2387,12 +2174,8 @@
+@@ -2388,12 +2175,8 @@
      <div class="modal-window" style="width: 380px;">
 -      <div class="modal-header"><span>Log in</span></div>
 +      <div class="modal-header"><span>登录</span></div>

@@ -1,5 +1,5 @@
 diff --git a/src/fizgig/web/static/app.js b/src/fizgig/web/static/app.js
-index ec55b97..b4d025c 100644
+index 67882f5..b9887cb 100644
 --- a/src/fizgig/web/static/app.js
 +++ b/src/fizgig/web/static/app.js
 @@ -234,20 +235,20 @@ S.tc = {open: false, word: "", cls: "woman", others: ""};
@@ -569,10 +569,10 @@ index ec55b97..b4d025c 100644
    note();
    sel.onchange = async () => {
 diff --git a/src/fizgig/web/static/index.html b/src/fizgig/web/static/index.html
-index fc420c7..79a65d9 100644
+index 97c4a6d..d9665ed 100644
 --- a/src/fizgig/web/static/index.html
 +++ b/src/fizgig/web/static/index.html
-@@ -773,9 +684,9 @@
+@@ -774,9 +685,9 @@
            <div class="tab-banner">
 -            <h1>Samples</h1>
 -            <p>Previews made while the model trains, so you can watch it learn and pick the best checkpoint.</p>
@@ -586,14 +586,14 @@ index fc420c7..79a65d9 100644
 -              <span class="field-hint">The same choice as the Start tab's: change it here or there.</span></div></div>
 +              <span class="field-hint">与「开始」页的模型选择同步。</span></div></div>
            </div>
-@@ -784,4 +695,4 @@
+@@ -785,4 +696,4 @@
            <div class="section-card" id="galleryCard">
 -            <div class="card-title">Previews so far</div>
 -            <div class="card-desc" id="galleryInfo">The newest first, from the current run's output folder.</div>
 +            <div class="card-title">已生成的预览</div>
 +            <div class="card-desc" id="galleryInfo">读取当前任务的输出目录，最新的预览排在最前。</div>
              <div class="field-hint tc-warn" id="galleryError"></div>
-@@ -789,11 +700,11 @@
+@@ -790,11 +701,11 @@
                <div class="field-row gallery-controls" id="galleryControls" style="display:none">
 -                <span class="field-label">Run:</span><select id="galleryRun" class="w-combo"></select>
 +                <span class="field-label">任务：</span><select id="galleryRun" class="w-combo"></select>

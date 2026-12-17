@@ -1,5 +1,5 @@
 diff --git a/src/fizgig/web/static/app.js b/src/fizgig/web/static/app.js
-index ec55b97..b4d025c 100644
+index 67882f5..b9887cb 100644
 --- a/src/fizgig/web/static/app.js
 +++ b/src/fizgig/web/static/app.js
 @@ -9317,19 +9286,19 @@ function studioOptionsDraw(L) {
@@ -307,17 +307,17 @@ index ec55b97..b4d025c 100644
      const again = S.st.frankOverwrite === out;
      try {
 diff --git a/src/fizgig/web/static/index.html b/src/fizgig/web/static/index.html
-index fc420c7..79a65d9 100644
+index 97c4a6d..d9665ed 100644
 --- a/src/fizgig/web/static/index.html
 +++ b/src/fizgig/web/static/index.html
-@@ -1045,4 +949,4 @@
+@@ -1046,4 +950,4 @@
                        <span class="st-inline"><span class="field-hint" id="stUpVideoInfo"></span>
 -                        <span class="field-hint">Size</span><select id="stUpVideoSize" class="w-combo st-small-select" title="The size the video is made at, in its own shape as closely as the model's sizes allow (each side a multiple of 32). It fills the To boxes. Pick a smaller one for a video too large to work on at its own size, a larger one to upscale it."></select>
 -                        <button class="btn" id="stUpVideoCrop" type="button" title="Choose the part of the frame that is used, over a frame of the video. Drag the box anywhere on the frame to move it, and drag a corner to change its size and its shape. The To size then follows the box's shape, on the model's sizes. Until you place a box, the whole frame is used (trimmed by a few pixels where its shape is not one the model makes).">Crop…</button>
 +                        <span class="field-hint">大小</span><select id="stUpVideoSize" class="w-combo st-small-select" title="设置模型重做视频的尺寸，宽高为 32 的倍数，尽量贴近原比例，并填入目标尺寸。处理不了原尺寸时选小一些，要放大则选更大的。"></select>
 +                        <button class="btn" id="stUpVideoCrop" type="button" title="在视频画面上拖动裁剪框，或拖动角点改变大小与比例。目标尺寸会跟随裁剪比例；未指定时尽量使用整帧。">裁剪…</button>
                          <span class="field-hint" id="stUpVideoCropSay"></span></span></div>
-@@ -1050,7 +954,7 @@
+@@ -1051,7 +955,7 @@
                        <div class="st-up-video-ends">
 -                        <div><img id="stUpVideoAImg" alt=""><span class="st-inline"><span class="field-hint">From</span><input type="text" id="stUpVideoA" value="0" title="Where the part to upscale starts, in seconds from the start of the video"><span class="field-hint">s</span></span></div>
 -                        <div><img id="stUpVideoBImg" alt=""><span class="st-inline"><span class="field-hint">to</span><input type="text" id="stUpVideoB" value="" title="Where the part to upscale ends, in seconds from the start of the video"><span class="field-hint">s</span></span></div>
@@ -328,7 +328,7 @@ index fc420c7..79a65d9 100644
 -                      <div class="st-film" id="stUpVideoFilm" title="The whole video, start to end. The bright section is the part that is upscaled: drag an end to set where it starts or stops, drag the section to move it, or click outside it to bring the nearer end there. The two pictures above follow.">
 +                      <div class="st-film" id="stUpVideoFilm" title="亮色是会被放大的区段。拖动两端改变起止位置，拖动中间平移，或点外侧将较近一端移过去；上方两张图同步更新。">
                          <div class="st-film-pics" id="stUpVideoPics"></div>
-@@ -1060,19 +964,19 @@
+@@ -1061,19 +965,19 @@
                    </div>
 -                  <div class="field-row"><span class="field-label">To:</span>
 -                    <span class="st-inline"><input type="text" id="stUpW" placeholder="width" title="The width of the larger clip, in pixels (it moves to a multiple of 32). Empty: the clip's width times 1.5."><span class="field-hint">×</span><input type="text" id="stUpH" placeholder="height" title="The height of the larger clip, in pixels (it moves to a multiple of 32). Empty: the clip's height times 1.5.">
@@ -359,12 +359,12 @@ index fc420c7..79a65d9 100644
 -                      <div class="st-range" id="stUpRange" title="Drag the section to move it, or drag an end. The dots are the steps.">
 +                      <div class="st-range" id="stUpRange" title="拖动区间或端点；圆点表示采样步。">
                          <div class="st-range-sel" id="stUpRangeSel"><span class="st-range-h" data-end="hi"></span><span class="st-range-h" data-end="lo"></span></div>
-@@ -1080,3 +984,3 @@
+@@ -1081,3 +985,3 @@
                        </div>
 -                      <div class="st-range-ends"><span>High noise: bigger changes</span><span>Low noise: fine detail</span></div>
 +                      <div class="st-range-ends"><span>高噪声：改动更大</span><span>低噪声：精修细节</span></div>
                        <div class="field-hint" id="stUpRangeSay"></div>
-@@ -1084,42 +988,41 @@
+@@ -1085,42 +989,41 @@
                    <div class="field-row"><span class="field-label"></span>
 -                    <span class="st-inline"><span class="field-hint">Guide frames</span>
 -                      <label class="checkbox-label" title="The clip's first frame is upscaled on its own as a still and shown to the model as the first frame. Unticked, the first frame is made like every other frame, from the stretched clip. Untick it if the first frame's detail jumps against the second."><input type="checkbox" id="stUpFirst" checked> First</label>
@@ -437,7 +437,7 @@ index fc420c7..79a65d9 100644
 +                <input type="text" id="stSetupName" class="w-num st-setup-name" placeholder="名称">
 +                <button class="btn" id="stSetupSave" title="把当前 LoRA、滑块和勾选项、提示词、种子、时长、图片及来源保存成一个文件，可恢复或分享。">保存方案</button>
                  <span class="field-hint" id="stSetupMsg"></span></div>
-@@ -1128,5 +1031,4 @@
+@@ -1129,5 +1032,4 @@
            <div class="section-card" id="stFrames" style="display:none">
 -            <div class="card-title" id="stFramesTitle">First / Last Frame</div>
 -            <div class="card-desc" id="stFramesDesc">Optional: photos the clip starts and ends on. Each is cropped to the
@@ -445,7 +445,7 @@ index fc420c7..79a65d9 100644
 +            <div class="card-title" id="stFramesTitle">首帧与末帧</div>
 +            <div class="card-desc" id="stFramesDesc">可选，作为片段开始和结束时的画面。图片会按视频比例居中裁剪。</div>
              <div class="card-content" id="stFrameSlots"></div>
-@@ -1152,7 +1054,7 @@
+@@ -1153,7 +1055,7 @@
            <div class="section-card">
 -            <div class="card-title">Output <button class="btn btn-sm" id="stDockOpen"
 -              title="Keeps Baseline and Tweaked in view while you scroll to the sliders: a panel you can move and resize, or pin to the top">⧉ Keep in view</button></div>
@@ -457,7 +457,7 @@ index fc420c7..79a65d9 100644
 +              <div class="st-dock-home" id="stDockHome" style="display:none">输出已移到浮动面板。
 +                <button class="btn btn-sm" id="stDockBack">移回此处</button></div>
                <div class="st-preview" id="stPreview">
-@@ -1160,12 +1062,12 @@
+@@ -1161,12 +1063,12 @@
                    style="display:none"></video><audio id="stNolAud" controls style="display:none"></audio>
 -                  <figcaption id="stNolCap">No LoRA (base model, same seed)</figcaption><div class="st-pane-busy" id="stBusyNol" hidden><span class="st-map-spin"></span><span></span></div></figure>
 +                  <figcaption id="stNolCap">不使用 LoRA（基础模型、同种子）</figcaption><div class="st-pane-busy" id="stBusyNol" hidden><span class="st-map-spin"></span><span></span></div></figure>
@@ -476,7 +476,7 @@ index fc420c7..79a65d9 100644
 +                  <button type="button" class="st-split-btn" id="stSplitL" title="隐藏基线，让调整后结果占满宽度">◀</button>
 +                  <button type="button" class="st-split-btn" id="stSplitR" title="隐藏调整后结果，让基线占满宽度">▶</button></div>
                </div>
-@@ -1173,14 +1075,14 @@
+@@ -1174,14 +1076,14 @@
                  <div class="st-tool-group" id="stDownloads" style="display:none">
 -                  <a class="btn btn-sm" id="stDlBase" title="Saves the Baseline as rendered (the LoRA at its load strength, before your slider changes) into the Studio outputs folder set in Preferences, with the time in its name">💾 Save original</a>
 -                  <a class="btn btn-sm" id="stDlTweak" title="Saves the Tweaked render as it is now, with your slider changes, into the Studio outputs folder set in Preferences, with the time in its name. A picture keeps Studio's settings inside it (the LoRAs, every slider, the prompt and seed): drop it on this tab to get them all back.">💾 Save tweaked</a></div>
@@ -501,14 +501,14 @@ index fc420c7..79a65d9 100644
 +                  <button class="btn btn-sm" id="stMetRefPick">📷 参考图…</button><span class="field-hint" id="stMetRefName">（无）</span>
 +                  <button class="btn btn-sm" id="stMetRefClear" title="未选择参考图">✕</button></span>
                  <span class="st-chip" id="stMetLike"></span><span class="st-chip" id="stMetGrid"></span>
-@@ -1190,4 +1092,4 @@
+@@ -1191,4 +1093,4 @@
                  <div class="st-maps-head"><span class="st-maps-title"
 -                  title="Heatmaps over the Tweaked picture, as Training maps draws them: the picture is noised at three levels and the model's prediction compared with and without the LoRA">Maps</span>
 -                  <span class="st-map-pill" id="stMapPill" style="display:none"><span class="st-map-spin"></span>Making the map…</span></div>
 +                  title="在调整后的图片上叠加热图：对图片施加三种强度的噪声，对比启用和禁用 LoRA 时的模型预测。">热图</span>
 +                  <span class="st-map-pill" id="stMapPill" style="display:none"><span class="st-map-spin"></span>正在绘制热图…</span></div>
                  <div class="tm-row" id="stMapKinds"></div>
-@@ -1196,7 +1098,7 @@
+@@ -1197,7 +1099,7 @@
                    <div class="tm-row" id="stMapLevels"></div>
 -                  <div class="tm-row" id="stMapTrigRow" style="display:none"><label class="tm-auto">Trigger word
 -                    <input type="text" id="stMapTrig" class="st-map-trig" placeholder="from the LoRA" spellcheck="false"></label>
@@ -521,7 +521,7 @@ index fc420c7..79a65d9 100644
 +                  <div class="tm-row"><label class="tm-auto">不透明度 <input type="range" id="stMapOp" class="tm-opacity" min="0" max="150" step="5" value="100"></label>
 +                    <span class="st-map-key">颜色图例：</span><span class="tm-legend-end">较少</span><span class="tm-legend" id="stMapLegend"></span><span class="tm-legend-end">较多</span></div>
                  </div>
-@@ -1207,13 +1109,13 @@
+@@ -1208,13 +1110,13 @@
                    <div class="st-tool-group">
 -                    <button class="btn btn-sm" id="stSongBaseline" data-side="baseline">▶ Baseline</button>
 -                    <button class="btn btn-sm" id="stSongTweaked" data-side="tweaked">▶ Tweaked</button>
@@ -543,7 +543,7 @@ index fc420c7..79a65d9 100644
 -                      <button class="btn btn-sm" id="stKeepBtn" title="The Tweaked song becomes the song to start from, set to Repaint: drag across the waveform to choose a section to make new (the rest stays exactly as it is), or switch Use to Extend.">⤵ Use as source</button></span></div>
 +                      <button class="btn btn-sm" id="stKeepBtn" title="把调整后的结果用作来源，并切到重绘。拖动波形可选定重做区域，其他内容不变；也可切到续写。">⤵ 用作来源</button></span></div>
                    <span class="st-song-time" id="stSongTime">0:00 / 0:00</span>
-@@ -1222,3 +1124,3 @@
+@@ -1223,3 +1125,3 @@
                  <div class="field-row"><span class="field-hint" id="stRegionNote"></span>
 -                  <button class="btn btn-sm" id="stRegionClear">Whole song</button></div>
 +                  <button class="btn btn-sm" id="stRegionClear">整首</button></div>

@@ -1,5 +1,5 @@
 diff --git a/src/fizgig/web/static/app.js b/src/fizgig/web/static/app.js
-index ec55b97..b4d025c 100644
+index 67882f5..b9887cb 100644
 --- a/src/fizgig/web/static/app.js
 +++ b/src/fizgig/web/static/app.js
 @@ -2732,7 +2721,7 @@ function starButton(it, fig) {
@@ -262,10 +262,10 @@ index ec55b97..b4d025c 100644
      det.addEventListener("toggle", () => { S._previewSettingsOpen = det.open; });
      box.append(det);
 diff --git a/src/fizgig/web/static/index.html b/src/fizgig/web/static/index.html
-index fc420c7..79a65d9 100644
+index 97c4a6d..d9665ed 100644
 --- a/src/fizgig/web/static/index.html
 +++ b/src/fizgig/web/static/index.html
-@@ -2178,17 +1984,17 @@
+@@ -2179,17 +1985,17 @@
      <div class="modal-window rv-window">
 -      <div class="modal-header"><span>Training Run Visualiser <span class="field-hint" id="rvRun"></span></span>
 +      <div class="modal-header"><span>训练轮次浏览器 <span class="field-hint" id="rvRun"></span></span>
@@ -294,7 +294,7 @@ index fc420c7..79a65d9 100644
 +          <button class="btn btn-sm" id="rvFrame">⬇ 保存静帧（PNG）</button>
 +          <span class="field-hint" id="rvStatus">← → 切换，空格播放。LoRA Royale 可用任意提示词生成各轮，并保存为 MP4 或 GIF。</span></div>
        </div>
-@@ -2199,12 +2005,11 @@
+@@ -2200,12 +2006,11 @@
      <div class="modal-window" style="width: 860px;">
 -      <div class="modal-header"><span id="likTitle">Likeness: pick 3 photos of your subject</span>
 +      <div class="modal-header"><span id="likTitle">人脸相似度：选择 3 张主体照片</span>

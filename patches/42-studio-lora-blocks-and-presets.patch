@@ -1,5 +1,5 @@
 diff --git a/src/fizgig/web/static/app.js b/src/fizgig/web/static/app.js
-index ec55b97..b4d025c 100644
+index 67882f5..b9887cb 100644
 --- a/src/fizgig/web/static/app.js
 +++ b/src/fizgig/web/static/app.js
 @@ -8430,7 +8400,7 @@ async function studioSetupList(select) {
@@ -274,10 +274,10 @@ index ec55b97..b4d025c 100644
  }
  
 diff --git a/src/fizgig/web/static/index.html b/src/fizgig/web/static/index.html
-index fc420c7..79a65d9 100644
+index 97c4a6d..d9665ed 100644
 --- a/src/fizgig/web/static/index.html
 +++ b/src/fizgig/web/static/index.html
-@@ -1227,7 +1129,7 @@
+@@ -1228,7 +1130,7 @@
            <div class="section-card st-needs-lora" id="stMasters" style="display:none">
 -            <div class="card-title">Master controls</div>
 +            <div class="card-title">总控</div>
@@ -289,7 +289,7 @@ index fc420c7..79a65d9 100644
 +                <label class="radio-label"><input type="radio" name="stTarget" value="primary" checked> 主 LoRA</label>
 +                <label class="radio-label"><input type="radio" name="stTarget" value="donor" id="stTargetDonor" disabled> 供体</label></div>
                <div id="stMasterRows"></div>
-@@ -1236,22 +1138,22 @@
+@@ -1237,22 +1139,22 @@
            <div class="section-card st-needs-lora">
 -            <div class="st-needs-lora-note">Needs a LoRA: choose one in Setup and press Render to tweak and save it.</div>
 +            <div class="st-needs-lora-note">请先在设置中选择 LoRA，生成后即可调整及保存。</div>
@@ -328,7 +328,7 @@ index fc420c7..79a65d9 100644
 +                  <button class="btn btn-sm st-donor-only" data-bulk="donor_on">供体：全部开启</button>
 +                  <button class="btn btn-sm st-donor-only" data-bulk="donor_off">供体：全部关闭</button>
                  </div>
-@@ -1259,17 +1161,17 @@
+@@ -1260,17 +1162,17 @@
                <div class="st-lucky-pill" id="stLuckyPill">
 -                <div class="st-lucky-line"><button class="btn btn-sm" data-bulk="lucky">🎲 I'm feeling lucky</button>
 +                <div class="st-lucky-line"><button class="btn btn-sm" data-bulk="lucky">🎲 随机试试</button>
@@ -358,7 +358,7 @@ index fc420c7..79a65d9 100644
 +                  <button class="btn btn-sm" id="stUnfreeze" style="display:none" title="仅解锁由冻结操作锁住的块，保留手动锁定">🔓 解除冻结</button>
 +                  <span class="st-lucky-label" id="stLuckyFree" title="可随机调整的滑块：未冻结、未手动锁定，且在所选 LoRA 中处于开启状态"></span></div>
                </div>
-@@ -1282,9 +1184,9 @@
+@@ -1283,9 +1185,9 @@
            <div class="section-card st-needs-primary st-lora-save">
 -            <div class="card-title">Save</div>
 +            <div class="card-title">保存</div>
@@ -374,7 +374,7 @@ index fc420c7..79a65d9 100644
 +                <button class="btn" id="stOutPick" title="选择保存目录，保留输入框中的文件名">文件夹…</button>
 +                <button class="btn btn-primary" id="stSave">保存修正后的 LoRA</button></div>
                <div id="stSaveMsg"></div>
-@@ -1293,10 +1195,10 @@
+@@ -1294,10 +1196,10 @@
            <div class="section-card st-frank-save">
 -            <div class="card-title">Save blend as a new base model</div>
 +            <div class="card-title">将混合结果另存为新的基础模型</div>

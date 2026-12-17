@@ -1,5 +1,5 @@
 diff --git a/src/fizgig/web/static/app.js b/src/fizgig/web/static/app.js
-index ec55b97..b4d025c 100644
+index 67882f5..b9887cb 100644
 --- a/src/fizgig/web/static/app.js
 +++ b/src/fizgig/web/static/app.js
 @@ -4633,8 +4620,7 @@ function rySourceChanged() {
@@ -175,10 +175,10 @@ index ec55b97..b4d025c 100644
    }));
  }
 diff --git a/src/fizgig/web/static/index.html b/src/fizgig/web/static/index.html
-index fc420c7..79a65d9 100644
+index 97c4a6d..d9665ed 100644
 --- a/src/fizgig/web/static/index.html
 +++ b/src/fizgig/web/static/index.html
-@@ -1366,32 +1260,31 @@
+@@ -1367,32 +1261,31 @@
              <h1>LoRA Royale</h1>
 -            <p>Render every epoch of a training run on one seed, then crossfade between them to find the sweet spot.</p>
 +            <p>用同一随机种子生成训练任务各轮结果，然后平滑切换，挑出最佳效果。</p>
@@ -234,7 +234,7 @@ index fc420c7..79a65d9 100644
 +                title="片段、静帧、对比图和选中的 LoRA 保存到此处">
 +                <button class="btn" id="ryOutPick">选择…</button></div>
              </div>
-@@ -1399,29 +1292,28 @@
+@@ -1400,29 +1293,28 @@
            <div class="ry-tabs" id="ryTabs">
 -            <button class="ry-tab" data-ry="epochs">Epochs</button>
 -            <button class="ry-tab" data-ry="seed">Seed travel</button>
@@ -284,14 +284,14 @@ index fc420c7..79a65d9 100644
 +                <button class="btn" id="ryStop" disabled>停止</button>
 +                <button class="btn" id="ryUnload" title="卸载模型释放显卡；下次生成时会重新加载。">卸载模型</button><span class="field-hint" id="ryStatus">选择目录并设置提示词后生成。</span></div>
                <div class="run-bar"><span id="ryBar" style="width:0"></span></div>
-@@ -1433,4 +1325,4 @@
+@@ -1434,4 +1326,4 @@
            <div data-ry="epochs" class="section-card ry-folder-only">
 -            <div class="card-title">All epochs</div>
 -            <div class="card-desc">Click a thumbnail to jump the crossfade there.</div>
 +            <div class="card-title">全部轮次</div>
 +            <div class="card-desc">点击缩略图可跳到对应轮次。</div>
              <div class="card-content"><div class="ry-grid" id="ryGrid"></div></div>
-@@ -1438,13 +1330,11 @@
+@@ -1439,13 +1331,11 @@
            <div data-ry="epochs" class="section-card ry-folder-only">
 -            <div class="card-title">Likeness score</div>
 -            <div class="card-desc">For a person or character LoRA: choose up to 3 photos of your subject - Fizgig scores
@@ -313,7 +313,7 @@ index fc420c7..79a65d9 100644
 +                <button class="btn" id="ryBest" disabled>跳到最佳结果</button>
 +                <button class="btn" id="ryLikeExport" title="先计算相似度，再导出并排片段：主体照片在一侧，各轮预览和评分在另一侧，并随轮次渐变。使用下方格式、速度、循环和 Fizgig 标记设置。">导出相似度对比片段</button>
                  <span class="field-hint" id="ryLikeStatus"></span></div>
-@@ -1454,15 +1344,14 @@
+@@ -1455,15 +1345,14 @@
            <div data-ry="epochs" class="section-card ry-folder-only">
 -            <div class="card-title">Export the morph</div>
 -            <div class="card-desc">Save the crossfade as a looping clip - the LoRA resolving epoch by epoch, with a
@@ -340,7 +340,7 @@ index fc420c7..79a65d9 100644
 +              <div class="field-row"><button class="btn btn-primary" id="ryExport">导出片段</button>
 +                <button class="btn" id="ryStills" title="将每轮生成结果保存为原尺寸 PNG，按轮次命名。">保存全部静帧</button>
                  <span class="field-hint" id="ryExportStatus"></span></div>
-@@ -1471,32 +1360,31 @@
+@@ -1472,32 +1361,31 @@
            <div data-ry="seed" class="section-card">
 -            <div class="card-title">Seed travel</div>
 -            <div class="card-desc">Take the epoch on the crossfade (or the single LoRA) and morph it smoothly between seeds
@@ -398,7 +398,7 @@ index fc420c7..79a65d9 100644
 +                <select id="rySDeflicker" class="w-combo st-small-select"><option value="None">无</option><option value="Normal">正常</option><option value="Strong">强</option></select></div>
 +              <div class="field-row"><button class="btn btn-primary" id="rySGo">生成种子渐变</button>
                  <span class="field-hint" id="rySStatus"></span></div>
-@@ -1505,7 +1393,6 @@
+@@ -1506,7 +1394,6 @@
                  <input type="range" class="ry-scrub" min="0" max="0" step="1" value="0">
 -                <div class="field-row ry-sc-save"><button class="btn btn-sm" data-fmt="MP4">Save MP4</button>
 -                  <button class="btn btn-sm" data-fmt="GIF">Save GIF</button><button class="btn btn-sm" data-fmt="frame">Save frame</button>
@@ -409,7 +409,7 @@ index fc420c7..79a65d9 100644
 -                  save, so you can save again in either format without rendering again.</div>
 +                <div class="field-hint">生成后可拖动查看。速度、循环、徽标、标记及去闪烁设置在保存时生效，可不重新生成就换格式再保存。</div>
                </div>
-@@ -1514,43 +1401,42 @@
+@@ -1515,43 +1402,42 @@
            <div data-ry="prompt" class="section-card">
 -            <div class="card-title">Prompt travel</div>
 -            <div class="card-desc">Morph the epoch through a series of prompt variations on a fixed seed - it interpolates
@@ -488,7 +488,7 @@ index fc420c7..79a65d9 100644
 +                <select id="ryPDeflicker" class="w-combo st-small-select"><option value="None">无</option><option value="Normal">正常</option><option value="Strong">强</option></select></div>
 +              <div class="field-row"><button class="btn btn-primary" id="ryPGo">生成提示词渐变</button>
                  <span class="field-hint" id="ryPStatus"></span></div>
-@@ -1559,7 +1445,6 @@
+@@ -1560,7 +1446,6 @@
                  <input type="range" class="ry-scrub" min="0" max="0" step="1" value="0">
 -                <div class="field-row ry-sc-save"><button class="btn btn-sm" data-fmt="MP4">Save MP4</button>
 -                  <button class="btn btn-sm" data-fmt="GIF">Save GIF</button><button class="btn btn-sm" data-fmt="frame">Save frame</button>
@@ -499,7 +499,7 @@ index fc420c7..79a65d9 100644
 -                  save, so you can save again in either format without rendering again.</div>
 +                <div class="field-hint">生成后可拖动查看。速度、循环、徽标、标记及去闪烁设置在保存时生效，可不重新生成就换格式再保存。</div>
                </div>
-@@ -1568,20 +1453,18 @@
+@@ -1569,20 +1454,18 @@
            <div data-ry="strength" class="section-card">
 -            <div class="card-title">LoRA strength travel</div>
 -            <div class="card-desc">Hold the prompt and seed fixed and ramp the LoRA's strength - watch the effect fade in (0
@@ -535,7 +535,7 @@ index fc420c7..79a65d9 100644
 +                <select id="ryLDeflicker" class="w-combo st-small-select"><option value="None">无</option><option value="Normal">正常</option><option value="Strong">强</option></select></div>
 +              <div class="field-row"><button class="btn btn-primary" id="ryLGo">生成强度渐变</button>
                  <span class="field-hint" id="ryLStatus"></span></div>
-@@ -1590,7 +1473,6 @@
+@@ -1591,7 +1474,6 @@
                  <input type="range" class="ry-scrub" min="0" max="0" step="1" value="0">
 -                <div class="field-row ry-sc-save"><button class="btn btn-sm" data-fmt="MP4">Save MP4</button>
 -                  <button class="btn btn-sm" data-fmt="GIF">Save GIF</button><button class="btn btn-sm" data-fmt="frame">Save frame</button>
@@ -546,7 +546,7 @@ index fc420c7..79a65d9 100644
 -                  save, so you can save again in either format without rendering again.</div>
 +                <div class="field-hint">生成后可拖动查看。速度、循环、徽标、标记及去闪烁设置在保存时生效，可不重新生成就换格式再保存。</div>
                </div>
-@@ -1599,25 +1481,21 @@
+@@ -1600,25 +1482,21 @@
            <div data-ry="sheet" class="section-card">
 -            <div class="card-title">Comparison sheet</div>
 -            <div class="card-desc">The share image people post for a new LoRA: one row per prompt, one column per condition,
@@ -588,7 +588,7 @@ index fc420c7..79a65d9 100644
 +              <div id="ryCSheet" style="display:none"><img id="ryCImg" class="ry-sheet" alt="对比图">
 +                <div class="field-row"><button class="btn btn-sm" id="ryCSave">保存对比图</button><span class="field-hint" id="ryCMsg"></span></div></div>
              </div>
-@@ -1625,8 +1503,7 @@
+@@ -1626,8 +1504,7 @@
            <div data-ry="epochs" class="section-card ry-folder-only">
 -            <div class="card-title">Promote winner</div>
 -            <div class="card-desc">Copy the epoch currently shown on the crossfade to a new .safetensors you can drop

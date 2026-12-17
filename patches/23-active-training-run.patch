@@ -1,5 +1,5 @@
 diff --git a/src/fizgig/web/static/app.js b/src/fizgig/web/static/app.js
-index ec55b97..b4d025c 100644
+index 67882f5..b9887cb 100644
 --- a/src/fizgig/web/static/app.js
 +++ b/src/fizgig/web/static/app.js
 @@ -2344,8 +2334,8 @@ function sliderLiveDraw(sl) {
@@ -196,10 +196,10 @@ index ec55b97..b4d025c 100644
    tiles.innerHTML = "";
    const tile = (k, v) => v ? tiles.append(el("div", {class: "run-tile"}, el("span", {text: k}), el("b", {text: v}))) : null;
 diff --git a/src/fizgig/web/static/index.html b/src/fizgig/web/static/index.html
-index fc420c7..79a65d9 100644
+index 97c4a6d..d9665ed 100644
 --- a/src/fizgig/web/static/index.html
 +++ b/src/fizgig/web/static/index.html
-@@ -813,9 +724,9 @@
+@@ -814,9 +725,9 @@
            <div class="tab-banner">
 -            <h1>Training</h1>
 -            <p>Pick a preset, adjust what you need, and start the run. Settings are read at launch.</p>
@@ -213,7 +213,7 @@ index fc420c7..79a65d9 100644
 -              <span class="field-hint">The same choice as the Start tab's: change it here or there.</span></div>
 +              <span class="field-hint">与「开始」页的模型选择同步。</span></div>
                <div class="family-status" style="display:none"></div></div>
-@@ -824,9 +735,8 @@
+@@ -825,9 +736,8 @@
            <div class="section-card">
 -            <div class="card-title">Presets</div>
 +            <div class="card-title">预设</div>
@@ -226,19 +226,19 @@ index fc420c7..79a65d9 100644
 -                the form below.</span>
 +              <span class="field-hint">列表先显示此模型的内置预设，再显示你保存的预设。选择后会填入下方表单。</span>
              </div><div id="presetSaveRow"></div></div>
-@@ -835,3 +745,3 @@
+@@ -836,3 +746,3 @@
            <div class="section-card accent-card run-card">
 -            <div class="card-title"><span>Run</span><span class="run-badge" id="runCardBadge"></span></div>
 +            <div class="card-title"><span>训练任务</span><span class="run-badge" id="runCardBadge"></span></div>
              <div class="card-content">
-@@ -842,5 +752,3 @@
+@@ -843,5 +753,3 @@
                <div class="run-helper" id="runHelper" style="display:none"></div>
 -              <div class="field-hint" id="runPodNote" style="display:none">This run trains on the pod: close this
 -                window or switch off your computer and it keeps going. Open the pod again to see it. Stopping the pod
 -                itself mid-run loses what it trained since its last save: press Pause first.</div>
 +              <div class="field-hint" id="runPodNote" style="display:none">训练在云实例运行，关闭本窗口或本机不会中断。重新打开实例可查看进度。若停止云实例，会丢失自最后一次保存以来的进度，请先暂停。</div>
                <div id="runLoss"></div>
-@@ -850,13 +758,13 @@
+@@ -851,13 +759,13 @@
                <div class="field-row">
 -                <button class="btn" id="btnCheck" title="Runs Start's checks without starting: lists anything missing or wrong, else the stages a run would go through">Check settings</button>
 -                <button class="btn btn-primary" id="btnStart">Start Training</button>
@@ -263,7 +263,7 @@ index fc420c7..79a65d9 100644
 +                <button class="btn" id="btnMove" style="display:none" title="让另一台运行 Fizgig 的设备接手训练。本机暂停，目标设备继续；也可按相同方式迁回。">迁移到…</button>
 +                <button class="btn btn-danger" id="btnStop">停止</button>
                  <span class="field-hint" id="runStatus"></span>
-@@ -867,14 +775,13 @@
+@@ -868,14 +776,13 @@
                <div class="slider-live" id="sliderLive" style="display:none">
 -                <div class="slider-live-head"><b>Slider prompts</b><span class="field-hint">Steer the slider while it
 -                  trains: new prompts take over at the next epoch, from where it has got to.</span></div>
@@ -288,7 +288,7 @@ index fc420c7..79a65d9 100644
 +                  <button class="btn btn-primary btn-sm" id="slApply">下一轮生效</button>
 +                  <button class="btn btn-sm" id="slReset" title="恢复当前训练正在使用的滑块提示词">撤销编辑</button>
                    <span class="field-hint" id="slSay"></span></div></div>
-@@ -888,5 +795,4 @@
+@@ -889,5 +796,4 @@
            <div class="section-card">
 -            <div class="card-title">Checkpoints</div>
 -            <div class="card-desc" id="checkpointsInfo">The LoRAs and checkpoints this run has saved, newest first.
@@ -296,7 +296,7 @@ index fc420c7..79a65d9 100644
 +            <div class="card-title">检查点</div>
 +            <div class="card-desc" id="checkpointsInfo">本次训练保存的 LoRA 和检查点，按时间从新到旧排列；可下载到本机。</div>
              <div class="card-content"><div id="checkpoints" class="checkpoint-list"></div></div>
-@@ -894,5 +800,5 @@
+@@ -895,5 +801,5 @@
            <div class="section-card">
 -            <div class="card-title">Previews</div>
 -            <div class="card-desc">The previews this run makes, epoch by epoch, are on the Samples tab.</div>

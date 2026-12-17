@@ -1,8 +1,8 @@
 diff --git a/src/fizgig/web/static/app.js b/src/fizgig/web/static/app.js
-index ec55b97..b4d025c 100644
+index 67882f5..b9887cb 100644
 --- a/src/fizgig/web/static/app.js
 +++ b/src/fizgig/web/static/app.js
-@@ -11751,7 +11722,7 @@ async function pick(start, dirOnly, done) {
+@@ -11825,7 +11794,7 @@ async function pick(start, dirOnly, done) {
      } catch (e) { /* fall back */ }
    }
    pickDone = done; pickDir = dirOnly;
@@ -11,7 +11,7 @@ index ec55b97..b4d025c 100644
    $("pickerChoose").style.display = dirOnly ? "" : "none";
    $("pickerNew").style.display = dirOnly ? "" : "none";           // a folder can be made where one is chosen
    $("pickerNewRow").style.display = "none";
-@@ -11809,7 +11780,7 @@ function pickerRender() {
+@@ -11883,7 +11852,7 @@ function pickerRender() {
      h.classList.toggle("on", h.dataset.sort === k || (k === "ctime" && h.dataset.sort === "mtime"));
      h.classList.toggle("desc", pickSort.desc);
    }
@@ -20,7 +20,7 @@ index ec55b97..b4d025c 100644
  }
  function pickerSortBy(key, flip) {
    if (flip && pickSort.key === key) pickSort.desc = !pickSort.desc;
-@@ -13176,7 +13140,7 @@ function lbApply() {
+@@ -13250,7 +13212,7 @@ function lbApply() {
    $("lightbox").classList.toggle("zoomed", z.s > 1);
    const pct = Math.round(z.s * lbFit() * 100);
    $("lightboxZoom").style.display = z.s > 1 ? "" : "none";
@@ -29,7 +29,7 @@ index ec55b97..b4d025c 100644
  }
  function lbZoomTo(s, cx, cy) {                        // cx, cy: the screen point that stays put
    const img = $("lightboxImg"), z = S.lb.z, r = img.getBoundingClientRect();
-@@ -13193,7 +13157,7 @@ async function lightboxCapFlush() {
+@@ -13267,7 +13229,7 @@ async function lightboxCapFlush() {
    const pic = S.lb.list[S.lb.at], cap = pic && pic.cap;
    if (!cap || $("lightboxCap").style.display === "none" || $("lightboxCapText").value === cap.ta.value) return true;
    cap.ta.value = $("lightboxCapText").value;
@@ -38,7 +38,7 @@ index ec55b97..b4d025c 100644
    catch (e) { $("lightboxCapNote").textContent = e.message; return false; }
  }
  async function lightboxStep(i) {
-@@ -13211,7 +13175,7 @@ function lightboxShow(i) {
+@@ -13285,7 +13247,7 @@ function lightboxShow(i) {
      $("lightboxCapRecap").style.display = pic.cap.recap ? "" : "none";
      $("lightboxCapSpeech").style.display = pic.cap.speech ? "" : "none";
      $("lightboxCapText").value = pic.cap.ta.value;
@@ -47,7 +47,7 @@ index ec55b97..b4d025c 100644
    }
    $("lightboxImg").src = pic.src;
    $("lightboxName").textContent = pic.name;
-@@ -13321,7 +13285,7 @@ function wireLightbox() {
+@@ -13395,7 +13357,7 @@ function wireLightbox() {
      const pic = S.lb.list[S.lb.at];
      if (!pic || !pic.cap) return;
      pic.cap.ta.value = $("lightboxCapText").value;
@@ -56,7 +56,7 @@ index ec55b97..b4d025c 100644
      catch (e) { $("lightboxCapNote").textContent = e.message; }
    });
    $("lightboxCapRecap").addEventListener("click", async () => {
-@@ -13341,7 +13305,7 @@ function wireLightbox() {
+@@ -13415,7 +13377,7 @@ function wireLightbox() {
      S.lb.list.splice(S.lb.at, 1);              // gone from the set: the next picture takes its place
      if (!S.lb.list.length) { $("lightbox").style.display = "none"; $("lightboxImg").src = ""; return; }
      lightboxShow(Math.min(S.lb.at, S.lb.list.length - 1));
@@ -66,10 +66,10 @@ index ec55b97..b4d025c 100644
    document.addEventListener("keydown", (e) => {
      if ($("lightbox").style.display === "none") return;
 diff --git a/src/fizgig/web/static/index.html b/src/fizgig/web/static/index.html
-index fc420c7..79a65d9 100644
+index 97c4a6d..d9665ed 100644
 --- a/src/fizgig/web/static/index.html
 +++ b/src/fizgig/web/static/index.html
-@@ -2215,22 +2020,22 @@
+@@ -2216,22 +2021,22 @@
      <div class="modal-window" style="width: 760px; max-width: 96vw;">
 -      <div class="modal-header"><span id="pickerTitle">Choose</span>
 +      <div class="modal-header"><span id="pickerTitle">选择</span>
@@ -106,7 +106,7 @@ index fc420c7..79a65d9 100644
 +        <div class="picker-head"><span data-sort="name">名称</span><span data-sort="mtime">修改日期</span>
 +          <span data-sort="size">大小</span></div>
          <div id="pickerList" class="picker-list"></div>
-@@ -2239,5 +2044,5 @@
+@@ -2240,5 +2045,5 @@
          <label class="btn" id="pickerUpload" style="display:none"
 -          title="A LoRA (or picture, clip or song) from the device you're using now, sent up to the machine running Fizgig and picked">
 -          Upload from this device…<input type="file" id="pickerUpFile" hidden accept=".safetensors,image/*,.mp4,audio/*,.m4a"></label>
@@ -115,7 +115,7 @@ index fc420c7..79a65d9 100644
 +          从此设备上传…<input type="file" id="pickerUpFile" hidden accept=".safetensors,image/*,.mp4,audio/*,.m4a"></label>
 +        <button class="btn btn-primary" id="pickerChoose">使用此文件夹</button></div>
      </div>
-@@ -2404,5 +2187,5 @@
+@@ -2405,5 +2188,5 @@
    <div class="lightbox" id="lightbox" style="display:none">
 -    <button class="btn lightbox-close" id="lightboxClose" title="Close (Esc)">✕</button>
 -    <button class="btn lightbox-step" id="lightboxPrev" title="Previous (←). On previews: ← → the same prompt an epoch earlier or later, ↑ ↓ the other prompts at this epoch">‹</button>
@@ -124,7 +124,7 @@ index fc420c7..79a65d9 100644
 +    <button class="btn lightbox-step" id="lightboxPrev" title="上一项（←）。预览中，← → 切换同一提示词的相邻轮次，↑ ↓ 切换本轮的其他提示词。">‹</button>
 +    <figure class="lightbox-figure"><div class="lightbox-mode" id="lightboxMode" style="display:none"></div><div class="lightbox-zoom" id="lightboxZoom" style="display:none"></div><img id="lightboxImg" alt="" title="滚轮缩放，拖动平移，双击在适应窗口和 1:1 像素之间切换"><figcaption id="lightboxName"></figcaption>
        <div class="lightbox-cap" id="lightboxCap" style="display:none">
-@@ -2411,9 +2194,9 @@
+@@ -2412,9 +2195,9 @@
          <div class="lightbox-cap-row"><button class="btn btn-primary btn-sm" id="lightboxCapSave"
 -          title="Save the caption (Ctrl+Enter)">Save</button>
 -          <button class="btn btn-sm" id="lightboxCapRecap" title="Write this file's caption again with the model and task on the Captions tab">Re-caption</button>

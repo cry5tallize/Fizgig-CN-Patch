@@ -1,8 +1,8 @@
 diff --git a/src/fizgig/web/server.py b/src/fizgig/web/server.py
-index dc075f6..2c0c558 100644
+index 34c6841..d4508f4 100644
 --- a/src/fizgig/web/server.py
 +++ b/src/fizgig/web/server.py
-@@ -3648,7 +3648,7 @@ class Handler(BaseHTTPRequestHandler):
+@@ -3706,7 +3706,7 @@ class Handler(BaseHTTPRequestHandler):
              return self._send(200, page.encode("utf-8"), "text/html; charset=utf-8", extra=extra)
          if path == "/welcome.mp4":                  # the welcome popup's tour (it ships with Fizgig: no network)
              return self._stream(os.path.join(STATIC_DIR, "welcome_v8.mp4"), attachment=False)  # ranged: it seeks
@@ -12,10 +12,10 @@ index dc075f6..2c0c558 100644
                                "application/javascript; charset=utf-8" if path.endswith(".js") else "text/css")
          if path == "/icon.png":
 diff --git a/src/fizgig/web/static/index.html b/src/fizgig/web/static/index.html
-index fc420c7..79a65d9 100644
+index 97c4a6d..d9665ed 100644
 --- a/src/fizgig/web/static/index.html
 +++ b/src/fizgig/web/static/index.html
-@@ -2421,2 +2204,3 @@
+@@ -2422,2 +2205,3 @@
    <script src="/qrcode.js" onerror="fizgigRetry(this)"></script>
 +  <script src="/schema_cn.js"></script>
    <script src="/app.js" onerror="fizgigRetry(this)"></script>

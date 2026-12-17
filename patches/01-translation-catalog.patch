@@ -1,9 +1,9 @@
 diff --git a/src/fizgig/web/static/schema_cn.js b/src/fizgig/web/static/schema_cn.js
 new file mode 100644
-index 0000000..c14c01f
+index 0000000..b7b4a77
 --- /dev/null
 +++ b/src/fizgig/web/static/schema_cn.js
-@@ -0,0 +1,555 @@
+@@ -0,0 +1,567 @@
 +// Display strings only; schema keys, choices and training data stay unchanged.
 +(() => {
 +  const sections = {
@@ -185,6 +185,7 @@ index 0000000..c14c01f
 +    "_when_read": "启动训练时读取设置。暂停时可修改标有「继续时生效」的设置；支持的模型也可在训练时更新预览提示词。",
 +  };
 +  const hints = {
++    "LEARNING_RATE": "内置预设适用于少于 100 张图片的数据集。图片越多，每轮步数越多，原学习率可能更新过猛。预设为 1e-4 时，可先试 5e-5；有几百张或更多图片时，可降至 1e-5。预设为 5e-5 时，先试 2e-5，再试 5e-6。若使用自适应学习率，可将最低学习率设为 1e-5，让它有空间自动降低。",
 +    "FAMILY_SUBJECT_KIND": "从标注推断：含 woman、man、girl 或 boy 时视为人物，否则视为动物或物体。\n人物：加入与陌生人并排的训练图，让其他人保留自己的面貌。\n动物或物体：合并触发词与类别，例如 rexodog，但不生成并排图。\n风格或外观：触发词保持原样，使用它时才应用该风格。",
 +    "FAMILY_PEOPLE_MODE": "关闭：不写触发词时，主体或风格仍可能出现在生成结果里。\n保持模型其他输出不变：没有触发词时仍由基础模型生成，例如「派对上的男人」不会变成你的主体。单主体且必须隔离时选此项，否则选关闭。\nFizgig LoRA 隔离：让多个主体或主体与模型已熟悉的人同框，并各自保留面貌。至少需要两个主体，训练约需 1.5 倍时间。生成时请用下方显示的合并触发词，例如 zwxemwoman。",
 +    "MASKED_TRAINING": "只重点训练画面中重要的区域，如人物、产品或宠物。\n\n在原图旁保存黑白遮罩，文件名加 -masklabel，例如 photo.jpg 对应 photo-masklabel.png。白色区域全权重训练，灰色区域部分训练，黑色区域按下方权重训练；模型仍处理整张图。\n\n没有遮罩的图片照常训练，也可直接使用 OneTrainer 制作的遮罩。",
@@ -267,6 +268,15 @@ index 0000000..c14c01f
 +    "STAGE_MP": {"Off": "关闭"},
 +  };
 +  const literals = {
++    "Unknown action.": "未知操作。",
++    "That saved instruction isn't there any more.": "该预设已不存在。",
++    "Type the instructions first.": "请先填写标注指令，再保存预设。",
++    "That saved instruction's file can't be read.": "无法读取已保存的指令文件。",
++    "A name can't be empty or hold < > : \" / \\ | ? *": "预设名称不能为空，也不能包含 < > : \" / \\ | ? *。",
++    "Write {trigger} in a Samples prompt and each run puts its own trigger word there, so one set of prompts serves a whole queue. Also: switching models keeps your preset, and Studio remembers which model it renders with.": "在预览提示词中输入 {trigger}，每项训练都会代入自己的触发词。同一组提示词可供整个队列共用。切换模型会保留各自的预设，工作室也会记住各模型上次使用的生成版本。",
++    "Ideogram 4.6 trains again from the smaller download: a run from ComfyUI's int8 file on a card that needs block swap stopped at its first step.": "Ideogram 4.6 恢复支持用较小的下载版本训练。此前，在需要块交换的显卡上使用 ComfyUI 的 INT8 模型文件，训练会在第一步停止。",
++    "An Ideogram training crash fixed, and one set of sample prompts for a whole queue": "修复 Ideogram 训练崩溃；整个队列可共用一组预览提示词",
++    "16 Dec 2026": "2026 年 12 月 16 日",
 +    "Not chosen yet - pick it on the Start tab": "尚未选择，请在「开始」页选择",
 +    "Pick the training folder on the Start tab to see it here.": "在「开始」页选择训练目录后，这里会显示训练用语。",
 +    "nothing - this caption has no trigger word": "无，这条标注没有触发词",
@@ -507,12 +517,14 @@ index 0000000..c14c01f
 +    if (key === "SAMPLE_PROMPT" && field === "hint" && original?.endsWith(" " + triggerHint)) {
 +      const intro = original.slice(0, -triggerHint.length - 1);
 +      return (get(table, key) ?? get(literals, intro) ?? intro) +
-+        " 在触发词的位置输入 {trigger}，每项训练会代入自己的触发词，队列中的任务可共用同一组提示词。";
++        " 在触发词的位置输入 {trigger}，每项训练会代入自己的触发词，队列中的任务可共用同一组提示词。优先使用「标注」页为训练目录保存的触发词；未保存时，取目录内标注开头的词。";
 +    }
 +    return get(table, key) ?? get(literals, original) ?? original;
 +  }
 +  // Translate message prose without touching file names, captions or trigger words.
 +  function formNote(key, text) {
++    if (key === "SAMPLE_PROMPT" && text.startsWith("Previews will use: "))
++      return "预览将使用：" + text.slice("Previews will use: ".length);
 +    if (key === "MASKED_TRAINING") {
 +      text = text.replace(/^Masks found for (\d+) of (\d+) pictures\. The rest train as normal\./,
 +        "$2 张图片中有 $1 张找到遮罩，其余图片照常训练。")
