@@ -1,5 +1,5 @@
 diff --git a/src/fizgig/web/static/app.js b/src/fizgig/web/static/app.js
-index 67882f5..b9887cb 100644
+index 8165334..a12de5d 100644
 --- a/src/fizgig/web/static/app.js
 +++ b/src/fizgig/web/static/app.js
 @@ -1189,20 +1190,20 @@ function renderPrefs() {
@@ -536,10 +536,10 @@ index 67882f5..b9887cb 100644
  
  // ---- saved state -------------------------------------------------------------------------------------------
 diff --git a/src/fizgig/web/static/index.html b/src/fizgig/web/static/index.html
-index 97c4a6d..d9665ed 100644
+index 2d7bd12..1ea6a80 100644
 --- a/src/fizgig/web/static/index.html
 +++ b/src/fizgig/web/static/index.html
-@@ -2162,8 +1968,8 @@
+@@ -2164,8 +1970,8 @@
            <div class="tab-banner">
 -            <h1>Preferences</h1>
 -            <p>Where each model's files are on this machine. A path saves when you leave its box.</p>

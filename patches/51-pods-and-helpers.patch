@@ -1,8 +1,8 @@
 diff --git a/src/fizgig/web/static/app.js b/src/fizgig/web/static/app.js
-index 67882f5..b9887cb 100644
+index 8165334..a12de5d 100644
 --- a/src/fizgig/web/static/app.js
 +++ b/src/fizgig/web/static/app.js
-@@ -12009,8 +11977,8 @@ function podPending(p) {
+@@ -12019,8 +11987,8 @@ function podPending(p) {
    if (Date.now() - h.t < POD_HOLD_MS) return {start: "starting", stop: "stopping", delete: "deleting"}[h.kind];
    delete S.pods.pending[k];
    $("podsNote").textContent = h.kind === "start"
@@ -13,7 +13,7 @@ index 67882f5..b9887cb 100644
    if (h.kind === "start" && S.pods.waitFor === p.url) S.pods.waitFor = "";
    return "";
  }
-@@ -12023,18 +11991,17 @@ const POD_STATE = {ready: ["Ready", "ok"], waiting: ["Starting - a pod can take
+@@ -12033,18 +12001,17 @@ const POD_STATE = {ready: ["Ready", "ok"], waiting: ["Starting - a pod can take
    blocked: ["Found, but it doesn't let this computer in yet: on it, Preferences > Web UI > Allow on my network", "warn"]};
  
  async function podsLoad(quiet) {
@@ -35,7 +35,7 @@ index 67882f5..b9887cb 100644
    // keep checking while the tab is open: every 6 s while one is on its way up (and open it when it's ready if asked
    // to), else every 30 s with an API key saved (a pod started or stopped on RunPod shows up by itself)
    clearTimeout(S.pods.timer);
-@@ -12062,19 +12029,19 @@ function podsDraw() {
+@@ -12072,19 +12039,19 @@ function podsDraw() {
        !p.id && p.url !== title ? p.url.replace(/^https?:\/\/|\/$/g, "") : "", build].filter(Boolean).join(" · ");
      const btns = [];
      if (hold === "stopping" || hold === "deleting") { /* nothing to press while it goes */ }
@@ -62,7 +62,7 @@ index 67882f5..b9887cb 100644
        onclick: async () => { await api("/api/pods/forget", {url: p.url}).catch(() => {}); podsLoad(true); }}));
      return el("div", {class: "pod-row"},
        el("span", {class: `pod-dot ${build ? "warn" : tone}`}),
-@@ -12083,7 +12050,7 @@ function podsDraw() {
+@@ -12093,7 +12060,7 @@ function podsDraw() {
          // a stopped pod still pays for its volume disk; RunPod's own page has the price (its API reads 0)
          st === "stopped" && p.account ? el("div", {class: "field-hint"}, "Its cost while stopped (its disk) is on ",
            el("a", {class: "inline-link", href: "https://console.runpod.io/pods", target: "_blank", rel: "noopener",
@@ -71,7 +71,7 @@ index 67882f5..b9887cb 100644
          // only this RunPod pod's row (a computer on your network has no id)
          p.account && p.id && S.pods.confirmDel === p.id && hold !== "deleting" ? podDeleteConfirm(p) : null),
        el("div", {class: "pod-btns"}, ...btns));
-@@ -12110,13 +12077,13 @@ async function podStart(p) {
+@@ -12120,13 +12087,13 @@ async function podStart(p) {
  function podDeleteConfirm(p) {
    const name = p.name || p.id;
    return el("div", {class: "pod-confirm"},
@@ -88,7 +88,7 @@ index 67882f5..b9887cb 100644
  }
  
  async function podDelete(p) {
-@@ -12126,7 +12093,7 @@ async function podDelete(p) {
+@@ -12136,7 +12103,7 @@ async function podDelete(p) {
      S.pods.pending[p.id || p.url] = {kind: "delete", t: Date.now()};
      if (S.pods.waitFor === p.url) S.pods.waitFor = "";
      podsDraw();
@@ -97,7 +97,7 @@ index 67882f5..b9887cb 100644
      setTimeout(() => podsLoad(true), 4000);
    } catch (e) { $("podsNote").textContent = e.message; podsDraw(); }
  }
-@@ -12137,7 +12104,7 @@ async function podStop(p) {
+@@ -12147,7 +12114,7 @@ async function podStop(p) {
      S.pods.pending[p.id || p.url] = {kind: "stop", t: Date.now()};
      if (S.pods.waitFor === p.url) S.pods.waitFor = "";
      podsDraw();
@@ -106,7 +106,7 @@ index 67882f5..b9887cb 100644
      setTimeout(() => podsLoad(true), 4000);
    } catch (e) { $("podsNote").textContent = e.message; }
  }
-@@ -12145,7 +12112,7 @@ async function podStop(p) {
+@@ -12155,7 +12122,7 @@ async function podStop(p) {
  // ---- Rent a pod: RunPod's cards with their live price and stock, cheapest per run first; Deploy opens RunPod's page
  S.pick = {data: null, dc: ""};
  async function pickLoad() {
@@ -115,7 +115,7 @@ index 67882f5..b9887cb 100644
    const q = new URLSearchParams({count: $("pickCount").value, ...(S.pick.dc ? {dc: S.pick.dc} : {})});
    const ask = S.pick.ask = (S.pick.ask || 0) + 1;     // only the newest answer draws (1 and 2 GPUs switched fast)
    let d;
-@@ -12159,7 +12126,7 @@ async function pickLoad() {
+@@ -12169,7 +12136,7 @@ async function pickLoad() {
    const vols = S.pick.data.volumes || [];
    document.querySelectorAll(".pick-live").forEach((e) => { e.hidden = !S.pick.data.key; });
    $("pickVolWrap").hidden = !vols.length;
@@ -124,7 +124,7 @@ index 67882f5..b9887cb 100644
      ...vols.map((v) => el("option", {value: v.dc, text: `${v.name} (${v.dc})`})));
    pickDraw();
  }
-@@ -12172,17 +12139,17 @@ function pickDraw() {
+@@ -12182,17 +12149,17 @@ function pickDraw() {
    // two cards in one pod, the second as a helper training a share: about 1.6x one card's speed (two RTX 4090s,
    // MOSS-Image, measured 22 Oct); the price RunPod gives is the whole pod's
    const n = d.count === 2 ? 2 : 1, both = n === 2 ? 1.6 : 1, card = (g) => `${n === 2 ? "2× " : ""}${g.gpu}`;
@@ -148,7 +148,7 @@ index 67882f5..b9887cb 100644
      return;
    }
    const rows = [];
-@@ -12200,13 +12167,13 @@ function pickDraw() {
+@@ -12210,13 +12177,13 @@ function pickDraw() {
    $("pickList").replaceChildren(...shown.map(({g, o, run}, i) => {
      const sub = [`$${o.price.toFixed(2)}/hr`, o.cloud === "secure" ? "Secure Cloud" : "Community Cloud (pick it on RunPod's page)",
        o.stock && o.stock !== "Low" ? `${o.stock.toLowerCase()} stock` : "", speedText(g),
@@ -167,7 +167,7 @@ index 67882f5..b9887cb 100644
    const vol = S.pick.dc ? ` Pick your volume on RunPod's page too: it's in ${S.pick.dc}.` : "";
    $("pickNote").textContent = (rows.length ? "" : "Nothing fits those choices right now. ") +
      [gone ? `${gone} more card${gone === 1 ? " has" : "s have"} none free right now` : "",
-@@ -12228,7 +12195,7 @@ const HELP_ICON = {
+@@ -12238,7 +12205,7 @@ const HELP_ICON = {
  const svgEl = (s) => { const t = document.createElement("template"); t.innerHTML = s; return t.content.firstChild; };
  
  async function helpLoad(quiet) {
@@ -176,7 +176,7 @@ index 67882f5..b9887cb 100644
    const open = $("tab-helpers").classList.contains("active");   // open: the network is searched too (off it, nothing)
    try { S.help.data = await api("/api/helpers" + (open ? "?look=1" : "")); } catch (e) { $("helpNote").textContent = e.message; return; }
    if (!open) helpStrips();                // off the tab only its strips and the run card's line show
-@@ -12286,7 +12253,7 @@ function helpJob(h, kind) {
+@@ -12296,7 +12263,7 @@ function helpJob(h, kind) {
      el("span", {class: "helper-job-icon"}, svgEl(HELP_ICON[kind])),
      el("div", {class: "helper-job-main"},
        el("div", {class: "helper-job-title"}, title,
@@ -185,7 +185,7 @@ index 67882f5..b9887cb 100644
        el("div", {class: "field-hint", text: what}),
        ...(stat ? [el("div", {class: "helper-job-stat", text: stat})] : []),
        ...(kind === "previews" && on && (S.help.data || {}).previews_off ?
-@@ -12313,16 +12280,15 @@ function helpJob(h, kind) {
+@@ -12323,16 +12290,15 @@ function helpJob(h, kind) {
  // any epoch that previews or saves, so those always hold both halves)
  function helpEvery(onlyEvery) {
    const now = (S.help.data || {}).share_every || 3;
@@ -205,7 +205,7 @@ index 67882f5..b9887cb 100644
    if (onlyEvery) return every;         // helping another's run: its cache tick is that computer's to set
    return el("div", {}, every,
      // inside the tile's own label: the words tick this box, not the tile's switch
-@@ -12358,45 +12324,41 @@ function helpCard(h) {
+@@ -12368,45 +12334,41 @@ function helpCard(h) {
        el("div", {class: "pod-main"},
          el("div", {class: "helper-name"}, h.name,
            ...(where ? [el("span", {class: `helper-tag ${cls}`, text: where})] : []),
@@ -267,7 +267,7 @@ index 67882f5..b9887cb 100644
          onclick: () => { S.help.typing = ""; helpCall("/api/helpers/link", {url, up: up.value, down: down.value}); }}))] : []));
  }
  
-@@ -12417,32 +12379,31 @@ function helpDraw() {
+@@ -12427,32 +12389,31 @@ function helpDraw() {
    const d = S.help.data || {};
    const hs = d.helpers || [];
    $("helpList").replaceChildren(...hs.map(helpCard));
@@ -308,7 +308,7 @@ index 67882f5..b9887cb 100644
          onclick: () => helpCall("/api/helpers/local", {on: true, index: g.index})})));
    }));
    const out = d.out || [];
-@@ -12450,8 +12411,8 @@ function helpDraw() {
+@@ -12460,8 +12421,8 @@ function helpDraw() {
      const mine = d.helping && d.helping.url === o.url;
      const isPod = /proxy\.runpod\.net/.test(o.url || "");
      const pw = el("input", {type: "password", class: "w-combo-md", autocomplete: "off",
@@ -319,7 +319,7 @@ index 67882f5..b9887cb 100644
      // its checkpoints list stays as it is across redraws (the ticks too); asked again only when it's opened
      const kept = S.help.remote === o.url && S.help.panel && S.help.panel.url === o.url;
      const panel = kept ? S.help.panel.box : el("div", {class: "helper-remote", style: S.help.remote === o.url ? "" : "display:none"});
-@@ -12463,15 +12424,13 @@ function helpDraw() {
+@@ -12473,15 +12434,13 @@ function helpDraw() {
        el("div", {class: "pod-main"}, el("div", {class: "pod-name", text: o.name}),
          el("div", {class: "field-hint", text: mine ? d.helping.text : o.url.replace(/^https?:\/\/|\/$/g, "")})),
        el("div", {class: "pod-btns"}, ...(mine || o.logged_in ? [] : [pw]), mine ?
@@ -339,7 +339,7 @@ index 67882f5..b9887cb 100644
            onclick: () => { S.help.remotePw = pw.value; S.help.remote = S.help.remote === o.url ? "" : o.url;
              S.help.panel = null; helpDraw(); }}))),
        ...linkRow, panel];
-@@ -12483,9 +12442,9 @@ function helpDraw() {
+@@ -12493,9 +12452,9 @@ function helpDraw() {
    const here = d.helping;
    $("helpHere").style.display = here ? "" : "none";
    if (here) $("helpHere").replaceChildren(el("span", {class: "pod-dot warn"}),
@@ -351,7 +351,7 @@ index 67882f5..b9887cb 100644
  }
  
  // a pod's run brought home as it saves (its previews too), and the pod deleted once that's all here and checked
-@@ -12524,14 +12483,14 @@ function helpStrips() {
+@@ -12534,14 +12493,14 @@ function helpStrips() {
    const strip = (id, list, icon, text) => {
      $(id).style.display = list.length ? "" : "none";
      if (list.length) $(id).replaceChildren(el("span", {class: "helper-job-icon"}, svgEl(HELP_ICON[icon])),
@@ -368,7 +368,7 @@ index 67882f5..b9887cb 100644
    const live = hs.filter((h) => h.activity && (h.activity.kind === "previews" || h.activity.kind === "share"));
    $("runHelper").style.display = live.length ? "" : "none";
    if (live.length) $("runHelper").replaceChildren(...live.map((h) => el("span", {},
-@@ -12540,30 +12499,30 @@ function helpStrips() {
+@@ -12550,30 +12509,30 @@ function helpStrips() {
  
  // another computer's run: its checkpoints, the ones you tick fetched here and opened in LoRA Royale (this GPU)
  async function helpRemote(o, box) {
@@ -405,7 +405,7 @@ index 67882f5..b9887cb 100644
          note.textContent = `Here: ${g.folder}` + (st.te_note ? `. ${st.te_note}.` : "");
          showTab("royale");
          await royaleOpen();
-@@ -12583,11 +12542,11 @@ async function helpRemote(o, box) {
+@@ -12593,11 +12552,11 @@ async function helpRemote(o, box) {
  }
  
  async function helpAdd(url, password) {
@@ -419,7 +419,7 @@ index 67882f5..b9887cb 100644
    } catch (e) { $("helpAddNote").textContent = e.message; }
    helpLoad(true);
  }
-@@ -12611,26 +12570,26 @@ function wirePods() {
+@@ -12621,26 +12580,26 @@ function wirePods() {
      try {
        const r = await api("/api/pods/add", {text: $("podAddText").value, name: $("podAddName").value});
        $("podAddText").value = ""; $("podAddName").value = "";
@@ -453,10 +453,10 @@ index 67882f5..b9887cb 100644
  }
  
 diff --git a/src/fizgig/web/static/index.html b/src/fizgig/web/static/index.html
-index 97c4a6d..d9665ed 100644
+index 2d7bd12..1ea6a80 100644
 --- a/src/fizgig/web/static/index.html
 +++ b/src/fizgig/web/static/index.html
-@@ -1996,9 +1836,7 @@
+@@ -1998,9 +1838,7 @@
            <div class="tab-banner">
 -            <h1>Pods</h1>
 -            <p>Train on a rented GPU from here. A pod runs Fizgig in the cloud; open it and it's this same app, on a
@@ -469,7 +469,7 @@ index 97c4a6d..d9665ed 100644
 -            <div class="card-title"><span>Your pods</span><button class="btn btn-sm" id="podsReload">Reload</button></div>
 +            <div class="card-title"><span>你的云实例</span><button class="btn btn-sm" id="podsReload">刷新</button></div>
              <div class="card-content">
-@@ -2009,9 +1847,8 @@
+@@ -2011,9 +1849,8 @@
            <div class="section-card">
 -            <div class="card-title">Add a pod</div>
 -            <div class="card-desc">Paste the pod's ID (the code under its name on RunPod's Pods page) or its address. The
@@ -484,7 +484,7 @@ index 97c4a6d..d9665ed 100644
 +                <input type="text" id="podAddName" class="w-combo-md" placeholder="名称（可选）">
 +                <button class="btn btn-primary" id="podAdd">添加</button></div>
                <div class="field-hint" id="podAddNote"></div>
-@@ -2020,6 +1857,4 @@
+@@ -2022,6 +1859,4 @@
            <div class="section-card">
 -            <div class="card-title">RunPod API key (optional)</div>
 -            <div class="card-desc">With your key, your Fizgig pods are listed here by themselves (nothing to paste), and
@@ -493,14 +493,14 @@ index 97c4a6d..d9665ed 100644
 +            <div class="card-title">RunPod API 密钥（可选）</div>
 +            <div class="card-desc">设置密钥后自动列出你的 Fizgig 实例，无需逐项粘贴，也能在此启动和停止。可到 RunPod 的 Settings → API Keys 创建。密钥只保存在本机 prefs.json。</div>
              <div class="card-content">
-@@ -2027,4 +1862,4 @@
+@@ -2029,4 +1864,4 @@
                    placeholder="rpa_..." spellcheck="false">
 -                <button class="btn" id="podKeySave">Save</button><button class="btn" id="podKeyClear">Remove</button>
 -                <a class="btn" href="https://console.runpod.io/user/settings" target="_blank" rel="noopener">Get a key</a></div>
 +                <button class="btn" id="podKeySave">保存</button><button class="btn" id="podKeyClear">移除</button>
 +                <a class="btn" href="https://console.runpod.io/user/settings" target="_blank" rel="noopener">获取密钥</a></div>
                <div class="field-hint" id="podKeyNote"></div>
-@@ -2033,34 +1868,29 @@
+@@ -2035,34 +1870,29 @@
            <div class="section-card pods-rent">
 -            <div class="card-title">Rent a pod</div>
 -            <div class="card-desc">Fizgig's RunPod template is ready to train, with nothing to install. With your API key,
@@ -554,7 +554,7 @@ index 97c4a6d..d9665ed 100644
 +                  <input id="pickHours" type="number" value="2" step="0.5" min="0.5"> 小时（RTX 5090）</label>
 +                <label id="pickVolWrap" hidden title="只列出数据卷所在机房可用的显卡">数据卷
                    <select id="pickVol"></select></label>
-@@ -2070,10 +1900,8 @@
+@@ -2072,10 +1902,8 @@
                <div class="pick-links">
 -                <span class="pick-pill pick-pill-note">⚡ Every Deploy link is a referral one: it supports Fizgig at no
 -                  cost to you</span>
@@ -570,7 +570,7 @@ index 97c4a6d..d9665ed 100644
 -                too), then paste its address into <b>Add a pod</b> above.</div>
 +              <div class="pick-vast-note">在 Vast.ai 启动 Fizgig 模板（该链接也含推荐码），然后将地址粘贴到上方的 <b>添加云实例</b> 。</div>
              </div>
-@@ -2084,11 +1912,8 @@
+@@ -2086,11 +1914,8 @@
            <div class="tab-banner">
 -            <h1>Helpers</h1>
 -            <p>A helper is another Fizgig that takes work off this computer's GPU. It can be a pod, another computer
@@ -587,12 +587,12 @@ index 97c4a6d..d9665ed 100644
 -              target="_blank" rel="noopener">The helpers guide</a></p>
 +              target="_blank" rel="noopener">协作节点指南</a></p>
            </div>
-@@ -2096,3 +1921,3 @@
+@@ -2098,3 +1923,3 @@
            <div class="section-card">
 -            <div class="card-title"><span>Your helpers</span><button class="btn btn-sm" id="helpReload">Reload</button></div>
 +            <div class="card-title"><span>你的协作节点</span><button class="btn btn-sm" id="helpReload">刷新</button></div>
              <div class="card-content">
-@@ -2103,11 +1928,7 @@
+@@ -2105,11 +1930,7 @@
            <div class="section-card">
 -            <div class="card-title">Add a helper</div>
 -            <div class="card-desc">With your RunPod API key saved on the Pods tab, each pod you start is added by itself,
@@ -609,7 +609,7 @@ index 97c4a6d..d9665ed 100644
 +              <b>密码。</b> 自己的云实例可留空，Fizgig 会用「云实例」页保存的 RunPod API 密钥查找密码。其他电脑填写其「偏好设置 → Web 界面」里设定的密码。<br><br>
 +              协作节点必须与本机运行相同的 Fizgig 版本。</div>
              <div class="card-content">
-@@ -2116,11 +1937,10 @@
+@@ -2118,11 +1939,10 @@
                <div class="helper-add">
 -                <input type="text" id="helpAddUrl" class="w-path" placeholder="Or type its address: 192.168.0.20 on your network, 100.101.12.7 on Tailscale, or a pod's address (port 8081)" spellcheck="false">
 -                <input type="password" id="helpAddPw" class="w-combo-md" placeholder="its password" autocomplete="off"
@@ -627,7 +627,7 @@ index 97c4a6d..d9665ed 100644
 +              <div class="pick-vast-note">Vast.ai 实例：在上方粘贴其地址（<code>http://its-IP:its-port</code>，端口为 Vast 映射到 8081 的端口）和密码。在「云实例」页添加过的会自动列出。
 +                <a href="https://github.com/shootthesound/Fizgig/blob/master/docs/VAST.md" target="_blank" rel="noopener">Vast.ai 指南</a></div>
              </div>
-@@ -2128,10 +1948,5 @@
+@@ -2130,10 +1950,5 @@
            <div class="section-card">
 -            <div class="card-title">Help another Fizgig with this GPU</div>
 -            <div class="card-desc">The other way round: a run is training on a pod, and this computer's GPU helps
@@ -641,7 +641,7 @@ index 97c4a6d..d9665ed 100644
 +            <div class="card-desc">如果训练在云实例上运行，本机可为它生成预览或分担每轮训练，让付费时间更多用于训练。由于实例无法主动连接本机，由本机发起连接。启动本机训练后会停止协作。<br><br>
 +              <b>对方的检查点</b> 把已保存的各轮检查点复制到本机，可在 LoRA Royale 中试用自己的提示词。 <b>把检查点同步到本机</b> 每个检查点保存后即同步到本机；全部同步后可删除实例。</div>
              <div class="card-content">
-@@ -2142,16 +1957,7 @@
+@@ -2144,16 +1959,7 @@
            <div class="section-card">
 -            <div class="card-title">What goes where</div>
 +            <div class="card-title">数据如何传输</div>

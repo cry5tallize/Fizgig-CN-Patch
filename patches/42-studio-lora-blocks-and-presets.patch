@@ -1,8 +1,8 @@
 diff --git a/src/fizgig/web/static/app.js b/src/fizgig/web/static/app.js
-index 67882f5..b9887cb 100644
+index 8165334..a12de5d 100644
 --- a/src/fizgig/web/static/app.js
 +++ b/src/fizgig/web/static/app.js
-@@ -8430,7 +8400,7 @@ async function studioSetupList(select) {
+@@ -8434,7 +8404,7 @@ async function studioSetupList(select) {
    try {
      const r = await api("/api/studio/setups");
      const sel = $("stSetupList");
@@ -11,7 +11,7 @@ index 67882f5..b9887cb 100644
        ...r.setups.map((x) => el("option", {value: x.name, text: x.family ? `${x.name}  (${x.family})` : x.name})));
      if (select) sel.value = select;
    } catch (e) { /* the list stays as it was */ }
-@@ -8441,11 +8411,11 @@ async function studioSetupSave(overwrite) {
+@@ -8445,11 +8415,11 @@ async function studioSetupSave(overwrite) {
    try {
      const r = await api("/api/studio/setup_save", {name, data: studioSetupData(), overwrite: !!overwrite});
      if (r.exists) {
@@ -26,7 +26,7 @@ index 67882f5..b9887cb 100644
      $("stSetupName").value = r.name;
      studioSetupList();
    } catch (e) { $("stSetupMsg").textContent = e.message; }
-@@ -8490,7 +8460,7 @@ async function studioSetupApply(d, name) {        // a saved setup, or one read
+@@ -8494,7 +8464,7 @@ async function studioSetupApply(d, name) {        // a saved setup, or one read
    studioSync(); studioCommit();
    studioMixReset();
    S.st.pendingMix = w.mix || w.dmix ? w : null;          // the mix follows once its LoRAs are loaded
@@ -35,7 +35,7 @@ index 67882f5..b9887cb 100644
    $("stSetupName").value = name;
    if ($("stPrimary").value.trim()) {
      await studioStart();                                // a new LoRA / model loads; the same one just renders
-@@ -8584,7 +8554,7 @@ function wireStudioSetups() {
+@@ -8588,7 +8558,7 @@ function wireStudioSetups() {
      if (!f || e.defaultPrevented) return;
      e.preventDefault();
      const d = studioSetupFromPng(await f.arrayBuffer());
@@ -44,7 +44,7 @@ index 67882f5..b9887cb 100644
      await studioSetupApply(d, f.name.replace(/\.png$/i, ""));
    });
  }
-@@ -8652,7 +8622,7 @@ function studioUpVideoSizes() {
+@@ -8656,7 +8626,7 @@ function studioUpVideoSizes() {
    sel.innerHTML = "";
    if (!b) return;
    const snap = (n) => Math.max(256, Math.round(n / 32) * 32), seen = new Set();
@@ -53,7 +53,7 @@ index 67882f5..b9887cb 100644
    for (const k of [2, 1.5, 1, 0.75, 2 / 3, 0.5, 0.375, 1 / 3, 0.25]) {
      const w = snap(b[0] * k), h = snap(b[1] * k), key = w + "x" + h;
      if (seen.has(key) || (Math.max(w, h) < 768 && k !== 1)) continue;
-@@ -8668,12 +8638,12 @@ function studioUpVideoDraw(thumbs) {
+@@ -8672,12 +8642,12 @@ function studioUpVideoDraw(thumbs) {
    const v = S.st.upVideo, on = !!(v && v.info), sel = $("stUpWhich");
    $("stUpVideoBox").hidden = !on;
    const opt = [...sel.options].find((o) => o.value === "video");
@@ -68,7 +68,7 @@ index 67882f5..b9887cb 100644
    studioUpVideoSizes();
    $("stUpVideoA").value = r2(v.a); $("stUpVideoB").value = r2(v.b);
    // the strip: frames across the whole video (made once per file), the part to upscale bright over it
-@@ -8686,8 +8656,8 @@ function studioUpVideoDraw(thumbs) {
+@@ -8690,8 +8660,8 @@ function studioUpVideoDraw(thumbs) {
    }
    const want = Math.floor((v.b - v.a) * fps + 1e-3), n = want >= 22 ? 17 * Math.floor((want - 5) / 17) + 5 : 0;
    $("stUpVideoLen").textContent = n
@@ -79,7 +79,7 @@ index 67882f5..b9887cb 100644
    if (thumbs) { $("stUpVideoAImg").src = upVideoUrl(v.path, v.a, 440); $("stUpVideoBImg").src = upVideoUrl(v.path, v.b, 440); }
  }
  // a video picked (saved: the one remembered, with its crop and its From and to), or "" to take it away
-@@ -8733,11 +8703,11 @@ async function studioUpPresets(pick) {
+@@ -8737,11 +8707,11 @@ async function studioUpPresets(pick) {
    const sel = $("stUpPreset");
    const user = (await api("/api/studio/presets?family=" + encodeURIComponent(studioUpPresetKey())).catch(() => ({user: []}))).user;
    sel.innerHTML = "";
@@ -96,7 +96,7 @@ index 67882f5..b9887cb 100644
    sel.value = pick && [...sel.options].some((o) => o.value === pick) ? pick : "";
    $("stUpPresetDel").hidden = !sel.value.startsWith("u:");
  }
-@@ -8766,9 +8736,9 @@ function studioUpRoom(V, u) {
+@@ -8770,9 +8740,9 @@ function studioUpRoom(V, u) {
    if (!k || !V.clip) { el.textContent = ""; return; }
    const n = Math.floor((Math.floor(k / ((u.width >> 4) * (u.height >> 4))) - kf - 2) / 5), frames = n >= 1 ? 17 * n + 5 : 0;
    const secs = (f) => Math.round(f / V.clip.fps * 10) / 10, want = u.section || 124;
@@ -109,7 +109,7 @@ index 67882f5..b9887cb 100644
    el.style.color = !frames || want > frames ? "var(--warning, var(--accent-text))" : "";
  }
  // the fold's heading says what is set, so it reads without being opened
-@@ -8812,7 +8782,7 @@ function studioClipNote() {
+@@ -8816,7 +8786,7 @@ function studioClipNote() {
    if (!note) return;
    if (!V || !V.speed_label || !V.clip_note) { note.textContent = ""; return; }
    const steps = parseInt($("stH3Steps").value, 10) || 0, s = Number($("stH3Turbo").value), lora = `${V.speed_label} LoRA`;
@@ -118,7 +118,7 @@ index 67882f5..b9887cb 100644
      (steps === V.steps ? `${steps} steps on the ${lora}'s own schedule, no CFG.` :
       `${steps} steps on the model's standard schedule, no CFG - the ${lora} is tuned for ${V.steps} steps on its own ` +
       `schedule, so other counts are untested.`) +
-@@ -8855,13 +8825,13 @@ function studioFrankMsg(st) {
+@@ -8859,13 +8829,13 @@ function studioFrankMsg(st) {
    if (s) {
      const bar = el("progress", {max: s.total || 1, value: s.done || 0, class: "st-frank-bar"});
      box.replaceChildren(el("div", {class: "field-row"}, bar, el("span", {class: "field-hint", text: s.total ?
@@ -134,7 +134,7 @@ index 67882f5..b9887cb 100644
  }
  
  // Frankenstein mode (a family's frankenstein_with): another base model blended in block by block
-@@ -8884,7 +8854,7 @@ function studioFrankUi() {
+@@ -8888,7 +8858,7 @@ function studioFrankUi() {
    else if ($("stLuckyHi").value === "0.6" && $("stLuckyLo").value === "0") $("stLuckyHi").value = "1.5";   // the LoRA default
    // the switch shows the mode; one short line says what's blended in (the detail is on the button's tooltip)
    document.querySelectorAll("#stModeSeg .btn").forEach((b) => b.classList.toggle("active", (b.dataset.frank === "1") === on));
@@ -143,7 +143,7 @@ index 67882f5..b9887cb 100644
  }
  function studioFrankRanges() {
    // in the mode each block slider is a share of the other model's block, 0 to 1; else the LoRA's -3 to 3
-@@ -8908,12 +8878,12 @@ function studioRow(b) {
+@@ -8912,12 +8882,12 @@ function studioRow(b) {
    const mk = (side) => {
      const st = () => S.st.blocks[b.id];
      const en = side === "p" ? "pe" : "de", sv = side === "p" ? "ps" : "ds";
@@ -158,7 +158,7 @@ index 67882f5..b9887cb 100644
        onkeydown: (e) => { if (e.key === "Enter") e.target.blur(); else if (e.key === "Escape") { row._sync(); e.target.blur(); } },
        onchange: (e) => {
          const v = Number(String(e.target.value).replace(",", ".").replace(/^\+/, ""));
-@@ -8925,11 +8895,11 @@ function studioRow(b) {
+@@ -8929,11 +8899,11 @@ function studioRow(b) {
      const flip = btn("±", "Flip the sign", () => studioSet(b.id, sv, -st()[sv]));
      flip.classList.add("st-flip");
      const label = side === "p" ? el("span", {class: "st-label", style: b.color ? `color:${b.color}` : ""},
@@ -173,7 +173,7 @@ index 67882f5..b9887cb 100644
        text: "🔓", onclick: () => {
          if (locks().has(b.id)) { locks().delete(b.id); frozen().delete(b.id); } else locks().add(b.id);
          studioSync([b.id]); }});
-@@ -8946,7 +8916,7 @@ function studioRow(b) {
+@@ -8950,7 +8920,7 @@ function studioRow(b) {
      const bal = [...row.querySelectorAll(".st-btns button")].find((x) => x.textContent === "⇄");
      if (bal) bal.classList.add("st-bal");
      row._sync = () => { tick.checked = st()[en]; range.value = st()[sv];
@@ -182,7 +182,7 @@ index 67882f5..b9887cb 100644
        if (document.activeElement !== val) val.value = stFmt(st()[sv]);
        const on = locks().has(b.id); lock.textContent = on ? "🔒" : "🔓"; lock.classList.toggle("on", on); };
      row._sync();
-@@ -8972,7 +8942,7 @@ function studioLuckyCounts() {                     // Roll: 1, 2, 4 ... below th
+@@ -8976,7 +8946,7 @@ function studioLuckyCounts() {                     // Roll: 1, 2, 4 ... below th
    const n = Object.keys(S.st.blocks).length, sel = $("stLuckyCount"), keep = stSaved().luckyCount || sel.value;
    sel.innerHTML = "";
    for (let k = 1; k < n; k *= 2) sel.append(el("option", {value: String(k), text: String(k)}));
@@ -191,7 +191,7 @@ index 67882f5..b9887cb 100644
    sel.value = [...sel.options].some((o) => o.value === keep) ? keep : "all";
  }
  
-@@ -8999,13 +8969,13 @@ function studioFreezeState() {
+@@ -9003,13 +8973,13 @@ function studioFreezeState() {
    const fresh = ids.filter((id) => studioTweaked(id, "p") && !S.st.locks.has(id)).length +
      ids.filter((id) => studioTweaked(id, "d") && !S.st.dlocks.has(id)).length;
    const held = S.st.frozen.size + S.st.dfrozen.size;
@@ -208,7 +208,7 @@ index 67882f5..b9887cb 100644
  }
  
  function studioFreeze(on) {
-@@ -9062,12 +9032,12 @@ function studioCommit() {
+@@ -9066,12 +9036,12 @@ function studioCommit() {
  }
  function studioUndo(redo) {
    const from = redo ? S.st.redo : S.st.hist, to = redo ? S.st.hist : S.st.redo;
@@ -224,7 +224,7 @@ index 67882f5..b9887cb 100644
  }
  
  // ---- masters (Klein): one slider per category, on the primary or the donor ----
-@@ -9129,19 +9099,18 @@ async function studioPresets() {
+@@ -9133,19 +9103,18 @@ async function studioPresets() {
    if (!L) return;
    const user = (await api("/api/studio/presets?family=" + encodeURIComponent(studioPresetKey())).catch(() => ({user: []}))).user;
    sel.innerHTML = "";
@@ -248,7 +248,7 @@ index 67882f5..b9887cb 100644
        $("stPreset").value = "";
        return;
      }
-@@ -9258,19 +9227,19 @@ function studioBulk(kind) {
+@@ -9262,19 +9231,19 @@ function studioBulk(kind) {
  function studioPresetSaveOpen() {
    const host = $("stPresetSaveRow");
    if (host.childNodes.length) { host.innerHTML = ""; return; }
@@ -274,10 +274,10 @@ index 67882f5..b9887cb 100644
  }
  
 diff --git a/src/fizgig/web/static/index.html b/src/fizgig/web/static/index.html
-index 97c4a6d..d9665ed 100644
+index 2d7bd12..1ea6a80 100644
 --- a/src/fizgig/web/static/index.html
 +++ b/src/fizgig/web/static/index.html
-@@ -1228,7 +1130,7 @@
+@@ -1230,7 +1132,7 @@
            <div class="section-card st-needs-lora" id="stMasters" style="display:none">
 -            <div class="card-title">Master controls</div>
 +            <div class="card-title">总控</div>
@@ -289,7 +289,7 @@ index 97c4a6d..d9665ed 100644
 +                <label class="radio-label"><input type="radio" name="stTarget" value="primary" checked> 主 LoRA</label>
 +                <label class="radio-label"><input type="radio" name="stTarget" value="donor" id="stTargetDonor" disabled> 供体</label></div>
                <div id="stMasterRows"></div>
-@@ -1237,22 +1139,22 @@
+@@ -1239,22 +1141,22 @@
            <div class="section-card st-needs-lora">
 -            <div class="st-needs-lora-note">Needs a LoRA: choose one in Setup and press Render to tweak and save it.</div>
 +            <div class="st-needs-lora-note">请先在设置中选择 LoRA，生成后即可调整及保存。</div>
@@ -328,7 +328,7 @@ index 97c4a6d..d9665ed 100644
 +                  <button class="btn btn-sm st-donor-only" data-bulk="donor_on">供体：全部开启</button>
 +                  <button class="btn btn-sm st-donor-only" data-bulk="donor_off">供体：全部关闭</button>
                  </div>
-@@ -1260,17 +1162,17 @@
+@@ -1262,17 +1164,17 @@
                <div class="st-lucky-pill" id="stLuckyPill">
 -                <div class="st-lucky-line"><button class="btn btn-sm" data-bulk="lucky">🎲 I'm feeling lucky</button>
 +                <div class="st-lucky-line"><button class="btn btn-sm" data-bulk="lucky">🎲 随机试试</button>
@@ -358,7 +358,7 @@ index 97c4a6d..d9665ed 100644
 +                  <button class="btn btn-sm" id="stUnfreeze" style="display:none" title="仅解锁由冻结操作锁住的块，保留手动锁定">🔓 解除冻结</button>
 +                  <span class="st-lucky-label" id="stLuckyFree" title="可随机调整的滑块：未冻结、未手动锁定，且在所选 LoRA 中处于开启状态"></span></div>
                </div>
-@@ -1283,9 +1185,9 @@
+@@ -1285,9 +1187,9 @@
            <div class="section-card st-needs-primary st-lora-save">
 -            <div class="card-title">Save</div>
 +            <div class="card-title">保存</div>
@@ -374,7 +374,7 @@ index 97c4a6d..d9665ed 100644
 +                <button class="btn" id="stOutPick" title="选择保存目录，保留输入框中的文件名">文件夹…</button>
 +                <button class="btn btn-primary" id="stSave">保存修正后的 LoRA</button></div>
                <div id="stSaveMsg"></div>
-@@ -1294,10 +1196,10 @@
+@@ -1296,10 +1198,10 @@
            <div class="section-card st-frank-save">
 -            <div class="card-title">Save blend as a new base model</div>
 +            <div class="card-title">将混合结果另存为新的基础模型</div>

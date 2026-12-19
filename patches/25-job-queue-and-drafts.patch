@@ -1,5 +1,5 @@
 diff --git a/src/fizgig/web/static/app.js b/src/fizgig/web/static/app.js
-index 67882f5..b9887cb 100644
+index 8165334..a12de5d 100644
 --- a/src/fizgig/web/static/app.js
 +++ b/src/fizgig/web/static/app.js
 @@ -3077,11 +3066,11 @@ function jobPillShow() {

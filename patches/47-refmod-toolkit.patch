@@ -1,8 +1,8 @@
 diff --git a/src/fizgig/web/static/app.js b/src/fizgig/web/static/app.js
-index 67882f5..b9887cb 100644
+index 8165334..a12de5d 100644
 --- a/src/fizgig/web/static/app.js
 +++ b/src/fizgig/web/static/app.js
-@@ -11325,9 +11294,9 @@ const rmCalcSoon = debounce(rmCalc, 300);
+@@ -11335,9 +11304,9 @@ const rmCalcSoon = debounce(rmCalc, 300);
  async function rmCalc() {
    try { S.rm.calc = await api("/api/refmod/calc", {state: rmState()}); } catch (e) { return; }
    const c = S.rm.calc, cap = S.rm.info.token_cap;
@@ -14,7 +14,7 @@ index 67882f5..b9887cb 100644
    if ($("rmReadout").style.display !== "none") $("rmReadout").textContent = c.readout;
  }
  
-@@ -11360,10 +11329,10 @@ function rmDrawRows() {
+@@ -11370,10 +11339,10 @@ function rmDrawRows() {
    box.innerHTML = "";
    S.rm.rows.forEach((r, i) => {
      const m = S.rm.mods[r.mod];
@@ -27,7 +27,7 @@ index 67882f5..b9887cb 100644
        oninput: () => { r.value = Number(rng.value); num.value = r.value.toFixed(2); rmChanged(); }});
      num.addEventListener("change", () => {
        const v = Number(num.value);
-@@ -11373,25 +11342,25 @@ function rmDrawRows() {
+@@ -11383,25 +11352,25 @@ function rmDrawRows() {
      // the list only offers names matching the box's text, so a click empties it to show every mod (#424);
      // leaving it empty puts the pick back
      const mod = el("input", {type: "text", class: "w-path rm-mod", list: "rmModList", value: r.mod,
@@ -60,7 +60,7 @@ index 67882f5..b9887cb 100644
            if (S.rm.rows.length > 1) S.rm.rows.splice(i, 1);
            else S.rm.rows[0] = {on: true, mod: S.rm.info.none, value: 1, copies: 1};   // the last row empties instead
            rmDrawRows(); rmChanged();
-@@ -11426,7 +11395,7 @@ async function rmLoraInfo(replaceRows) {
+@@ -11436,7 +11405,7 @@ async function rmLoraInfo(replaceRows) {
    if (replaceRows && r.refs && r.refs.length) {   // a ReFLoRA: its own RefMods become the rows
      S.rm.rows = r.refs.slice(0, S.rm.info.max_rows).map((n) => ({on: true, mod: n, value: 1, copies: 1}));
      rmDrawRows();
@@ -69,7 +69,7 @@ index 67882f5..b9887cb 100644
    }
    rmChanged();
  }
-@@ -11437,7 +11406,7 @@ function rmTitles() {
+@@ -11447,7 +11416,7 @@ function rmTitles() {
    const mode = lora ? $("rmCompare").selectedIndex : 0;
    $("rmBaseCap").textContent = [lora ? "LoRA alone (no mod, same seed)" : "No mod (base, same seed)",
      "Mods alone (no LoRA, same seed)", "Neither (base, same seed)"][mode];
@@ -78,7 +78,7 @@ index 67882f5..b9887cb 100644
  }
  
  // curves -----------------------------------------------------------------------------------------------------------
-@@ -11513,7 +11482,7 @@ async function rmGraphs() {
+@@ -11523,7 +11492,7 @@ async function rmGraphs() {
    S.rm.graphs = r.presets;
    rmFill("rmGraph", r.presets.map((p, i) => i), r.presets.map((p) => p.name));
    $("rmGraph").disabled = $("rmGraphUse").disabled = !r.presets.length;
@@ -87,7 +87,7 @@ index 67882f5..b9887cb 100644
  }
  
  // rendering --------------------------------------------------------------------------------------------------------
-@@ -11582,14 +11551,14 @@ async function rmGo(kind) {
+@@ -11592,14 +11561,14 @@ async function rmGo(kind) {
    rmRemember();
    try {
      const r = await api(`/api/refmod/${kind}`, {state: rmState(), sweep: $("rmSweepKind").value});
@@ -105,7 +105,7 @@ index 67882f5..b9887cb 100644
    try { const r = await api(path, body); $("rmActStatus").textContent = say(r); return r; }
    catch (e) { $("rmActStatus").textContent = e.message; return null; }
  }
-@@ -11603,7 +11572,7 @@ async function refmodOpen() {
+@@ -11613,7 +11582,7 @@ async function refmodOpen() {
      S.rm.wired = true;
      try { S.rm.info = await api("/api/refmod/info"); } catch (e) { $("rmStatus").textContent = e.message; return; }
      const I = S.rm.info;
@@ -114,7 +114,7 @@ index 67882f5..b9887cb 100644
      rmFill("rmFamily", I.families.map((f) => f.key), I.families.map((f) => f.name));
      $("rmFamRow").style.display = I.families.length > 1 ? "" : "none";
      rmFill("rmModel", I.models); rmFill("rmBase", I.bases);
-@@ -11655,14 +11624,14 @@ function rmWire() {
+@@ -11665,14 +11634,14 @@ function rmWire() {
    $("rmHints").addEventListener("click", async () => {
      await rmCalc();
      const h = S.rm.calc.hints, cur = $("rmPrompt").value.trim();
@@ -131,7 +131,7 @@ index 67882f5..b9887cb 100644
      const labels = lines.map((l) => l.split(" = ")[0]).join(", "), cur = $("rmPrompt").value.trim();
      if (!cur.includes(labels)) $("rmPrompt").value = cur ? `${cur}, ${labels}` : labels;
      rmChanged();
-@@ -11672,7 +11641,7 @@ function rmWire() {
+@@ -11682,7 +11651,7 @@ function rmWire() {
    $("rmCancel").addEventListener("click", () => api("/api/refmod/cancel", {}).then(rmPollStart).catch(() => {}));
    $("rmUnload").addEventListener("click", async () => {
      await api("/api/studio/reset", {}).catch(() => {});   // the shared GPU worker quits (Studio's Unload)
@@ -140,7 +140,7 @@ index 67882f5..b9887cb 100644
    });
    playTogether($("rmPlayBothBtn"), () => ["rmTweakVid", "rmBaseVid"]);
    // curve presets and the pack's graph presets
-@@ -11693,13 +11662,13 @@ function rmWire() {
+@@ -11703,13 +11672,13 @@ function rmWire() {
      let r;
      try {
        r = await api("/api/refmod/curve_save", {name, state: rmState()});
@@ -157,7 +157,7 @@ index 67882f5..b9887cb 100644
      const r = await api("/api/refmod/curve_delete", {name}).catch((e) => ({error: e.message}));
      if (r.presets) rmPresets(r.presets);
    });
-@@ -11707,7 +11676,7 @@ function rmWire() {
+@@ -11717,7 +11686,7 @@ function rmWire() {
      const p = (S.rm.graphs || [])[Number($("rmGraph").value)];
      if (!p) return;
      rmSetCurve("Fc", p.curve); rmChanged();
@@ -166,7 +166,7 @@ index 67882f5..b9887cb 100644
    });
    $("rmGraphImport").addEventListener("click", () => {     // a graph preset from anywhere (the desktop's Import…)
      const folder = $("rmFolder").value.trim();
-@@ -11715,7 +11684,7 @@ function rmWire() {
+@@ -11725,7 +11694,7 @@ function rmWire() {
        try {
          const r = await api("/api/refmod/graph", {path: p});
          rmSetCurve("Fc", r.curve); rmChanged();
@@ -175,7 +175,7 @@ index 67882f5..b9887cb 100644
        } catch (e) { $("rmStatus").textContent = e.message; }
      });
    });
-@@ -11734,13 +11703,13 @@ function rmWire() {
+@@ -11744,13 +11713,13 @@ function rmWire() {
      $("rmReadout").style.display = $("rmReadoutCopy").style.display = show ? "" : "none";
    });
    $("rmReadoutCopy").addEventListener("click", async () => {
@@ -192,7 +192,7 @@ index 67882f5..b9887cb 100644
      if (r && r.setups) { rmPresets(null, r.setups); $("rmSetup").value = r.name; }
    });
    $("rmSetupLoad").addEventListener("click", async () => {
-@@ -11754,7 +11723,7 @@ function rmWire() {
+@@ -11764,7 +11733,7 @@ function rmWire() {
    });
    $("rmBake").addEventListener("click", async () => {
      const row = $("rmBakeRow").value;
@@ -201,7 +201,7 @@ index 67882f5..b9887cb 100644
      const r = await rmAct("/api/refmod/bake", {state: rmState(), row: Number(row), name: $("rmBakeName").value.trim()}, (x) => x.message);
      if (r) rmRescan(true);
    });
-@@ -11797,7 +11766,7 @@ function clipLoopInit() {
+@@ -11807,7 +11776,7 @@ function clipLoopInit() {
  
  function playTogether(btn, ids) {
    const media = () => ids().map((id) => $(id)).filter((m) => m && m.getAttribute("src"));
@@ -211,10 +211,10 @@ index 67882f5..b9887cb 100644
      const ms = media();
      if (ms.some((m) => !m.paused)) { ms.forEach((m) => m.pause()); return label(); }
 diff --git a/src/fizgig/web/static/index.html b/src/fizgig/web/static/index.html
-index 97c4a6d..d9665ed 100644
+index 2d7bd12..1ea6a80 100644
 --- a/src/fizgig/web/static/index.html
 +++ b/src/fizgig/web/static/index.html
-@@ -1639,27 +1516,23 @@
+@@ -1641,27 +1518,23 @@
            <div class="tab-banner">
 -            <h1>RefMod Toolkit</h1>
 -            <p>Try RefMods and ReFLoRAs before ComfyUI: a still or a short clip with them and without them, side by side
@@ -259,7 +259,7 @@ index 97c4a6d..d9665ed 100644
 +                placeholder="可选">
 +                <button class="btn" id="rmLoraPick">选择…</button><button class="btn" id="rmLoraClear">清空</button></div>
                <div class="field-hint rm-hint rm-accent" id="rmLoraInfo"></div>
-@@ -1668,7 +1541,6 @@
+@@ -1670,7 +1543,6 @@
            <div class="section-card">
 -            <div class="card-title"><span>Mods</span><span class="rm-tokens" id="rmTokens"
 -              title="Reference tokens the model attends to on every step: each mod's T × (H/2) × (W/2), times its copies. The pack caps a mod at 5 120; a bundle well over that slows every step and starves the prompt.">Tokens: 0</span></div>
@@ -271,12 +271,12 @@ index 97c4a6d..d9665ed 100644
 +            <div class="card-desc">每行一个 Mod，取消勾选即可排除。 <b>强度</b>：0 为关闭，1 为原始强度。
 +              <b>副本数</b>：增加副本会加强影响，每份都增加 token 数。另加一行可同时比较两个 Mod，相当于 ComfyUI 中使用两个加载槽。不会修改 Mod 文件。</div>
              <div class="card-content">
-@@ -1676,3 +1548,3 @@
+@@ -1678,3 +1550,3 @@
                <div id="rmRows"></div>
 -              <div class="field-row"><button class="btn" id="rmAddRow">+ Add a mod row</button></div>
 +              <div class="field-row"><button class="btn" id="rmAddRow">+ 添加一行 Mod</button></div>
              </div>
-@@ -1680,40 +1552,33 @@
+@@ -1682,40 +1554,33 @@
            <div class="section-card">
 -            <div class="card-title"><span>Apply</span></div>
 -            <div class="card-desc">How the mods are applied while the picture renders - each control is a setting on the
@@ -342,7 +342,7 @@ index 97c4a6d..d9665ed 100644
 +                <button class="btn btn-sm" id="rmGraphUse">用于过渡</button>
 +                <button class="btn btn-sm" id="rmGraphImport" title="可导入其他位置的工作流预设，即插件 Apply 节点保存的 PNG 或 JSON。">导入…</button><span class="field-hint" id="rmGraphNote"></span></div>
              </div>
-@@ -1721,29 +1586,28 @@
+@@ -1723,29 +1588,28 @@
            <div class="section-card">
 -            <div class="card-title"><span>Render</span></div>
 -            <div class="card-desc">The left picture is your setup; the right is the same seed without it (rendered once and
@@ -392,7 +392,7 @@ index 97c4a6d..d9665ed 100644
 +                <span class="field-hint">每段</span><select id="rmSweepKind" class="w-combo st-small-select"></select></div>
 +              <div class="field-row"><span class="rm-status" id="rmStatus">设置 Mod 后点击生成。</span></div>
                <div class="run-bar"><span id="rmBar" style="width:0"></span></div>
-@@ -1751,11 +1615,11 @@
+@@ -1753,11 +1617,11 @@
                  <figure class="gallery-item st-pane"><img id="rmTweak" alt=""><video id="rmTweakVid" controls loop muted playsinline preload="auto" style="display:none"></video>
 -                  <figcaption id="rmTweakCap">With mods</figcaption></figure>
 +                  <figcaption id="rmTweakCap">启用 Mod</figcaption></figure>
@@ -410,12 +410,12 @@ index 97c4a6d..d9665ed 100644
 +                <div class="rm-sub">参数对比 <span class="field-hint" id="rmSweepName"></span>
 +                  <button class="btn btn-sm" id="rmStrip">💾 保存对比条</button></div>
                  <div class="rm-strip" id="rmChips"></div>
-@@ -1763,3 +1627,3 @@
+@@ -1765,3 +1629,3 @@
                <div id="rmHistBox" style="display:none">
 -                <div class="rm-sub">History <span class="field-hint">(last 12 - click one to put it back on the left)</span></div>
 +                <div class="rm-sub">历史权重 <span class="field-hint">（最近 12 项，点击恢复到左侧）</span></div>
                  <div class="rm-strip" id="rmHist"></div>
-@@ -1769,26 +1633,22 @@
+@@ -1771,26 +1635,22 @@
            <div class="section-card">
 -            <div class="card-title"><span>Actions</span></div>
 -            <div class="card-desc">Take the result to ComfyUI. <b>ComfyUI settings</b>: the node values that give the same

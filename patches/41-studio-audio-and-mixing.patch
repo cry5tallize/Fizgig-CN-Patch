@@ -1,8 +1,8 @@
 diff --git a/src/fizgig/web/static/app.js b/src/fizgig/web/static/app.js
-index 67882f5..b9887cb 100644
+index 8165334..a12de5d 100644
 --- a/src/fizgig/web/static/app.js
 +++ b/src/fizgig/web/static/app.js
-@@ -7690,8 +7668,8 @@ function songDrop(side) {                           // a side not rendered this
+@@ -7694,8 +7672,8 @@ function songDrop(side) {                           // a side not rendered this
    songMark(); songDraw();
  }
  function songPlay(side, at) {
@@ -13,7 +13,7 @@ index 67882f5..b9887cb 100644
    let pos = at ?? songNow();
    const [a, b] = songSpan(), d = songDur(side) || Infinity;
    if ($("stSongLoop").checked && S.st.region && !(pos >= a && pos < b - 0.05)) pos = a;   // outside the section: its start
-@@ -7723,7 +7701,7 @@ function songMark() {
+@@ -7727,7 +7705,7 @@ function songMark() {
      b.disabled = !songHas(s);
    }
    const any = Object.keys(SONG_SIDES).some(songHas);
@@ -22,7 +22,7 @@ index 67882f5..b9887cb 100644
    $("stSongPause").disabled = !any;
    const t = S.song.src.tweaked;
    $("stSongSave").style.pointerEvents = t ? "" : "none";
-@@ -7891,29 +7869,29 @@ function wireSong() {
+@@ -7895,29 +7873,29 @@ function wireSong() {
  
  function studioRecordButton(input, set) {
    // a take from this device's microphone (the browser's), the Length long, sent to the Fizgig machine
@@ -59,7 +59,7 @@ index 67882f5..b9887cb 100644
      rec.start(); setTimeout(() => rec.state !== "inactive" && rec.stop(), secs * 1000);
    });
    return btn;
-@@ -7925,12 +7903,12 @@ function wireStudioAce() {
+@@ -7929,12 +7907,12 @@ function wireStudioAce() {
      $(id).addEventListener("change", change);
    for (const id of ["stPbBlend"]) $(id).addEventListener("input", studioAceLayout);
    // typed text and new files render on Render, as the prompt does
@@ -74,7 +74,7 @@ index 67882f5..b9887cb 100644
        up.btn, studioRecordButton(input, set), up.status);
    }
    $("stTweak").addEventListener("click", (e) => { if (S.st.layout && S.st.layout.kind === "audio") e.stopPropagation(); });  // no viewer for a waveform
-@@ -7973,7 +7951,7 @@ function studioEq(role, on, restore = true) {
+@@ -7977,7 +7955,7 @@ function studioEq(role, on, restore = true) {
    const [pathId, pickId, scaleId, btnId] = ST_EQ_ROWS[role];
    const L = S.st.layout;
    if (on) {
@@ -83,7 +83,7 @@ index 67882f5..b9887cb 100644
      S.st.eqSaved[role] = [$(pathId).value, $(scaleId).value];
      $(pathId).value = L.model_eq; $(scaleId).value = "1";
    }
-@@ -7981,8 +7959,8 @@ function studioEq(role, on, restore = true) {
+@@ -7985,8 +7963,8 @@ function studioEq(role, on, restore = true) {
    for (const id of [pathId, pickId, scaleId]) $(id).disabled = on;
    $(btnId).classList.toggle("btn-primary", on);
    if (on) {
@@ -94,7 +94,7 @@ index 67882f5..b9887cb 100644
      else if (S.st.ready) api("/api/studio/donor", {path: L.model_eq}).then(studioPoll).catch((e) => { $("stStatus").textContent = e.message; });
      stRemember();
      return;
-@@ -7993,8 +7971,8 @@ function studioEq(role, on, restore = true) {
+@@ -7997,8 +7975,8 @@ function studioEq(role, on, restore = true) {
    $(scaleId).value = prevScale || "1";
    if (role === "primary") {
      $(pathId).value = prev;
@@ -105,7 +105,7 @@ index 67882f5..b9887cb 100644
    } else {
      $(pathId).value = prev;
      if (S.st.ready) api("/api/studio/donor", {path: prev}).then(() => { studioPoll(); studioPending(); });
-@@ -8040,9 +8018,9 @@ function studioMixLayout() {
+@@ -8044,9 +8022,9 @@ function studioMixLayout() {
      for (const id of [p + "Upto", p + "Hist"]) $(id).disabled = !on || eps.length < 2;
      $(p + "Upto").max = Math.max(1, eps.length - 1);
      const i = Math.max(0, Math.min(eps.length - 1, parseInt($(p + "Upto").value, 10) || 0));
@@ -117,7 +117,7 @@ index 67882f5..b9887cb 100644
    }
  }
  
-@@ -8051,14 +8029,14 @@ async function studioMixEpochs(role) {
+@@ -8055,14 +8033,14 @@ async function studioMixEpochs(role) {
    const path = (role === "primary" ? $("stPrimary") : $("stDonor")).value.trim();
    const info = role === "primary" ? "stMixInfo" : "stDmixInfo";
    if (!S.st.ready || (role === "donor" && !S.st.donor)) {
@@ -135,7 +135,7 @@ index 67882f5..b9887cb 100644
      return false;
    }
    const st = role === "primary" ? S.st.mix : S.st.dmix, p = role === "primary" ? "stMix" : "stDmix";
-@@ -8079,8 +8057,8 @@ function studioMixRows() {
+@@ -8083,8 +8061,8 @@ function studioMixRows() {
      range.addEventListener("change", () => { S.st.mix.rows[i][1] = snap05(range.value); studioPending(); });
      host.append(el("div", {class: "field-row"}, el("span", {class: "field-label"}), el("div", {class: "st-mixrow"},
        el("span", {class: "st-mixname", title: path, text: (i === 0 ? "★ " : "") + name}), range, val,
@@ -146,7 +146,7 @@ index 67882f5..b9887cb 100644
            S.st.mix.rows.splice(i, 1); studioMixRows(); studioPending(); }}))));
    });
  }
-@@ -8089,7 +8067,7 @@ async function studioMixMode(mode) {
+@@ -8093,7 +8071,7 @@ async function studioMixMode(mode) {
    const m = S.st.mix;
    if (mode !== "off" && !S.st.ready) {
      document.querySelector('input[name="stMixMode"][value="off"]').checked = true;
@@ -155,7 +155,7 @@ index 67882f5..b9887cb 100644
      return;
    }
    m.mode = mode;
-@@ -8101,7 +8079,7 @@ async function studioMixMode(mode) {
+@@ -8105,7 +8083,7 @@ async function studioMixMode(mode) {
      if (!m.rows.length || m.rows[0][0] !== prim) m.rows = [[prim, 1.0]];
      studioMixRows();
    }
@@ -164,7 +164,7 @@ index 67882f5..b9887cb 100644
    studioMixLayout();
    studioPending();
  }
-@@ -8128,7 +8106,7 @@ function wireStudioMix() {
+@@ -8132,7 +8110,7 @@ function wireStudioMix() {
    $("stDmixOn").addEventListener("change", async () => {
      S.st.dmix.on = $("stDmixOn").checked;
      if (S.st.dmix.on && !(await studioMixEpochs("donor"))) { S.st.dmix.on = false; $("stDmixOn").checked = false; }
@@ -173,7 +173,7 @@ index 67882f5..b9887cb 100644
      studioMixLayout(); studioPending();
    });
    $("stMixAdd").addEventListener("click", () => pick($("stPrimary").value.trim(), false, async (p) => {
-@@ -8136,7 +8114,7 @@ function wireStudioMix() {
+@@ -8140,7 +8118,7 @@ function wireStudioMix() {
      try {
        const f = await api(`/api/studio/lorafamily?path=${encodeURIComponent(p)}`);
        if (f.key && S.st.layout && f.key !== S.st.layout.key) {
@@ -182,7 +182,7 @@ index 67882f5..b9887cb 100644
          return;
        }
      } catch (e) { /* unreadable: the render says so */ }
-@@ -8155,24 +8133,16 @@ function studioMetricsShow() {
+@@ -8159,24 +8137,16 @@ function studioMetricsShow() {
    const L = S.st.layout, on = !!L && L.kind !== "audio" && studioPanes() === "both" && !S.st.noBase && !S.st.noTweak;
    $("stMetrics").style.display = on ? "" : "none";
    const ref = (stSaved().metricsRef) || "";
@@ -214,7 +214,7 @@ index 67882f5..b9887cb 100644
  
  function stMapPrefs() { try { return JSON.parse(localStorage.getItem("fizgig.stmap") || "{}"); } catch (e) { return {}; } }
  function stMapSave(p) { try { localStorage.setItem("fizgig.stmap", JSON.stringify({...stMapPrefs(), ...p})); } catch (e) { /* private */ } }
-@@ -8206,7 +8176,7 @@ function stMapChips() {
+@@ -8210,7 +8180,7 @@ function stMapChips() {
      if (!v) { $("stMapCanvas").style.display = "none"; stMapNote(""); return; }
      if (v === "tweak" && S.st.same) {            // nothing moved: nothing to calculate
        $("stMapCanvas").style.display = "none";
@@ -223,7 +223,7 @@ index 67882f5..b9887cb 100644
        return;
      }
      if (!m.data || m.data.gen !== S.st.shown || (v === "blocks" && !m.data.with_blocks)) studioMapRequest(); else stMapDraw();
-@@ -8214,7 +8184,7 @@ function stMapChips() {
+@@ -8218,7 +8188,7 @@ function stMapChips() {
    const groups = (m.data && m.data.groups) || [];
    if (m.kind === "blocks") {                    // a button per group, the first one chosen
      if (!groups.includes(m.group)) m.group = groups[0] || "";
@@ -232,7 +232,7 @@ index 67882f5..b9887cb 100644
    } else {
      $("stMapLevels").replaceChildren(...row(ST_MAP_LEVELS, m.level, (v) => { m.level = v; stMapSave({level: v}); stMapDraw(); }));
    }
-@@ -8225,7 +8195,7 @@ function stMapChips() {
+@@ -8229,7 +8199,7 @@ function stMapChips() {
  }
  
  function stMapNote(text) {                     // the notice under the controls (empty: hidden)
@@ -241,7 +241,7 @@ index 67882f5..b9887cb 100644
    $("stMapSay").style.display = text ? "" : "none";
  }
  
-@@ -8237,7 +8207,7 @@ async function studioMapRequest() {
+@@ -8241,7 +8211,7 @@ async function studioMapRequest() {
    const want = (m.want = (m.want || 0) + 1);
    const busy = (on) => {                        // a pill by the title, a badge on the picture, the Show button
      $("stMapGo").disabled = on;
@@ -250,7 +250,7 @@ index 67882f5..b9887cb 100644
      $("stMapPill").style.display = $("stMapBadge").style.display = on ? "" : "none";
    };
    busy(true);
-@@ -8269,10 +8239,10 @@ function studioMapsAfterRender(same) {
+@@ -8273,10 +8243,10 @@ function studioMapsAfterRender(same) {
    if (!m) return;
    m.data = null;
    $("stMapCanvas").style.display = "none";
@@ -263,7 +263,7 @@ index 67882f5..b9887cb 100644
      return;
    }
    if (m.kind) studioMapRequest();
-@@ -8306,7 +8276,7 @@ function stMapGrid() {                          // the chosen kind at the chosen
+@@ -8310,7 +8280,7 @@ function stMapGrid() {                          // the chosen kind at the chosen
  function stMapDraw() {
    try { stMapDrawNow(); } catch (e) {          // never leave an old map on screen
      $("stMapCanvas").style.display = "none";
@@ -272,7 +272,7 @@ index 67882f5..b9887cb 100644
    }
  }
  
-@@ -8316,10 +8286,10 @@ function stMapDrawNow() {
+@@ -8320,10 +8290,10 @@ function stMapDrawNow() {
    const g = stMapGrid();
    if (!g) {
      cv.style.display = "none";
@@ -287,7 +287,7 @@ index 67882f5..b9887cb 100644
      return;
    }
    stMapNote("");                                 // the explanation sits under the buttons (stMapKindSay)
-@@ -8369,7 +8339,7 @@ async function studioMetrics() {
+@@ -8373,7 +8343,7 @@ async function studioMetrics() {
      const lb = m.like_base * 100, lt = m.like_tweak * 100, d = lt - lb;
      put("like", `Face likeness ${lb.toFixed(0)}% ${d > 0.5 ? "▲" : d < -0.5 ? "▼" : "→"} ${lt.toFixed(0)}%`, d > 0.5 ? "good" : d < -0.5 ? "bad" : "");
    }
@@ -297,10 +297,10 @@ index 67882f5..b9887cb 100644
    const td = (m.texture_tweak - m.texture_base) / Math.max(m.texture_base, 1e-6);
    put("tex", `Detail ${m.texture_base.toFixed(0)} → ${m.texture_tweak.toFixed(0)}`, Math.abs(td) > 0.10 ? "warm" : "");
 diff --git a/src/fizgig/web/static/index.html b/src/fizgig/web/static/index.html
-index 97c4a6d..d9665ed 100644
+index 2d7bd12..1ea6a80 100644
 --- a/src/fizgig/web/static/index.html
 +++ b/src/fizgig/web/static/index.html
-@@ -958,34 +863,34 @@
+@@ -960,34 +865,34 @@
                </div>
 -              <div class="field-row"><span class="field-label">Prompt:</span>
 -                <textarea id="stPrompt" rows="2" spellcheck="false" placeholder="Include the LoRA's trigger word"></textarea></div>
@@ -355,7 +355,7 @@ index 97c4a6d..d9665ed 100644
 +                    <span class="st-inline" title="越低越贴合周围音乐，接合更平缓；越高越自由，过渡越短。0.5 是 ACE-Step 默认值。选段之外的声音完全不变。">
 +                      <span class="field-hint">强度</span><input type="range" id="stSrcStrength" min="0" max="1" step="0.05" value="0.5">
                        <span class="field-hint" id="stSrcRepNote"></span></span></div>
-@@ -993,52 +898,51 @@
+@@ -995,52 +900,51 @@
                  <div id="stSndRows" style="display:none">
 -                  <div class="field-row"><span class="field-label">Sound like:</span>
 -                    <input type="text" id="stSndPath" class="w-path" placeholder="a recording"><span id="stSndBtns"></span></div>

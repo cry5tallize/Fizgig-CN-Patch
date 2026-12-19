@@ -1,8 +1,8 @@
 diff --git a/src/fizgig/web/static/app.js b/src/fizgig/web/static/app.js
-index 67882f5..b9887cb 100644
+index 8165334..a12de5d 100644
 --- a/src/fizgig/web/static/app.js
 +++ b/src/fizgig/web/static/app.js
-@@ -10360,9 +10327,9 @@ function capAddLineSet(on) {
+@@ -10365,9 +10332,9 @@ function capAddLineSet(on) {
  function capJobButtons() {
    const c = S.ctx || {};
    const job = c.kind === "capjob";
@@ -15,7 +15,7 @@ index 67882f5..b9887cb 100644
    if (S._capJobShown !== (job ? c.id : "")) { S._capJobShown = job ? c.id : ""; pollCaptions(); }   // Caption All's state
  }
  // the chosen captioner's description (fizgig/captioners/registry.py), and whether it follows an instruction
-@@ -10507,7 +10474,7 @@ function capOwnRows() {                          // Length with the captioner's
+@@ -10513,7 +10480,7 @@ function capOwnRows() {                          // Length with the captioner's
    $("capLengthRow").style.display = on && capType() ? "" : "none";
    $("capExtrasBox").style.display = on && (d.prompt_extras || []).length ? "" : "none";
    // its own types aren't edited in place: Edit instructions copies one into Custom... to change it
@@ -24,7 +24,7 @@ index 67882f5..b9887cb 100644
    capSentShow();
  }
  
-@@ -10519,7 +10486,7 @@ function fillTasks(want) {
+@@ -10525,7 +10492,7 @@ function fillTasks(want) {
    for (const l of labels) task.append(el("option", {value: l, text: l}));
    const own = (d.prompt_types || []).map((t) => t[0]);       // the captioner's own types, under a divider
    if (own.length) {
@@ -33,7 +33,7 @@ index 67882f5..b9887cb 100644
      for (const l of own) g.append(el("option", {value: l, text: l}));
      task.append(g);
    }
-@@ -10558,15 +10525,13 @@ function openInstr() {
+@@ -10565,15 +10532,13 @@ function openInstr() {
    $("capInstr").value = t.instruction;
    // every captioner that follows instructions (Qwen3-VL, JoyCaption) is told the same text for a task: name the one
    // picked. With extra options (JoyCaption) this is only the first part of what it's told - say so, and where the rest is
@@ -55,7 +55,7 @@ index 67882f5..b9887cb 100644
    $("capInstrStatus").textContent = "";
  }
  
-@@ -10578,18 +10543,18 @@ async function saveInstr(text) {
+@@ -10585,18 +10550,18 @@ async function saveInstr(text) {
    $("capTask").value = keep;
    openInstr();
    capSentShow();                                   // the "It's told" line follows the saved text
@@ -77,7 +77,7 @@ index 67882f5..b9887cb 100644
        ...sets.map((n) => el("option", {value: n, text: n})));
      pick.value = sets.includes(name) ? name : "";
      chosen();
-@@ -10600,13 +10565,13 @@ function capInstrSetsBar() {
+@@ -10607,13 +10572,13 @@ function capInstrSetsBar() {
      const note = el("span", {class: "field-hint"});
      const run = async (overwrite) => {
        const n = name.value.trim();
@@ -95,7 +95,7 @@ index 67882f5..b9887cb 100644
            return;
          }
          fill(d.sets, n); ask.replaceChildren();
-@@ -10614,43 +10579,43 @@ function capInstrSetsBar() {
+@@ -10621,43 +10586,43 @@ function capInstrSetsBar() {
      };
      name.addEventListener("keydown", (e) => { if (e.key === "Enter") run(false); });
      ask.replaceChildren(el("div", {class: "field-row"}, name,
@@ -155,7 +155,7 @@ index 67882f5..b9887cb 100644
      pick, load, saveAs, ren, del, msg), ask);
  }
  
-@@ -10710,7 +10675,7 @@ async function captionsLive() {
+@@ -10719,7 +10684,7 @@ async function captionsLive() {
      if (pic && pic.cap && pic.cap.ta === ta && $("lightbox").style.display !== "none" &&
          !big.contains(document.activeElement) && big.value === (it.caption ?? "")) {
        big.value = n.caption ?? "";                 // the line editor fits its lines itself
@@ -164,7 +164,7 @@ index 67882f5..b9887cb 100644
      }
      it.caption = n.caption;
      if (ta) { ta.value = n.caption ?? ""; if (ta.tagName === "TEXTAREA") fitText(ta); }
-@@ -10758,7 +10723,7 @@ function captionModelsChanged() {
+@@ -10767,7 +10732,7 @@ function captionModelsChanged() {
  async function loadCaptions() {
    if (!S.cap.opts || S.cap.optsFamily !== S.family) {        // a model change can bring the song card
      await loadCaptionOptions().catch((e) => {        // said, and asked again next time the tab opens
@@ -173,7 +173,7 @@ index 67882f5..b9887cb 100644
      S.cap.optsFamily = S.family;
    }
    pollCaptions();
-@@ -10768,8 +10733,8 @@ async function loadCaptions() {
+@@ -10777,8 +10742,8 @@ async function loadCaptions() {
    $("dsZip").href = zipUrl(false); $("dsZipCaps").href = zipUrl(true);
    for (const id of ["dsZip", "dsZipCaps"]) $(id).style.display = S.imageFolder ? "" : "none";
    $("capFolder").textContent = (S.imageFolder ? `Folder: ${S.imageFolder}  (set on the Start tab)` :
@@ -184,7 +184,7 @@ index 67882f5..b9887cb 100644
    const ext = $("captionExt").value.trim() || ".txt";
    const r = await api(`/api/captions?folder=${encodeURIComponent(capFolder())}` +
      `&ext=${encodeURIComponent(ext)}&family=${encodeURIComponent(S.family || "")}`);
-@@ -10791,7 +10756,7 @@ function capLossFilterFill() {
+@@ -10800,7 +10765,7 @@ function capLossFilterFill() {
      if (v) counts[v.verdict || "mid"] = (counts[v.verdict || "mid"] || 0) + 1;
    }
    const names = {mid: "normal"};
@@ -193,7 +193,7 @@ index 67882f5..b9887cb 100644
      ...IL_ORDER.filter((k) => counts[k]).map((k) => el("option", {value: k, text: `${names[k] || k} (${counts[k]})`})));
    sel.disabled = !Object.keys(counts).length;
    sel.value = counts[was] ? was : "";
-@@ -10808,15 +10773,15 @@ function capLossTag(it) {
+@@ -10817,15 +10782,15 @@ function capLossTag(it) {
    if (!v) return null;
    const [col, say] = IL_VERDICTS[v.verdict] || IL_VERDICTS.mid;
    const run = L.run || {};
@@ -214,7 +214,7 @@ index 67882f5..b9887cb 100644
  }
  // a pill's words on hover: one box for the page, placed under the pill (above it near the window's foot) and kept
  // inside the window, so no card edge cuts it off
-@@ -10840,7 +10805,7 @@ function capSavedSay(r, it) {
+@@ -10849,7 +10814,7 @@ function capSavedSay(r, it) {
      if (v) v.queued = true;
      return `Saved · trains from the next epoch of ${r.queued}`;
    }
@@ -223,7 +223,7 @@ index 67882f5..b9887cb 100644
  }
  
  function renderCaptions() {
-@@ -10890,7 +10855,7 @@ function renderCaptions() {
+@@ -10899,7 +10864,7 @@ function renderCaptions() {
        it.caption = ta.value;
        status.textContent = capSavedSay(r, it);
      };
@@ -232,7 +232,7 @@ index 67882f5..b9887cb 100644
      const kind = it.name.split(".").pop().toLowerCase();
      const isAudio = ["wav", "mp3", "flac", "m4a"].includes(kind);
      const trainsPictures = !S.fam || !S.fam.media || S.fam.media.includes("photo") || kind === "mp4";
-@@ -10902,10 +10867,9 @@ function renderCaptions() {
+@@ -10911,10 +10876,9 @@ function renderCaptions() {
          add_line: $("capAddLine").checked, first_line: capMulti() && capLines(ta.value) > 1}));
        if (r && r.error) say(r.error);
      };
@@ -246,7 +246,7 @@ index 67882f5..b9887cb 100644
      // a clip with its sound (not Gizmo's _mute): Whisper its speech onto the caption, "... saying "words""
      const speechRun = kind === "mp4" && !/_mute$/i.test(it.name.replace(/\.[^.]+$/, "")) ? async (say = (t) => { status.textContent = t; }) => {
        say("Transcribing… (the first time downloads Whisper, ~300 MB)");
-@@ -10919,32 +10883,32 @@ function renderCaptions() {
+@@ -10928,32 +10892,32 @@ function renderCaptions() {
          return ta.value;
        } catch (e) { say(e.message); }
      } : null;
@@ -291,7 +291,7 @@ index 67882f5..b9887cb 100644
        capLossTag(it), ta,
        el("div", {class: "field-row"}, save, recap, speech, maskBtn, remove, status)));
      host.append(card);
-@@ -11006,9 +10970,8 @@ const capHlPlace = (ta) => {
+@@ -11015,9 +10979,8 @@ const capHlPlace = (ta) => {
  function captionLines(text, extra = "") {
    const list = el("div", {class: "prompt-lines caption-lines" + (extra ? " " + extra : "")});
    const boxes = () => [...list.querySelectorAll("textarea")];
@@ -303,7 +303,7 @@ index 67882f5..b9887cb 100644
    const renumber = () => {
      list.querySelectorAll(".prompt-num").forEach((n, i) => { n.textContent = i + 1; });
      list.classList.toggle("several", boxes().length > 1);
-@@ -11021,7 +10984,7 @@ function captionLines(text, extra = "") {
+@@ -11030,7 +10993,7 @@ function captionLines(text, extra = "") {
      changed();
    });
    function line(t, after) {
@@ -312,7 +312,7 @@ index 67882f5..b9887cb 100644
      box.value = t;
      const item = el("div", {class: "prompt-line"}, el("span", {class: "prompt-num"}), box);
      // a caption line follows its text both ways: deleting shrinks it at once (the document's listener only grows)
-@@ -11082,16 +11045,16 @@ function capLinesWarn() {
+@@ -11091,16 +11054,16 @@ function capLinesWarn() {
  // the table view: one row a file, sorted by a click on a column's head (again: the other way)
  const capWords = (i) => (i.caption || "").trim() ? (i.caption || "").trim().split(/\s+/).length : 0;
  const CAP_COLS = [
@@ -335,7 +335,7 @@ index 67882f5..b9887cb 100644
      onclick: () => { S.cap.tsort = {key: c.key, dir: ts.key === c.key ? -ts.dir : 1}; S.cap.page = 0; renderCaptions(); }})));
    const rows = items.map((it) => {
      const ta = captionLines(it.caption ?? "", "cap-cell-text");
-@@ -11107,10 +11070,10 @@ function captionsTable(items, ext) {
+@@ -11116,10 +11079,10 @@ function captionsTable(items, ext) {
      const thumb = it.size ? el("img", {class: "cap-thumb", loading: "lazy",
        src: `/api/thumb?path=${encodeURIComponent(it.path)}&t=${encodeURIComponent(TOKEN)}`}) : el("span", {text: ""});
      return el("tr", {}, el("td", {}, thumb), el("td", {class: "cap-name", text: mediaLabel(it) +
@@ -348,7 +348,7 @@ index 67882f5..b9887cb 100644
    });
    return el("table", {class: "captions-table"}, head, ...rows);
  }
-@@ -11122,8 +11085,8 @@ async function addText(apply) {
+@@ -11131,8 +11094,8 @@ async function addText(apply) {
        end: $("frEnd").value, trigger: $("capTrigger").value, apply, ext: capExt(),
        each_line: $("frEachLine").checked});
      host.innerHTML = "";
@@ -359,7 +359,7 @@ index 67882f5..b9887cb 100644
      if (!apply) for (const c of r.changes.slice(0, 100)) host.append(el("div", {class: "checkpoint-row"},
        el("span", {class: "checkpoint-name", text: c.name}),
        el("span", {class: "field-hint", text: "Before: " + c.old}), el("span", {class: "field-hint", text: "After: " + c.new})));
-@@ -11137,15 +11100,15 @@ async function capRemove(it, card, status) {
+@@ -11146,15 +11109,15 @@ async function capRemove(it, card, status) {
    try {
      const r = await api("/api/captions/remove", {folder, name: it.name, ext: $("captionExt").value.trim() || ".txt"});
      S.cap.items = S.cap.items.filter((x) => x !== it);
@@ -378,7 +378,7 @@ index 67882f5..b9887cb 100644
      return true;
    } catch (e) { status.textContent = e.message; return false; }
  }
-@@ -11156,8 +11119,8 @@ async function findReplace(apply) {
+@@ -11165,8 +11128,8 @@ async function findReplace(apply) {
      const r = await api("/api/captions/replace", {family: S.family, folder: capFolder(), find: $("frFind").value,
        replace: $("frReplace").value, apply, ext: capExt()});
      host.innerHTML = "";
@@ -389,7 +389,7 @@ index 67882f5..b9887cb 100644
      if (!apply) for (const c of r.changes.slice(0, 100)) host.append(el("div", {class: "checkpoint-row"},
        el("span", {class: "checkpoint-name", text: c.name}),
        el("span", {class: "field-hint", text: "Before: " + c.old}), el("span", {class: "field-hint", text: "After: " + c.new})));
-@@ -11232,11 +11195,11 @@ function wireCaptions() {
+@@ -11242,11 +11205,11 @@ function wireCaptions() {
    });
    $("capStatic").addEventListener("click", async () => {
      const r = await capRun("/api/captions/static", capJobBody());
@@ -403,7 +403,7 @@ index 67882f5..b9887cb 100644
    });
    $("capTranslate").addEventListener("click", () =>
      capRun("/api/captions/translate", capJobBody({skip_existing: $("capSkipCjk").checked})));
-@@ -11252,7 +11215,13 @@ function wireCaptions() {
+@@ -11262,7 +11225,13 @@ function wireCaptions() {
    $("capLossFilter").addEventListener("change", () => { S.cap.page = 0; renderCaptions(); });
    $("captionsGrid").addEventListener("mouseover", capLossTip);       // a loss-watch pill's words, on hover
    $("captionsGrid").addEventListener("mouseleave", capLossTip);
@@ -419,7 +419,7 @@ index 67882f5..b9887cb 100644
    $("capNext").addEventListener("click", () => { S.cap.page++; renderCaptions(); });
    const goto = () => {                          // the desktop's Go to page: a number, kept within the pages there are
 diff --git a/src/fizgig/web/static/index.html b/src/fizgig/web/static/index.html
-index 97c4a6d..d9665ed 100644
+index 2d7bd12..1ea6a80 100644
 --- a/src/fizgig/web/static/index.html
 +++ b/src/fizgig/web/static/index.html
 @@ -593,19 +525,18 @@
@@ -458,7 +458,7 @@ index 97c4a6d..d9665ed 100644
 +                <div class="field-row"><button class="btn btn-primary" id="capInstrSave">保存指令</button>
 +                  <button class="btn" id="capInstrReset">恢复内置指令</button>
                    <span class="field-hint" id="capInstrStatus"></span></div>
-@@ -618,50 +549,39 @@
+@@ -618,52 +549,41 @@
                </div>
 -              <div class="field-row" id="capLengthRow" style="display:none"><span class="field-label">Length:</span>
 +              <div class="field-row" id="capLengthRow" style="display:none"><span class="field-label">长度：</span>
@@ -522,6 +522,8 @@ index 97c4a6d..d9665ed 100644
                </div>
                <label class="checkbox-label"><input type="checkbox" id="capOverwrite" checked>
 -                Overwrite existing captions (untick to caption only the files without one)</label>
+-              <label class="checkbox-label" id="capReviseBox" title="The captioner is shown each file's caption as well as its picture, and corrects it: what's false for the picture is changed, what's true stays in the same words, names and style words included. Good for captions that name things the captioner can't tell apart by itself. A file with no caption yet is captioned from scratch. It replaces the existing caption."><input type="checkbox" id="capRevise">
+-                Revise each file's existing caption (the captioner corrects it against the picture)</label>
 -              <label class="checkbox-label" title="Keeps each file's caption and adds this model's caption on a new line, so every picture gets a caption from each model you caption with. Caption first with the model whose style you prompt with most: its caption becomes line 1."><input type="checkbox" id="capAddLine">
 -                Add as another line</label>
 -              <div class="field-hint" id="capAddLineNote" hidden>Each file keeps its caption, and this model's caption goes
@@ -529,11 +531,13 @@ index 97c4a6d..d9665ed 100644
 -                picture is ticked on the Training tab. Caption first with the model whose style you prompt with most: its
 -                caption becomes line 1.</div>
 +                覆盖已有标注（不勾选则仅处理未标注的文件）</label>
++              <label class="checkbox-label" id="capReviseBox" title="模型会对照图片修正标注中的错误，保留正确的文字，包括名称和风格用词。没有标注的文件会从头生成。修订会替换原标注；选中「另起一行追加」时不会修订。"><input type="checkbox" id="capRevise">
++                对照图片修订并替换已有标注</label>
 +              <label class="checkbox-label" title="保留每个文件原有的标注，另起一行追加当前模型的标注。建议让最常用于写提示词风格的模型先标注，其结果会成为第 1 行。"><input type="checkbox" id="capAddLine">
 +                另起一行追加</label>
 +              <div class="field-hint" id="capAddLineNote" hidden>保留原标注，并在新行追加当前模型的标注，触发词放在开头。训练页启用「每张图使用多条标注」后，每行会作为独立标注参与训练。最常用的模型应先标注，让它的结果放在第 1 行。</div>
                <div class="field-hint" id="capLinesWarn" hidden></div>
-@@ -670,13 +590,11 @@
+@@ -672,13 +592,11 @@
            <div class="section-card accent-card">
 -            <div class="card-title">Generate captions</div>
 -            <div class="card-desc">Caption All writes a caption for each picture (and clip) with the model above.
@@ -554,7 +558,7 @@ index 97c4a6d..d9665ed 100644
 +                <button class="btn btn-warning" id="capStop">停止</button>
 +                <button class="btn" id="capUnload">卸载模型</button></div>
                <div class="fetch-bar"><div id="capBar" style="width:0%"></div></div>
-@@ -686,10 +604,8 @@
+@@ -688,10 +606,8 @@
            <div class="section-card" id="capSongCard" style="display:none">
 -            <div class="card-title">Caption every song</div>
 -            <div class="card-desc">Gives every song the same caption: the trigger word, then the words that describe the whole
@@ -569,7 +573,7 @@ index 97c4a6d..d9665ed 100644
 -              <div class="field-row"><button class="btn btn-primary" id="capSongs">Caption every song</button></div>
 +              <div class="field-row"><button class="btn btn-primary" id="capSongs">为歌曲生成标注</button></div>
              </div>
-@@ -697,9 +613,8 @@
+@@ -699,9 +615,8 @@
            <div class="section-card">
 -            <div class="card-title">Bilingual (English + Chinese)</div>
 -            <div class="card-desc">Adds a Chinese translation to each caption (not songs' lyrics), as "english - chinese", keeping the
@@ -583,7 +587,7 @@ index 97c4a6d..d9665ed 100644
 +                跳过已包含中文的标注</label>
 +              <div class="field-row"><button class="btn" id="capTranslate">翻译标注</button></div>
              </div>
-@@ -707,26 +622,22 @@
+@@ -709,26 +624,22 @@
            <div class="section-card">
 -            <div class="card-title">Find, Replace &amp; Add</div>
 -            <div class="card-desc">Across every .txt caption in the training folder (not songs' .lyrics.txt), ignoring upper and lower case.
@@ -625,7 +629,7 @@ index 97c4a6d..d9665ed 100644
 +              <div class="field-row"><button class="btn" id="frAddPreview">预览</button>
 +                <button class="btn btn-primary" id="frAdd">添加到所有标注</button></div>
                <div id="frChanges" class="checkpoint-list"></div>
-@@ -735,30 +646,30 @@
+@@ -737,30 +648,30 @@
            <div class="section-card">
 -            <div class="card-title"><span>The captions</span>
 -              <button class="btn btn-sm" id="captionsReload" title="Read the captions from the folder again (while captioning runs they also fill in by themselves)">↻ Refresh captions</button></div>
@@ -678,7 +682,7 @@ index 97c4a6d..d9665ed 100644
 +                <span class="field-label">跳到：</span><input type="text" id="capGoto" class="w-num">
 +                <button class="btn btn-sm" id="capGo">跳转</button></div>
              </div>
-@@ -767,3 +678,3 @@
+@@ -769,3 +680,3 @@
            <div class="section-card">
 -            <div class="card-title">Log</div>
 +            <div class="card-title">日志</div>

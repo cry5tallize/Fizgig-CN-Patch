@@ -1,5 +1,5 @@
 diff --git a/src/fizgig/web/static/app.js b/src/fizgig/web/static/app.js
-index 67882f5..b9887cb 100644
+index 8165334..a12de5d 100644
 --- a/src/fizgig/web/static/app.js
 +++ b/src/fizgig/web/static/app.js
 @@ -3805,20 +3793,20 @@ async function loadRuns() {
@@ -428,9 +428,9 @@ index 67882f5..b9887cb 100644
    draw();
  }
  
-@@ -4497,14 +4485,14 @@ function imageLossTile(im, ymax, run, live) {
-   const sign = (v) => (v >= 0 ? "+" : "") + v.toFixed(4);
-   return el("figure", {class: "gallery-item il-tile"},
+@@ -4501,14 +4489,14 @@ function imageLossTile(im, ymax, run, live) {
+       title: im.key, src: `/api/media?path=${encodeURIComponent(im.path)}&t=${encodeURIComponent(TOKEN)}#t=0.1`,
+       onmouseenter: (e) => { e.target.play().catch(() => {}); }, onmouseleave: (e) => e.target.pause()}) :
      im.path ? el("img", {loading: "lazy", alt: im.key, src: `/api/thumb?path=${encodeURIComponent(im.path)}&t=${encodeURIComponent(TOKEN)}`}) :
 -      el("div", {class: "il-nopic", text: "(not in the training folder now)"}),
 +      el("div", {class: "il-nopic", text: "（当前不在训练文件夹）"}),
@@ -447,7 +447,7 @@ index 67882f5..b9887cb 100644
      svg, run ? imageLossCaption(im, run, live) : null, im.path ? imageLossToCaptions(im) : null);
  }
  
-@@ -4512,16 +4500,15 @@ function imageLossTile(im, ymax, run, live) {
+@@ -4516,16 +4504,15 @@ function imageLossTile(im, ymax, run, live) {
  // box set to its name). The Captions tab works on the Start tab's training folder: a picture elsewhere says where
  function imageLossToCaptions(im) {
    const say = el("span", {class: "field-hint"});
@@ -467,7 +467,7 @@ index 67882f5..b9887cb 100644
          return;
        }
        $("capSearch").value = name.replace(/\.[^.]+$/, "");
-@@ -4535,33 +4522,33 @@ function imageLossToCaptions(im) {
+@@ -4539,33 +4526,33 @@ function imageLossToCaptions(im) {
  function imageLossCaption(im, run, live) {
    const box = el("div", {class: "il-cap", style: "display:none"});
    const done = el("div", {class: "field-hint il-cap-done"});      // what the last save did, once the editor closes
@@ -509,7 +509,7 @@ index 67882f5..b9887cb 100644
      box.replaceChildren(ta, el("div", {class: "field-row"}, save), say, before);
      ta.focus();
    }});
-@@ -5489,7 +5475,7 @@ function lossGraph(data) {
+@@ -5493,7 +5479,7 @@ function lossGraph(data) {
    const box = el("div", {class: "loss-graph"});
    const pts = (data && data.points || []).filter((p) => isFinite(p[2]));
    if (pts.length < 2) {
@@ -518,7 +518,7 @@ index 67882f5..b9887cb 100644
      return box;
    }
    const set = lgSet();
-@@ -5526,9 +5512,9 @@ function lossGraph(data) {
+@@ -5530,9 +5516,9 @@ function lossGraph(data) {
    legendFill();
    const tip = (node, text) => { node.title = text; return node; };
    box.append(el("div", {class: "field-row loss-graph-ctl"},
@@ -530,7 +530,7 @@ index 67882f5..b9887cb 100644
      tip(ctl("Epoch average", emOn), "One point an epoch: the mean loss of all its steps."),
      tip(ctl("Running avg (kohya-style)", raOn), "What kohya-based trainers (and Anima Standalone) show as avr_loss: " +
        "a mean from the start, then a window of one epoch. It drifts down even when nothing improves, so it's mostly for show.")),
-@@ -5628,7 +5614,7 @@ function lossGraph(data) {
+@@ -5632,7 +5618,7 @@ function lossGraph(data) {
      let bi = 0;
      sm.forEach((v, i) => { if (v < sm[bi]) bi = i; });
      const best = mk("circle", {cx: X(pts[bi][0]), cy: YS(sm[bi]), r: 4, class: "lg-best"});
@@ -539,7 +539,7 @@ index 67882f5..b9887cb 100644
      best.append(bt);
      steps.append(best);
      const axisT = (x, text, cls, anchor) => { const t = mk("text", {x, y: T + 2, class: "lg-axis " + cls, "text-anchor": anchor,
-@@ -5710,7 +5696,7 @@ const sampleLiveSoon = debounce(async () => {
+@@ -5714,7 +5700,7 @@ const sampleLiveSoon = debounce(async () => {
        every: v.SAMPLE_EVERY_N_EPOCHS,
        until: v.SAMPLE_LATER ? v.SAMPLE_UNTIL_EPOCH : 0, after: v.SAMPLE_LATER ? v.SAMPLE_EVERY_AFTER : 0,
        look: !!v.FAMILY_PREVIEW_LOOK, checkpoint: !!valueOrDefault("SAMPLE_CHECKPOINT")});
@@ -548,7 +548,7 @@ index 67882f5..b9887cb 100644
    } catch (e) {
      if (note) note.textContent = S.run && (S.run.running || S.run.state === "starting") ? e.message : liveIdleText();
    }
-@@ -5723,7 +5709,7 @@ function liveNote(live) {
+@@ -5727,7 +5713,7 @@ function liveNote(live) {
    if (!note || S._liveNoteFor === live) return;
    S._liveNoteFor = live;
    note.textContent = !S.values.__SAMPLE_LIVE ? "" : live ?
@@ -557,7 +557,7 @@ index 67882f5..b9887cb 100644
  }
  
  // a run's model, training folder and settings into the form (Start again, a queued run's Edit)
-@@ -5757,10 +5743,10 @@ function queueEditing(item) {
+@@ -5761,10 +5747,10 @@ function queueEditing(item) {
    S.editQueue = item;
    if (!item && ctxKind() === "queue" && !S.ctxBusy) ctxSwitch({kind: "draft"});   // Cancel edit, Save to queue
    jobPillShow();
@@ -570,7 +570,7 @@ index 67882f5..b9887cb 100644
      el("span", {text: (item.lora ? `: ${item.lora}. ` : ". ") + "Change what you like on the tabs, then Save to " +
        "queue puts it back in its place. Cancel edit leaves it as it was."})] : []));
  }
-@@ -5782,7 +5768,7 @@ async function runFiles(run) {
+@@ -5786,7 +5772,7 @@ async function runFiles(run) {
      ckptName(it),
      el("span", {class: "field-hint", text: `${it.kind === "finetune" ? "Fine-tune" : "LoRA"} · ${size(it.size)}`}),
      it.kind === "finetune" ? null : studioButton(it.path, run.family),

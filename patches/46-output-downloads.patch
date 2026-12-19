@@ -1,8 +1,8 @@
 diff --git a/src/fizgig/web/static/app.js b/src/fizgig/web/static/app.js
-index 67882f5..b9887cb 100644
+index 8165334..a12de5d 100644
 --- a/src/fizgig/web/static/app.js
 +++ b/src/fizgig/web/static/app.js
-@@ -5820,7 +5806,7 @@ function renderOutputs() {
+@@ -5824,7 +5810,7 @@ function renderOutputs() {
      (r.hidden ? ` · ${r.hidden} other LoRA${r.hidden === 1 ? "" : "s"} in these folders hidden` : "") + ".";
    const host = $("outRuns");
    host.innerHTML = "";
@@ -11,7 +11,7 @@ index 67882f5..b9887cb 100644
      href: `/api/download?path=${encodeURIComponent(f.path)}&t=${encodeURIComponent(TOKEN)}`});
    const row = (f) => el("div", {class: "checkpoint-row"},
      el("span", {class: "checkpoint-name", text: f.name}),
-@@ -5834,20 +5820,20 @@ function renderOutputs() {
+@@ -5838,20 +5824,20 @@ function renderOutputs() {
        (rest.length === 1 ? "" : "s"), onclick: (e) => {
          const open = more.style.display === "none";
          more.style.display = open ? "" : "none";
@@ -37,7 +37,7 @@ index 67882f5..b9887cb 100644
  }
  
  // a song's waveform (the picture beside it with the same name) above its player, and its length; any other media
-@@ -5861,7 +5847,7 @@ function mediaFor(it, eager) {
+@@ -5865,7 +5851,7 @@ function mediaFor(it, eager) {
    if (["wav", "mp3", "flac", "m4a"].includes(kind)) {
      // nothing downloads until it plays (a page of songs is hundreds of MB); the length comes from the server
      const audio = el("audio", {controls: true, preload: "none", src: q(it.path)});
@@ -47,10 +47,10 @@ index 67882f5..b9887cb 100644
        it.image ? el("img", {loading: "lazy", src: q(it.image), alt: "", class: "song-wave"}) :
          el("div", {class: "song-wave song-wave-none", text: "♪"}),
 diff --git a/src/fizgig/web/static/index.html b/src/fizgig/web/static/index.html
-index 97c4a6d..d9665ed 100644
+index 2d7bd12..1ea6a80 100644
 --- a/src/fizgig/web/static/index.html
 +++ b/src/fizgig/web/static/index.html
-@@ -1929,16 +1777,9 @@
+@@ -1931,16 +1779,9 @@
            <div class="tab-banner">
 -            <h1>Runs &amp; outputs</h1>
 -            <p>The queue, then every run you've started, newest first: how it went, its previews and
@@ -72,7 +72,7 @@ index 97c4a6d..d9665ed 100644
 +            <div class="card-title"><span>队列</span><span class="run-badge" id="webQueueBadge"></span></div>
 +            <div class="card-desc">任务按顺序排队： <b>加入队列</b> 可从训练页的启动按钮旁入队；已有任务在训练时，从下方记录继续训练也会入队。 <b>加入队列</b> 也可从标注页加入 AI 标注，让目录先完成标注再训练。上一任务结束后执行下一项；失败、停止或暂停会挂起队列，直到点击「启动队列」。</div>
              <div class="card-content">
-@@ -1946,5 +1787,5 @@
+@@ -1948,5 +1789,5 @@
                <div id="webQueueList" class="checkpoint-list"></div>
 -              <div class="field-row"><button class="btn btn-primary" id="webQueueStart">Start queue</button>
 -                <button class="btn" id="webQueueHold">Hold</button>
@@ -81,12 +81,12 @@ index 97c4a6d..d9665ed 100644
 +                <button class="btn" id="webQueueHold">挂起</button>
 +                <button class="btn" id="webQueueClear" title="移出所有排队任务；正在训练的任务会继续。">清空队列</button></div>
              </div>
-@@ -1952,3 +1793,3 @@
+@@ -1954,3 +1795,3 @@
            <div class="section-card">
 -            <div class="card-title"><span>Runs</span><button class="btn btn-sm" id="runsReload">Reload</button></div>
 +            <div class="card-title"><span>训练任务</span><button class="btn btn-sm" id="runsReload">刷新</button></div>
              <div class="card-content">
-@@ -1956,11 +1797,11 @@
+@@ -1958,11 +1799,11 @@
                <div class="field-row" id="purgeRow">
 -                <span class="field-label">Clear out runs that ended more than</span>
 +                <span class="field-label">清理已结束超过</span>
@@ -106,7 +106,7 @@ index 97c4a6d..d9665ed 100644
 +                  type="checkbox" id="purgePaused"> 包含已暂停任务</label>
 +                <button class="btn btn-sm btn-danger" id="purgeBtn">清理…</button>
                </div>
-@@ -1972,19 +1813,18 @@
+@@ -1974,19 +1815,18 @@
            <div class="section-card">
 -            <div class="card-title"><span>Saved files</span>
 -              <button class="btn btn-sm" id="outToggle">Show</button></div>

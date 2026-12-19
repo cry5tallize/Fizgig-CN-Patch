@@ -1,8 +1,8 @@
 diff --git a/src/fizgig/web/static/app.js b/src/fizgig/web/static/app.js
-index 67882f5..b9887cb 100644
+index 8165334..a12de5d 100644
 --- a/src/fizgig/web/static/app.js
 +++ b/src/fizgig/web/static/app.js
-@@ -4633,8 +4620,7 @@ function rySourceChanged() {
+@@ -4637,8 +4624,7 @@ function rySourceChanged() {
    const ep = document.querySelector('#ryTabs .ry-tab[data-ry="epochs"]');
    ep.classList.toggle("ry-tab-off", single);
    ep.setAttribute("aria-disabled", single ? "true" : "false");
@@ -12,7 +12,7 @@ index 67882f5..b9887cb 100644
    ryShowTool(S.ry.tool || rySaved().tool || "epochs");
  }
  
-@@ -4676,7 +4662,7 @@ function ryPtRange() {
+@@ -4680,7 +4666,7 @@ function ryPtRange() {
  function ryPtWords() {
    const w = ryPtRange();
    $("ryPWords").textContent = w.length >= 2 ? "Waypoints:  " + w.join("  →  ") : w.length ?
@@ -21,7 +21,7 @@ index 67882f5..b9887cb 100644
    $("ryPDrift").disabled = $("ryPVary").checked;
  }
  
-@@ -4708,12 +4694,12 @@ async function rySheet(confirm) {
+@@ -4712,12 +4698,12 @@ async function rySheet(confirm) {
        width: Number($("ryCW").value), height: Number($("ryCH").value), row_labels: $("ryCRows").checked, brand: $("ryCTag").checked});
      if (r.confirm) {                  // a big sheet: say so first, as the desktop does
        $("ryCStatus").replaceChildren(document.createTextNode(r.confirm + " "),
@@ -36,7 +36,7 @@ index 67882f5..b9887cb 100644
      ryRemember(); ryTravelPoll();
    } catch (e) { $("ryCStatus").textContent = e.message; }
  }
-@@ -4758,19 +4744,19 @@ function ryScScrub(sc) {
+@@ -4762,19 +4748,19 @@ function ryScScrub(sc) {
    if (!f.length) return;
    const i = Math.max(0, Math.min(Number(sc.querySelector(".ry-scrub").value), f.length - 1));
    sc.querySelector("img").src = `/api/royale/travel/image?mode=${sc.dataset.mode}&i=${f[i].i}&g=${sc._gen}&t=${encodeURIComponent(TOKEN)}`;
@@ -60,7 +60,7 @@ index 67882f5..b9887cb 100644
    } catch (e) { msg.textContent = e.message; }
  }
  
-@@ -4781,7 +4767,7 @@ async function wireRoyaleTravel() {
+@@ -4785,7 +4771,7 @@ async function wireRoyaleTravel() {
    }));
    const setSingle = (p) => { $("rySingle").value = p; ryRemember(); };
    const up = uploadButton({kind: "path", key: "ROYALE_SINGLE", accept: ".safetensors"}, $("rySingle"), setSingle);
@@ -69,7 +69,7 @@ index 67882f5..b9887cb 100644
      up.btn, up.status);
    for (const [mode, p] of Object.entries(RY_MODES)) {
      $(p + "Go").addEventListener("click", () => ryTravel(mode));
-@@ -4802,7 +4788,7 @@ async function wireRoyaleTravel() {
+@@ -4806,7 +4792,7 @@ async function wireRoyaleTravel() {
    });
    $("ryCSave").addEventListener("click", async () => {
      try { const r = await api("/api/royale/travel/save", {mode: "sheet", out_dir: $("ryOut").value.trim()});
@@ -78,7 +78,7 @@ index 67882f5..b9887cb 100644
    });
    $("ryCImg").addEventListener("click", () => window.open($("ryCImg").src, "_blank"));
    $("rySDice").addEventListener("click", () => { $("rySA").value = Math.floor(Math.random() * 1e6); $("rySB").value = Math.floor(Math.random() * 1e6); });
-@@ -4860,7 +4846,7 @@ async function royaleScan() {
+@@ -4864,7 +4850,7 @@ async function royaleScan() {
    const r = await api("/api/royale/scan?folder=" + encodeURIComponent(f)).catch(() => ({summary: ""}));
    $("ryScan").textContent = r.summary || "";
    const n = (r.starred || []).length;              // #401: the epochs starred in the Samples gallery
@@ -87,7 +87,7 @@ index 67882f5..b9887cb 100644
  }
  
  async function royaleRender() {
-@@ -4871,7 +4857,7 @@ async function royaleRender() {
+@@ -4875,7 +4861,7 @@ async function royaleRender() {
        max: $("ryMax").value, from: $("ryFrom").value.trim(), to: $("ryTo").value.trim()});
      if (r.family !== $("ryFamily").value) {         // the checkpoints are another model's: follow them (as the desktop)
        await royaleFamily(r.family);
@@ -96,7 +96,7 @@ index 67882f5..b9887cb 100644
      }
      S.ry.items = []; S.ry.shown = -1; S.ry.scores = {}; S.ry.best = null;
      $("ryLikeStatus").textContent = ""; $("ryBest").disabled = true;
-@@ -4886,7 +4872,7 @@ async function royalePoll() {
+@@ -4890,7 +4876,7 @@ async function royalePoll() {
    try { st = await api("/api/royale/status"); } catch (e) { return; }
    const running = st.state === "rendering";
    $("ryRender").disabled = running; $("ryStop").disabled = !running;
@@ -105,7 +105,7 @@ index 67882f5..b9887cb 100644
    $("rySetupBadge").dataset.state = running ? "running" : "idle";
    const done = st.items.filter((x) => x.png).length;
    $("ryBar").style.width = running ? `${Math.round(100 * Math.max(done, 0.3) / Math.max(st.total, 1))}%` : "0";
-@@ -4935,13 +4921,13 @@ function royaleGrid() {
+@@ -4939,13 +4925,13 @@ function royaleGrid() {
  function royaleCurrent() { return Math.max(0, Math.min(Math.round(Number($("ryScrub").value)), S.ry.items.length - 1)); }
  
  async function royaleScore() {
@@ -121,7 +121,7 @@ index 67882f5..b9887cb 100644
      $("ryBest").disabled = false;
      $("ryLikeStatus").textContent = `Best: ${ryLabel(r.best).toLowerCase()} (${r.scores[r.best].toFixed(3)})` +
        (r.no_face ? `  (${r.no_face} no-face)` : "") +
-@@ -4956,7 +4942,7 @@ function ryLikeShow() {
+@@ -4960,7 +4946,7 @@ function ryLikeShow() {
    const refs = S.ry.likeRefs || [];
    $("ryLikeRefs").replaceChildren(...(refs.length ? refs.map((p) => el("img", {title: p, alt: "",
      src: `/api/thumb?path=${encodeURIComponent(p)}&t=${encodeURIComponent(TOKEN)}`}))
@@ -130,7 +130,7 @@ index 67882f5..b9887cb 100644
  }
  
  function royaleBest() {
-@@ -4966,12 +4952,12 @@ function royaleBest() {
+@@ -4970,12 +4956,12 @@ function royaleBest() {
  
  async function royaleExport(likeness) {
    const say = likeness ? $("ryLikeStatus") : $("ryExportStatus");
@@ -146,7 +146,7 @@ index 67882f5..b9887cb 100644
          href: `/api/media?path=${encodeURIComponent(r.path)}&t=${encodeURIComponent(TOKEN)}`}));
    } catch (e) { say.textContent = e.message + (/codec|writer/i.test(e.message) ? " Try the GIF format instead." : ""); }
  }
-@@ -4999,7 +4985,7 @@ function wireRoyale() {
+@@ -5003,7 +4989,7 @@ function wireRoyale() {
    $("tab-royale").addEventListener("click", (e) => { if (e.target.matches('[id$="Go"]')) setTimeout(ryTravelPoll, 400); });
    $("ryUnload").addEventListener("click", async () => {
      await api("/api/studio/reset", {});            // the shared GPU worker quits (Studio's Unload)
@@ -155,7 +155,7 @@ index 67882f5..b9887cb 100644
    });
    $("ryScrub").addEventListener("input", royaleScrub);
    $("ryScore").addEventListener("click", held($("ryScore"), royaleScore));
-@@ -5007,15 +4993,15 @@ function wireRoyale() {
+@@ -5011,15 +4997,15 @@ function wireRoyale() {
    $("ryExport").addEventListener("click", held($("ryExport"), () => royaleExport(false)));
    $("ryLikeExport").addEventListener("click", held($("ryLikeExport"), () => royaleExport(true)));
    $("ryStills").addEventListener("click", held($("ryStills"), async () => {
@@ -175,10 +175,10 @@ index 67882f5..b9887cb 100644
    }));
  }
 diff --git a/src/fizgig/web/static/index.html b/src/fizgig/web/static/index.html
-index 97c4a6d..d9665ed 100644
+index 2d7bd12..1ea6a80 100644
 --- a/src/fizgig/web/static/index.html
 +++ b/src/fizgig/web/static/index.html
-@@ -1367,32 +1261,31 @@
+@@ -1369,32 +1263,31 @@
              <h1>LoRA Royale</h1>
 -            <p>Render every epoch of a training run on one seed, then crossfade between them to find the sweet spot.</p>
 +            <p>用同一随机种子生成训练任务各轮结果，然后平滑切换，挑出最佳效果。</p>
@@ -234,7 +234,7 @@ index 97c4a6d..d9665ed 100644
 +                title="片段、静帧、对比图和选中的 LoRA 保存到此处">
 +                <button class="btn" id="ryOutPick">选择…</button></div>
              </div>
-@@ -1400,29 +1293,28 @@
+@@ -1402,29 +1295,28 @@
            <div class="ry-tabs" id="ryTabs">
 -            <button class="ry-tab" data-ry="epochs">Epochs</button>
 -            <button class="ry-tab" data-ry="seed">Seed travel</button>
@@ -284,14 +284,14 @@ index 97c4a6d..d9665ed 100644
 +                <button class="btn" id="ryStop" disabled>停止</button>
 +                <button class="btn" id="ryUnload" title="卸载模型释放显卡；下次生成时会重新加载。">卸载模型</button><span class="field-hint" id="ryStatus">选择目录并设置提示词后生成。</span></div>
                <div class="run-bar"><span id="ryBar" style="width:0"></span></div>
-@@ -1434,4 +1326,4 @@
+@@ -1436,4 +1328,4 @@
            <div data-ry="epochs" class="section-card ry-folder-only">
 -            <div class="card-title">All epochs</div>
 -            <div class="card-desc">Click a thumbnail to jump the crossfade there.</div>
 +            <div class="card-title">全部轮次</div>
 +            <div class="card-desc">点击缩略图可跳到对应轮次。</div>
              <div class="card-content"><div class="ry-grid" id="ryGrid"></div></div>
-@@ -1439,13 +1331,11 @@
+@@ -1441,13 +1333,11 @@
            <div data-ry="epochs" class="section-card ry-folder-only">
 -            <div class="card-title">Likeness score</div>
 -            <div class="card-desc">For a person or character LoRA: choose up to 3 photos of your subject - Fizgig scores
@@ -313,7 +313,7 @@ index 97c4a6d..d9665ed 100644
 +                <button class="btn" id="ryBest" disabled>跳到最佳结果</button>
 +                <button class="btn" id="ryLikeExport" title="先计算相似度，再导出并排片段：主体照片在一侧，各轮预览和评分在另一侧，并随轮次渐变。使用下方格式、速度、循环和 Fizgig 标记设置。">导出相似度对比片段</button>
                  <span class="field-hint" id="ryLikeStatus"></span></div>
-@@ -1455,15 +1345,14 @@
+@@ -1457,15 +1347,14 @@
            <div data-ry="epochs" class="section-card ry-folder-only">
 -            <div class="card-title">Export the morph</div>
 -            <div class="card-desc">Save the crossfade as a looping clip - the LoRA resolving epoch by epoch, with a
@@ -340,7 +340,7 @@ index 97c4a6d..d9665ed 100644
 +              <div class="field-row"><button class="btn btn-primary" id="ryExport">导出片段</button>
 +                <button class="btn" id="ryStills" title="将每轮生成结果保存为原尺寸 PNG，按轮次命名。">保存全部静帧</button>
                  <span class="field-hint" id="ryExportStatus"></span></div>
-@@ -1472,32 +1361,31 @@
+@@ -1474,32 +1363,31 @@
            <div data-ry="seed" class="section-card">
 -            <div class="card-title">Seed travel</div>
 -            <div class="card-desc">Take the epoch on the crossfade (or the single LoRA) and morph it smoothly between seeds
@@ -398,7 +398,7 @@ index 97c4a6d..d9665ed 100644
 +                <select id="rySDeflicker" class="w-combo st-small-select"><option value="None">无</option><option value="Normal">正常</option><option value="Strong">强</option></select></div>
 +              <div class="field-row"><button class="btn btn-primary" id="rySGo">生成种子渐变</button>
                  <span class="field-hint" id="rySStatus"></span></div>
-@@ -1506,7 +1394,6 @@
+@@ -1508,7 +1396,6 @@
                  <input type="range" class="ry-scrub" min="0" max="0" step="1" value="0">
 -                <div class="field-row ry-sc-save"><button class="btn btn-sm" data-fmt="MP4">Save MP4</button>
 -                  <button class="btn btn-sm" data-fmt="GIF">Save GIF</button><button class="btn btn-sm" data-fmt="frame">Save frame</button>
@@ -409,7 +409,7 @@ index 97c4a6d..d9665ed 100644
 -                  save, so you can save again in either format without rendering again.</div>
 +                <div class="field-hint">生成后可拖动查看。速度、循环、徽标、标记及去闪烁设置在保存时生效，可不重新生成就换格式再保存。</div>
                </div>
-@@ -1515,43 +1402,42 @@
+@@ -1517,43 +1404,42 @@
            <div data-ry="prompt" class="section-card">
 -            <div class="card-title">Prompt travel</div>
 -            <div class="card-desc">Morph the epoch through a series of prompt variations on a fixed seed - it interpolates
@@ -488,7 +488,7 @@ index 97c4a6d..d9665ed 100644
 +                <select id="ryPDeflicker" class="w-combo st-small-select"><option value="None">无</option><option value="Normal">正常</option><option value="Strong">强</option></select></div>
 +              <div class="field-row"><button class="btn btn-primary" id="ryPGo">生成提示词渐变</button>
                  <span class="field-hint" id="ryPStatus"></span></div>
-@@ -1560,7 +1446,6 @@
+@@ -1562,7 +1448,6 @@
                  <input type="range" class="ry-scrub" min="0" max="0" step="1" value="0">
 -                <div class="field-row ry-sc-save"><button class="btn btn-sm" data-fmt="MP4">Save MP4</button>
 -                  <button class="btn btn-sm" data-fmt="GIF">Save GIF</button><button class="btn btn-sm" data-fmt="frame">Save frame</button>
@@ -499,7 +499,7 @@ index 97c4a6d..d9665ed 100644
 -                  save, so you can save again in either format without rendering again.</div>
 +                <div class="field-hint">生成后可拖动查看。速度、循环、徽标、标记及去闪烁设置在保存时生效，可不重新生成就换格式再保存。</div>
                </div>
-@@ -1569,20 +1454,18 @@
+@@ -1571,20 +1456,18 @@
            <div data-ry="strength" class="section-card">
 -            <div class="card-title">LoRA strength travel</div>
 -            <div class="card-desc">Hold the prompt and seed fixed and ramp the LoRA's strength - watch the effect fade in (0
@@ -535,7 +535,7 @@ index 97c4a6d..d9665ed 100644
 +                <select id="ryLDeflicker" class="w-combo st-small-select"><option value="None">无</option><option value="Normal">正常</option><option value="Strong">强</option></select></div>
 +              <div class="field-row"><button class="btn btn-primary" id="ryLGo">生成强度渐变</button>
                  <span class="field-hint" id="ryLStatus"></span></div>
-@@ -1591,7 +1474,6 @@
+@@ -1593,7 +1476,6 @@
                  <input type="range" class="ry-scrub" min="0" max="0" step="1" value="0">
 -                <div class="field-row ry-sc-save"><button class="btn btn-sm" data-fmt="MP4">Save MP4</button>
 -                  <button class="btn btn-sm" data-fmt="GIF">Save GIF</button><button class="btn btn-sm" data-fmt="frame">Save frame</button>
@@ -546,7 +546,7 @@ index 97c4a6d..d9665ed 100644
 -                  save, so you can save again in either format without rendering again.</div>
 +                <div class="field-hint">生成后可拖动查看。速度、循环、徽标、标记及去闪烁设置在保存时生效，可不重新生成就换格式再保存。</div>
                </div>
-@@ -1600,25 +1482,21 @@
+@@ -1602,25 +1484,21 @@
            <div data-ry="sheet" class="section-card">
 -            <div class="card-title">Comparison sheet</div>
 -            <div class="card-desc">The share image people post for a new LoRA: one row per prompt, one column per condition,
@@ -588,7 +588,7 @@ index 97c4a6d..d9665ed 100644
 +              <div id="ryCSheet" style="display:none"><img id="ryCImg" class="ry-sheet" alt="对比图">
 +                <div class="field-row"><button class="btn btn-sm" id="ryCSave">保存对比图</button><span class="field-hint" id="ryCMsg"></span></div></div>
              </div>
-@@ -1626,8 +1504,7 @@
+@@ -1628,8 +1506,7 @@
            <div data-ry="epochs" class="section-card ry-folder-only">
 -            <div class="card-title">Promote winner</div>
 -            <div class="card-desc">Copy the epoch currently shown on the crossfade to a new .safetensors you can drop
