@@ -16,6 +16,9 @@ LOCALE = STATIC + "schema_cn.js"
 WHOLE_FILES = {
     "src/fizgig/web/server.py": "00-language-runtime",
     LOCALE: "01-translation-catalog",
+    STATIC + "deck_editor.js": "52-hardware-controls",
+    STATIC + "deck.html": "52-hardware-controls",
+    STATIC + "deck.js": "52-hardware-controls",
     STATIC + "style.css": "02-shared-shell-styles",
     STATIC + "manifest.webmanifest": "02-shared-shell-styles",
 }

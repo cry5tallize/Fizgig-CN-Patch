@@ -1,8 +1,8 @@
 diff --git a/src/fizgig/web/static/app.js b/src/fizgig/web/static/app.js
-index 8165334..a12de5d 100644
+index 439523e..4d2765b 100644
 --- a/src/fizgig/web/static/app.js
 +++ b/src/fizgig/web/static/app.js
-@@ -2344,8 +2334,8 @@ function sliderLiveDraw(sl) {
+@@ -2352,8 +2342,8 @@ function sliderLiveDraw(sl) {
      for (const [k, id] of Object.entries(SL_FIELDS)) $(id).value = sl[k];
      S.sl.shown = now;
    }
@@ -13,7 +13,7 @@ index 8165334..a12de5d 100644
  }
  
  function wireSliderLive() {
-@@ -2356,7 +2346,7 @@ function wireSliderLive() {
+@@ -2364,7 +2354,7 @@ function wireSliderLive() {
      try {
        await api("/api/run/slider_prompts", body);
        S.sl = {shown: null, edited: false};
@@ -22,7 +22,7 @@ index 8165334..a12de5d 100644
        pollRun();
      } catch (e) { $("slSay").textContent = e.message; }
    });
-@@ -2373,8 +2363,8 @@ function held(btn, fn) {
+@@ -2381,8 +2371,8 @@ function held(btn, fn) {
  }
  
  // Per-image loss, on the run card and Runs & outputs: what it shows, and (greyed) how to turn it on
@@ -33,7 +33,7 @@ index 8165334..a12de5d 100644
  
  // the queue at a glance, from every tab (the sidebar, under the run, always there) and at the top of the Run card:
  // what's next, or that it's held and why, with Start queue right there; the queue itself is on Runs & outputs
-@@ -2391,9 +2381,9 @@ function queueSummary(q, r) {
+@@ -2399,9 +2389,9 @@ function queueSummary(q, r) {
      if (S.queueSumSig === "empty") return;
      S.queueSumSig = "empty";
      side.classList.remove("held");
@@ -45,7 +45,7 @@ index 8165334..a12de5d 100644
      $("sideQueueHeld").textContent = "";
      $("sideQueueStart").style.display = "none";
      return;
-@@ -2405,30 +2395,30 @@ function queueSummary(q, r) {
+@@ -2413,30 +2403,30 @@ function queueSummary(q, r) {
    S.queueSumSig = sig;
    side.classList.toggle("held", !!q.held);
    const badge = $("sideQueueBadge");
@@ -84,7 +84,7 @@ index 8165334..a12de5d 100644
    $("webQueueStart").style.display = q.held ? "" : "none";
    $("webQueueHold").style.display = q.held || !items.length ? "none" : "";
    $("webQueueClear").style.display = items.length ? "" : "none";
-@@ -2443,19 +2433,19 @@ function renderWebQueue(q) {
+@@ -2451,19 +2441,19 @@ function renderWebQueue(q) {
    host.innerHTML = "";
    items.forEach((it, i) => host.append(el("div", {class: "checkpoint-row queue-row"},
      el("span", {class: "checkpoint-name", text: `${i + 1}. ${it.lora}`}),
@@ -111,7 +111,7 @@ index 8165334..a12de5d 100644
          onclick: async () => {
            try {
              await ctxSwitch({kind: "queue", id: it.id});
-@@ -2464,7 +2454,7 @@ function renderWebQueue(q) {
+@@ -2472,7 +2462,7 @@ function renderWebQueue(q) {
                (it.continues ? " It still continues from its last save, so keep its LoRA name and output folder." : "");
            } catch (e) { $("runStatus").textContent = e.message; }
          }}),
@@ -120,7 +120,7 @@ index 8165334..a12de5d 100644
          if (S.editQueue && S.editQueue.id === it.id) queueEditing(null);
          api("/api/queue/remove", {id: it.id}).then(pollRun);
        }})))));
-@@ -2576,7 +2566,7 @@ async function pollStats() {
+@@ -2584,7 +2574,7 @@ async function pollStats() {
      host.append(m);
    }
    // what's loaded on the GPU now, each a click to its tab
@@ -129,7 +129,7 @@ index 8165334..a12de5d 100644
      onclick: () => showTab(m.tab)}, el("span", {class: "side-loaded-dot"}),
      el("span", {class: "side-loaded-text", text: m.what + (m.name ? `: ${m.name}` : "")})));
    // jobs going in the background, wherever you are
-@@ -2586,7 +2576,7 @@ async function pollStats() {
+@@ -2594,7 +2584,7 @@ async function pollStats() {
      const m = meter(j.what, count, frac, false);
      m.classList.add("side-job");
      if (!j.total) m.classList.add("indeterminate");
@@ -138,7 +138,7 @@ index 8165334..a12de5d 100644
      m.addEventListener("click", () => showTab(j.tab));
      host.append(m);
    }
-@@ -2606,7 +2596,7 @@ function runSummary() {
+@@ -2614,7 +2604,7 @@ function runSummary() {
    const sec = (title, cells, extra) => {
      const open = !(S.rsShut || {})[title];
      const head = el("div", {class: "rs-head"}, el("span", {text: title}), ...(extra ? [extra] : []),
@@ -147,7 +147,7 @@ index 8165334..a12de5d 100644
          S.rsShut = {...(S.rsShut || {}), [title]: open}; runSummary(); }}));
      return el("div", {class: "rs-section"}, head, open ? el("div", {class: "rs-grid"}, ...cells.filter(Boolean)) : null);
    };
-@@ -2625,8 +2615,7 @@ function runSummary() {
+@@ -2633,8 +2623,7 @@ function runSummary() {
      "rate and slows each weight's step by how sensitive that weight is. This is its working rate: its rate times " +
      "that slowdown on average, so the weights' real movement. The epoch lines in the log give both parts.";
    const brakedCell = p.braked ? cell("Weights braked", p.braked + "%") : null;   // Automagic v4 only
@@ -157,7 +157,7 @@ index 8165334..a12de5d 100644
    const learning = sec("Learning", [
      lrCell, brakedCell, cell("Grad norm", p.grad_norm), cell("Loss", p.loss),
      lk ? cell("Likeness", `${Math.round(lk.now * 100)}% (epoch ${lk.epoch})` +
-@@ -2641,8 +2630,8 @@ function runSummary() {
+@@ -2649,8 +2638,8 @@ function runSummary() {
      !lokr && v.NETWORK_ALPHA && v.NETWORK_ALPHA !== v.NETWORK_DIM ? `alpha ${v.NETWORK_ALPHA}` : "",
      yes("MASKED_TRAINING") ? "masked" : "", v.FAMILY_EMA && !/^off/i.test(v.FAMILY_EMA) ? `EMA ${first(v.FAMILY_EMA)}` : "",
      v.CAPTION_DROPOUT && !/^off/i.test(v.CAPTION_DROPOUT) ? `caption dropout ${first(v.CAPTION_DROPOUT)}` : ""];
@@ -168,7 +168,7 @@ index 8165334..a12de5d 100644
    const setup = sec("Setup", [
      cell("Model", fam + (v.FAMILY_PRECISION ? ` · ${first(v.FAMILY_PRECISION)}` : "")),
      cell("Dataset", String(r.image_folder || "").split(/[\\/]/).filter(Boolean).pop()),
-@@ -2659,7 +2648,7 @@ function runSummary() {
+@@ -2667,7 +2656,7 @@ function runSummary() {
    const full = S.rsSpec ? el("pre", {class: "rs-full", text: Object.keys(v).sort()
      .filter((k) => v[k] !== "" && v[k] != null && !k.startsWith("_"))
      .map((k) => `${k} = ${typeof v[k] === "object" ? JSON.stringify(v[k]) : v[k]}`).join("\n")}) : null;
@@ -177,7 +177,7 @@ index 8165334..a12de5d 100644
      el("div", {class: "card-content rs-body"}, time, learning, setup, ...(full ? [full] : [])));
    box.style.display = "";
  }
-@@ -2681,7 +2670,7 @@ function sideSpark(d) {
+@@ -2689,7 +2678,7 @@ function sideSpark(d) {
    svg.append(p);
    box.replaceChildren(svg);
    box.style.display = "";
@@ -186,7 +186,7 @@ index 8165334..a12de5d 100644
  }
  
  // the steps left in the epoch that is training ("12 of 40"), or "" when the run's steps don't divide into its epochs
-@@ -2697,7 +2686,7 @@ function showProgress(p, state, name, extraNote) {
+@@ -2705,7 +2694,7 @@ function showProgress(p, state, name, extraNote) {
    for (const id of ["runBar", "sideRunBar"]) $(id).style.width = pct.toFixed(1) + "%";
    for (const id of ["runBar", "sideRunBar"]) $(id).parentElement.dataset.state = state;
    $("runName").textContent = name || "";
@@ -196,10 +196,10 @@ index 8165334..a12de5d 100644
    tiles.innerHTML = "";
    const tile = (k, v) => v ? tiles.append(el("div", {class: "run-tile"}, el("span", {text: k}), el("b", {text: v}))) : null;
 diff --git a/src/fizgig/web/static/index.html b/src/fizgig/web/static/index.html
-index 2d7bd12..1ea6a80 100644
+index 7d1bbd8..6f354ea 100644
 --- a/src/fizgig/web/static/index.html
 +++ b/src/fizgig/web/static/index.html
-@@ -816,9 +727,9 @@
+@@ -820,9 +731,9 @@
            <div class="tab-banner">
 -            <h1>Training</h1>
 -            <p>Pick a preset, adjust what you need, and start the run. Settings are read at launch.</p>
@@ -213,7 +213,7 @@ index 2d7bd12..1ea6a80 100644
 -              <span class="field-hint">The same choice as the Start tab's: change it here or there.</span></div>
 +              <span class="field-hint">与「开始」页的模型选择同步。</span></div>
                <div class="family-status" style="display:none"></div></div>
-@@ -827,9 +738,8 @@
+@@ -831,9 +742,8 @@
            <div class="section-card">
 -            <div class="card-title">Presets</div>
 +            <div class="card-title">预设</div>
@@ -226,19 +226,19 @@ index 2d7bd12..1ea6a80 100644
 -                the form below.</span>
 +              <span class="field-hint">列表先显示此模型的内置预设，再显示你保存的预设。选择后会填入下方表单。</span>
              </div><div id="presetSaveRow"></div></div>
-@@ -838,3 +748,3 @@
+@@ -842,3 +752,3 @@
            <div class="section-card accent-card run-card">
 -            <div class="card-title"><span>Run</span><span class="run-badge" id="runCardBadge"></span></div>
 +            <div class="card-title"><span>训练任务</span><span class="run-badge" id="runCardBadge"></span></div>
              <div class="card-content">
-@@ -845,5 +755,3 @@
+@@ -849,5 +759,3 @@
                <div class="run-helper" id="runHelper" style="display:none"></div>
 -              <div class="field-hint" id="runPodNote" style="display:none">This run trains on the pod: close this
 -                window or switch off your computer and it keeps going. Open the pod again to see it. Stopping the pod
 -                itself mid-run loses what it trained since its last save: press Pause first.</div>
 +              <div class="field-hint" id="runPodNote" style="display:none">训练在云实例运行，关闭本窗口或本机不会中断。重新打开实例可查看进度。若停止云实例，会丢失自最后一次保存以来的进度，请先暂停。</div>
                <div id="runLoss"></div>
-@@ -853,13 +761,13 @@
+@@ -857,13 +765,13 @@
                <div class="field-row">
 -                <button class="btn" id="btnCheck" title="Runs Start's checks without starting: lists anything missing or wrong, else the stages a run would go through">Check settings</button>
 -                <button class="btn btn-primary" id="btnStart">Start Training</button>
@@ -263,7 +263,7 @@ index 2d7bd12..1ea6a80 100644
 +                <button class="btn" id="btnMove" style="display:none" title="让另一台运行 Fizgig 的设备接手训练。本机暂停，目标设备继续；也可按相同方式迁回。">迁移到…</button>
 +                <button class="btn btn-danger" id="btnStop">停止</button>
                  <span class="field-hint" id="runStatus"></span>
-@@ -870,14 +778,13 @@
+@@ -874,14 +782,13 @@
                <div class="slider-live" id="sliderLive" style="display:none">
 -                <div class="slider-live-head"><b>Slider prompts</b><span class="field-hint">Steer the slider while it
 -                  trains: new prompts take over at the next epoch, from where it has got to.</span></div>
@@ -288,7 +288,7 @@ index 2d7bd12..1ea6a80 100644
 +                  <button class="btn btn-primary btn-sm" id="slApply">下一轮生效</button>
 +                  <button class="btn btn-sm" id="slReset" title="恢复当前训练正在使用的滑块提示词">撤销编辑</button>
                    <span class="field-hint" id="slSay"></span></div></div>
-@@ -891,5 +798,4 @@
+@@ -895,5 +802,4 @@
            <div class="section-card">
 -            <div class="card-title">Checkpoints</div>
 -            <div class="card-desc" id="checkpointsInfo">The LoRAs and checkpoints this run has saved, newest first.
@@ -296,7 +296,7 @@ index 2d7bd12..1ea6a80 100644
 +            <div class="card-title">检查点</div>
 +            <div class="card-desc" id="checkpointsInfo">本次训练保存的 LoRA 和检查点，按时间从新到旧排列；可下载到本机。</div>
              <div class="card-content"><div id="checkpoints" class="checkpoint-list"></div></div>
-@@ -897,5 +803,5 @@
+@@ -901,5 +807,5 @@
            <div class="section-card">
 -            <div class="card-title">Previews</div>
 -            <div class="card-desc">The previews this run makes, epoch by epoch, are on the Samples tab.</div>

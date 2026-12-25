@@ -1,0 +1,592 @@
+diff --git a/src/fizgig/web/static/deck.html b/src/fizgig/web/static/deck.html
+index 3516fe3..6610518 100644
+--- a/src/fizgig/web/static/deck.html
++++ b/src/fizgig/web/static/deck.html
+@@ -1,10 +1,10 @@
+ <!DOCTYPE html>
+-<html lang="en">
++<html lang="zh-CN">
+ <head>
+   <meta charset="utf-8">
+   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+   <meta name="fizgig-token" content="__FIZGIG_TOKEN__">
+-  <title>Fizgig deck</title>
++  <title>Fizgig 按键面板</title>
+   <link rel="icon" href="/icon.png">
+   <link rel="manifest" href="/manifest.webmanifest">
+   <meta name="theme-color" content="#0E1218">
+@@ -16,9 +16,9 @@
+ <body class="deckpage">
+   <div id="deck" class="hw-deck"></div>
+   <div id="bar" class="deckpage-bar">
+-    <select id="setup" aria-label="What it shows"></select>
+-    <select id="size" aria-label="How many keys"></select>
+-    <button id="full" class="btn btn-sm" type="button">Full screen</button>
++    <select id="setup" aria-label="显示方案"></select>
++    <select id="size" aria-label="按键布局"></select>
++    <button id="full" class="btn btn-sm" type="button">全屏</button>
+     <span id="note" class="field-hint"></span>
+   </div>
+   <script src="/deck.js"></script>
+diff --git a/src/fizgig/web/static/deck.js b/src/fizgig/web/static/deck.js
+index 6648087..6e6ef33 100644
+--- a/src/fizgig/web/static/deck.js
++++ b/src/fizgig/web/static/deck.js
+@@ -9,7 +9,7 @@ async function api(path, body) {
+   const r = await fetch(path, body === undefined ? {headers: {"X-Fizgig-Token": TOKEN}} :
+     {method: "POST", headers: {"X-Fizgig-Token": TOKEN, "Content-Type": "application/json"}, body: JSON.stringify(body)});
+   const d = await r.json().catch(() => ({}));
+-  if (!r.ok) throw Object.assign(new Error(d.login ? "Log in to Fizgig on this device first, then open this again." : d.error || r.statusText), {status: r.status});
++  if (!r.ok) throw Object.assign(new Error(d.login ? "请先在此设备登录 Fizgig，再重新打开面板。" : d.error || r.statusText), {status: r.status});
+   return d;
+ }
+ const web = (b) => api("/api/hardware/web", {sid, ...b});
+@@ -39,7 +39,7 @@ async function open() {
+   fit(cols, rows);
+   host.replaceChildren(...Array.from({length: cols * rows}, (_, k) => {
+     const b = document.createElement("button");
+-    b.className = "hw-key"; b.type = "button"; b.setAttribute("aria-label", "Key " + (k + 1));
++    b.className = "hw-key"; b.type = "button"; b.setAttribute("aria-label", "按键 " + (k + 1));
+     hold(b, k);
+     b.addEventListener("contextmenu", (e) => e.preventDefault());
+     return b;
+@@ -59,7 +59,7 @@ async function open() {
+       if (mine !== round) return;
+       if (e.status === 401) { $("note").textContent = e.message; return; }
+       if (e.status === 403) { location.reload(); return; }          // Fizgig restarted: this page's key is old
+-      if (e.status !== 410) $("note").textContent = "Looking for Fizgig…";
++      if (e.status !== 410) $("note").textContent = "正在连接 Fizgig…";
+       await new Promise((ok) => setTimeout(ok, e.status === 410 ? 100 : 2000));
+     }
+   }
+@@ -75,12 +75,12 @@ async function awake() { try { await navigator.wakeLock.request("screen"); } cat
+   try { st = await api("/api/hardware"); } catch (e) { $("note").textContent = e.message; return; }
+   $("setup").replaceChildren(...st.setups.map((s) => new Option(s.name, s.key)));
+   $("setup").value = st.setups.some((s) => s.key === keep.setup) ? keep.setup : "";
+-  $("size").replaceChildren(...SIZES.map(([c, r]) => new Option(`${c} × ${r} keys`, `${c}x${r}`)));
++  $("size").replaceChildren(...SIZES.map(([c, r]) => new Option(`${c} × ${r} 键`, `${c}x${r}`)));
+   $("size").value = keep.size || (innerHeight > innerWidth ? "3x5" : "5x3");
+   for (const id of ["setup", "size"]) $(id).addEventListener("change", open);
+   $("full").hidden = !document.documentElement.requestFullscreen;
+   $("full").addEventListener("click", () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()));
+-  document.addEventListener("fullscreenchange", () => { $("full").textContent = document.fullscreenElement ? "Leave full screen" : "Full screen"; });
++  document.addEventListener("fullscreenchange", () => { $("full").textContent = document.fullscreenElement ? "退出全屏" : "全屏"; });
+   addEventListener("resize", () => fit(...$("size").value.split("x").map(Number)));
+   document.addEventListener("visibilitychange", () => { if (!document.hidden) awake(); });
+   addEventListener("pagehide", () => { if (sid) fetch("/api/hardware/web", {method: "POST", keepalive: true, headers: {"X-Fizgig-Token": TOKEN, "Content-Type": "application/json"}, body: JSON.stringify({op: "close", sid})}); });
+diff --git a/src/fizgig/web/static/deck_editor.js b/src/fizgig/web/static/deck_editor.js
+index dcd1cb5..f6e10b4 100644
+--- a/src/fizgig/web/static/deck_editor.js
++++ b/src/fizgig/web/static/deck_editor.js
+@@ -32,17 +32,17 @@ function hwDeviceRow(d, what, list, field, note) {
+   const on = el("input", {type: "checkbox", onchange: () => set({on: on.checked})});
+   on.checked = !!d.on;
+   const good = d.on && (d.status === "Connected");
+-  const stat = el("div", {class: "field-hint deck-status" + (good ? " deck-on" : ""), text: d.on ? (good ? "On" : d.status) : "Off"});
++  const stat = el("div", {class: "field-hint deck-status" + (good ? " deck-on" : ""), text: d.on ? (good ? "开启" : zhLiteral(d.status)) : "关闭"});
+   const pick = el("select", {onchange: () => set({[field]: pick.value})},
+-    el("optgroup", {label: "Fizgig's own"}, ...list.filter((s) => s.own).map((s) => el("option", {value: s.key, text: s.name, title: s.for}))),
+-    list.some((s) => !s.own) ? el("optgroup", {label: "Yours"}, ...list.filter((s) => !s.own).map((s) =>
+-      el("option", {value: s.key, text: s.name + (s.problem ? " (needs fixing)" : ""), title: s.problem || s.for}))) : null);
++    el("optgroup", {label: "内置"}, ...list.filter((s) => s.own).map((s) => el("option", {value: s.key, text: zhLiteral(s.name), title: zhLiteral(s.for)}))),
++    list.some((s) => !s.own) ? el("optgroup", {label: "自定义"}, ...list.filter((s) => !s.own).map((s) =>
++      el("option", {value: s.key, text: s.name + (s.problem ? "（需修复）" : ""), title: zhLiteral(s.problem || s.for)}))) : null);
+   pick.value = list.some((s) => s.key === d[field]) ? d[field] : (what === "decks" ? "" : list[0].key);
+   const row = el("div", {class: "hw-device"},
+     el("div", {class: "hw-device-head"}, el("label", {class: "checkbox-label"}, on, " " + d.name),
+       note ? el("span", {class: "hw-size", text: note}) : null, stat));
+-  if (d.connected) row.append(el("div", {class: "field-row"}, el("span", {class: "field-label", text: "Shows:"}), pick,
+-    hwBtn("Customise…", () => hwOpen(what === "decks" ? hwDeckEditor : hwScreenEditor, d, pick.value).catch((e) => { stat.textContent = e.message; }), "btn-primary")));
++  if (d.connected) row.append(el("div", {class: "field-row"}, el("span", {class: "field-label", text: "显示方案："}), pick,
++    hwBtn("自定义…", () => hwOpen(what === "decks" ? hwDeckEditor : hwScreenEditor, d, pick.value).catch((e) => { stat.textContent = e.message; }), "btn-primary")));
+   return {row, set};
+ }
+ 
+@@ -50,75 +50,68 @@ function deckCard() {
+   const box = el("div", {class: "hw-devices"});
+   HW.cards.deck = (d) => {
+     box.replaceChildren();
+-    if (!d.installed) box.append(el("div", {class: "field-hint", text: "The Stream Deck support isn't installed yet: run the updater."}));
++    if (!d.installed) box.append(el("div", {class: "field-hint", text: "尚未安装 Stream Deck 支持，请运行更新程序。"}));
+     for (const k of d.decks) {
+-      const {row, set} = hwDeviceRow(k, "decks", d.setups, "setup", k.cols ? `${k.cols} × ${k.rows} keys` : "");
++      const {row, set} = hwDeviceRow(k, "decks", d.setups, "setup", k.cols ? `${k.cols} × ${k.rows} 键` : "");
+       if (k.connected) {
+         const level = el("input", {type: "range", min: "10", max: "100", step: "5", class: "deck-level", value: k.brightness,
+           onchange: () => set({brightness: Number(level.value)})});
+-        const dim = el("select", {onchange: () => set({dim: Number(dim.value)})}, ...[[5, "5 quiet minutes"], [10, "10 quiet minutes"],
+-          [30, "30 quiet minutes"], [60, "an hour"], [0, "never"]].map(([v, t]) => el("option", {value: v, text: t})));
++        const dim = el("select", {onchange: () => set({dim: Number(dim.value)})}, ...[[5, "闲置 5 分钟"], [10, "闲置 10 分钟"],
++          [30, "闲置 30 分钟"], [60, "闲置 1 小时"], [0, "从不"]].map(([v, t]) => el("option", {value: v, text: t})));
+         dim.value = String(k.dim);
+-        row.append(el("div", {class: "field-row"}, el("span", {class: "field-label", text: "Brightness:"}), level,
+-          el("span", {class: "field-label hw-inline", text: "Dims after:"}), dim));
+-        if (k.untried) row.append(el("div", {class: "field-hint", text: "Fizgig hasn't been tried on this model yet: if " +
+-          "its keys look wrong or don't answer, tell us on GitHub."}));
++        row.append(el("div", {class: "field-row"}, el("span", {class: "field-label", text: "亮度："}), level,
++          el("span", {class: "field-label hw-inline", text: "变暗时间："}), dim));
++        if (k.untried) row.append(el("div", {class: "field-hint", text: "此型号尚未经过实机测试。若按键显示异常或不响应，请在 GitHub 反馈。"}));
+       }
+       box.append(row);
+     }
+     if (d.installed && !d.decks.length) box.append(el("div", {class: "field-row"},
+-      el("span", {class: "field-hint", text: "No Stream Deck found. Plug one in, then"}), hwBtn("Look again", () => hwRefresh(true))));
+-    for (const [n, why] of Object.entries(d.errors || {})) box.append(el("div", {class: "field-hint hw-bad", text: `The driver ${n} couldn't be used: ${why}`}));
+-    for (const [n, why] of Object.entries(d.unreadable || {})) box.append(el("div", {class: "field-hint hw-bad", text: `${n} couldn't be read: ${why}`}));
++      el("span", {class: "field-hint", text: "未找到 Stream Deck。连接设备后，请"}), hwBtn("重新检测", () => hwRefresh(true))));
++    for (const [n, why] of Object.entries(d.errors || {})) box.append(el("div", {class: "field-hint hw-bad", text: `无法使用驱动 ${n}：${zhLiteral(why)}`}));
++    for (const [n, why] of Object.entries(d.unreadable || {})) box.append(el("div", {class: "field-hint hw-bad", text: `无法读取 ${n}：${zhLiteral(why)}`}));
+   };
+   hwRefresh(true);
+   const qr = el("div", {class: "hw-qr"});
+-  const phone = hwBtn("Use a phone or tablet…", async () => {
++  const phone = hwBtn("使用手机或平板…", async () => {
+     qr.replaceChildren();
+-    const open = hwBtn("Open it in a new window here", () => window.open("/deck", "_blank", "width=900,height=600"));
+-    if (!S.passwordOn) return qr.append(el("div", {class: "field-hint", text: "To open it on a phone or tablet, set a password " +
+-      "first (Web UI, above): Fizgig only answers other devices when it has one."}), open);
++    const open = hwBtn("在本机新窗口打开", () => window.open("/deck", "_blank", "width=900,height=600"));
++    if (!S.passwordOn) return qr.append(el("div", {class: "field-hint", text: "先在上方「Web 界面」设置访问密码，再从手机或平板打开。"}), open);
+     try {
+       const r = await api("/api/phone_link", {to: "deck"}), code = el("div", {class: "phone-qr hw-code"});
+       code.innerHTML = qrSvg(r.url);
+-      qr.append(code, el("div", {}, el("div", {class: "field-hint", text: "Scan it with the phone or tablet: its screen becomes " +
+-        "a deck with your setup. The code works once and hides in 30 seconds."}), open));
++      qr.append(code, el("div", {}, el("div", {class: "field-hint", text: "用手机或平板扫码，即可打开当前配置的按键面板。二维码仅可使用一次，30 秒后隐藏。"}), open));
+       setTimeout(() => qr.contains(code) && qr.replaceChildren(), (r.seconds || 30) * 1000);
+     } catch (e) { qr.append(el("div", {class: "field-hint", text: e.message}), open); }
+   });
+   return el("div", {class: "section-card"}, el("div", {class: "card-title"}, el("span", {text: "Stream Deck"})),
+-    el("div", {class: "card-desc", text: "Run Fizgig from a Stream Deck plugged into this computer: the run's progress and " +
+-      "buttons, its previews, keys for Fizgig's tabs and Studio's sliders. Customise puts anything on any key."}),
++    el("div", {class: "card-desc", text: "连接 Stream Deck，即可查看训练进度和预览、执行训练操作、切换页面或调节工作室滑块。可为每个按键指定功能。"}),
+     el("div", {class: "card-content"}, box,
+-      el("div", {class: "field-hint", text: "Fizgig takes over the whole deck while it's ticked, and leaves it alone while " +
+-        "Elgato's own app is running. Hold the picture key to see the picture across the deck. Stop needs a hold, so a tap never ends a run."}),
+-      el("div", {class: "field-row"}, el("span", {class: "field-label", text: "No deck?"}), phone), qr));
++      el("div", {class: "field-hint", text: "启用后由 Fizgig 控制设备；Elgato 官方应用运行时不会接管。长按预览键可在整块面板上查看图片。停止训练也需长按，以防误触。"}),
++      el("div", {class: "field-row"}, el("span", {class: "field-label", text: "没有 Stream Deck？"}), phone), qr));
+ }
+ 
+ function statusScreenCard() {
+   const box = el("div", {class: "hw-devices"});
+   HW.cards.screen = (d) => {
+     box.replaceChildren();
+-    if (d.screens_unavailable) return box.append(el("div", {class: "field-hint", text: d.screens_unavailable}));
++    if (d.screens_unavailable) return box.append(el("div", {class: "field-hint", text: zhLiteral(d.screens_unavailable)}));
+     for (const k of d.screens) {
+       const {row} = hwDeviceRow(k, "screens", d.layouts, "layout", "");
+       if (!k.layout && k.connected) row.querySelector("select").value = k.width >= k.height ? "status_wide" : "status_tall";
+       box.append(row);
+     }
+   };
+-  return el("div", {class: "section-card"}, el("div", {class: "card-title"}, el("span", {text: "Status screen"})),
+-    el("div", {class: "card-desc", text: "A spare monitor shows the run by itself: its progress, loss, previews and the GPU, " +
+-      "with buttons to tap on a touchscreen (or click). Studio's sliders can go there too. Customise lays it out your way."}),
++  return el("div", {class: "section-card"}, el("div", {class: "card-title"}, el("span", {text: "状态屏"})),
++    el("div", {class: "card-desc", text: "用备用显示器查看训练进度、损失、预览和 GPU 状态，也可点击或触控按钮、调节工作室滑块。布局可自定义。"}),
+     el("div", {class: "card-content"}, box,
+-      el("div", {class: "field-hint", text: "Fizgig covers the whole of a ticked monitor; untick it to have it back. Hold a " +
+-        "picture to fill the screen with it."})));
++      el("div", {class: "field-hint", text: "启用后占用整块显示器，取消勾选即可退出。按住图片可全屏查看。"})));
+ }
+ 
+ // ======== shared by both editors ==============================================================================
+ // the window: a top bar (name, undo, redo, saved, ...), and three columns
+ function hwWindow(title, onclose) {
+-  const w = {save: async () => true, name: el("input", {type: "text", class: "hw-name", maxlength: "60", "aria-label": "Its name"}), said: el("span", {class: "hw-said", role: "status"}),
+-    undo: hwBtn("↶ Undo", null, "", "Ctrl+Z"), redo: hwBtn("↷ Redo", null, "", "Ctrl+Y"), tools: el("div", {class: "hw-tools"}),
++  const w = {save: async () => true, name: el("input", {type: "text", class: "hw-name", maxlength: "60", "aria-label": "方案名称"}), said: el("span", {class: "hw-said", role: "status"}),
++    undo: hwBtn("↶ 撤销", null, "", "Ctrl+Z"), redo: hwBtn("↷ 重做", null, "", "Ctrl+Y"), tools: el("div", {class: "hw-tools"}),
+     left: el("div", {class: "hw-left"}), mid: el("div", {class: "hw-mid"}), right: el("div", {class: "hw-right"})};
+   w.close = async () => {
+     if (w.closing) return;
+@@ -130,7 +123,7 @@ function hwWindow(title, onclose) {
+   };
+   w.win = el("div", {class: "modal-window hw-window", role: "dialog", "aria-label": title, tabindex: "-1"},
+     el("div", {class: "modal-header hw-head"}, el("span", {text: title}), w.name, w.undo, w.redo, w.said, w.tools,
+-      hwBtn("Done", () => w.close(), "btn-primary")),
++      hwBtn("完成", () => w.close(), "btn-primary")),
+     el("div", {class: "hw-body"}, w.left, w.mid, w.right));
+   w.back = el("div", {class: "modal-backdrop active hw-back"}, w.win);
+   document.body.append(w.back);
+@@ -151,7 +144,7 @@ function hwDoc(what, device, key, data, own, w, redraw) {
+   D.save = async () => {
+     if (D.busy) { D.again = true; return D.busy; }
+     if (!D.dirty) return;
+-    say("Saving…");
++    say("正在保存…");
+     D.busy = (async () => {
+       D.dirty = false;
+       try {
+@@ -163,8 +156,8 @@ function hwDoc(what, device, key, data, own, w, redraw) {
+           await hwRefresh();
+           if (D.saved) D.saved();
+         }
+-        say("Saved");
+-      } catch (e) { D.dirty = true; say("Not saved: " + e.message, true); }
++        say("已保存");
++      } catch (e) { D.dirty = true; say("未保存：" + e.message, true); }
+       D.busy = null;
+       if (D.again) { D.again = false; return D.save(); }
+     })();
+@@ -174,7 +167,7 @@ function hwDoc(what, device, key, data, own, w, redraw) {
+   w.save = async () => {                      // Done: true when the server has everything (8 s at most)
+     await Promise.race([D.save(), new Promise((ok) => setTimeout(ok, 8000))]);
+     if (!D.dirty && !D.busy) return true;
+-    say("Your last change isn't saved. Export keeps it as a file; Done again closes without it.", true);
++    say("最近的更改未保存。可先导出为文件；再次点击「完成」将放弃未保存的更改。", true);
+     return false;
+   };
+   D.change = (fn, soft) => {                  // soft: typing in a box - one undo step for the lot
+@@ -197,7 +190,7 @@ function hwDoc(what, device, key, data, own, w, redraw) {
+   w.redo.addEventListener("click", () => step(D.next, D.past));
+   w.name.addEventListener("input", () => { const v = w.name.value; D.change((d) => { d.name = v; }, "name"); w.name.value = v; });
+   D.undo = () => step(D.past, D.next); D.redo = () => step(D.next, D.past);
+-  D.open = (k, d, isOwn) => { Object.assign(D, {key: k, data: d, own: isOwn, wasOwn: isOwn, past: [], next: [], ownName: d.name, dirty: false, unset: false, soft: null}); show(); say(isOwn ? "Fizgig's own: a change makes your copy" : ""); };
++  D.open = (k, d, isOwn) => { Object.assign(D, {key: k, data: d, own: isOwn, wasOwn: isOwn, past: [], next: [], ownName: d.name, dirty: false, unset: false, soft: null}); show(); say(isOwn ? "正在查看内置方案。修改后会保存为你的副本。" : ""); };
+   D.open(key, data, own);
+   return D;
+ }
+@@ -209,23 +202,23 @@ function hwFileTools(what, D, w, reopen) {
+     pick.value = "";
+     if (!f) return;
+     try {
+-      if (f.size > 400000) throw new Error("That file is too big to be one of these.");
++      if (f.size > 400000) throw new Error("文件过大，不是可导入的方案。");
+       const r = await hwPost("save", {what, key: "", data: JSON.parse(await f.text())});
+       reopen(r.key);
+-    } catch (e) { w.said.textContent = e instanceof SyntaxError ? "That file isn't one of these." : e.message; w.said.classList.add("hw-bad"); }
++    } catch (e) { w.said.textContent = e instanceof SyntaxError ? "文件格式无效，无法导入方案。" : e.message; w.said.classList.add("hw-bad"); }
+   }});
+-  const del = hwBtn("Delete", async () => {
+-    if (del.dataset.sure !== "1") { del.dataset.sure = "1"; del.textContent = "Delete it?"; del.classList.add("btn-danger"); setTimeout(() => { del.dataset.sure = ""; del.textContent = "Delete"; del.classList.remove("btn-danger"); }, 3500); return; }
++  const del = hwBtn("删除", async () => {
++    if (del.dataset.sure !== "1") { del.dataset.sure = "1"; del.textContent = "确认删除？"; del.classList.add("btn-danger"); setTimeout(() => { del.dataset.sure = ""; del.textContent = "删除"; del.classList.remove("btn-danger"); }, 3500); return; }
+     D.dirty = false;                            // nothing of it is saved again
+     await D.busy;
+     await hwPost("delete", {what, key: D.key}).catch(() => {});
+     reopen("");
+-  }, "", "Deletes this one from Fizgig: export it first to keep it");
+-  const out = [hwBtn("Export", () => {
++  }, "", "从 Fizgig 删除该方案。如需保留，请先导出。");
++  const out = [hwBtn("导出", () => {
+     const a = el("a", {href: URL.createObjectURL(new Blob([JSON.stringify(D.data, null, 1)], {type: "application/json"})),
+       download: (D.data.name || "setup").replace(/[^\w -]+/g, "").trim().replace(/ +/g, "_") + ".json"});
+     a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+-  }, "", "Save it as a file, to keep or share"), hwBtn("Import…", () => pick.click(), "", "Open a file someone shared"), pick, del];
++  }, "", "保存为文件，便于备份或分享"), hwBtn("导入…", () => pick.click(), "", "导入方案文件"), pick, del];
+   const sync = () => { del.style.display = D.own ? "none" : ""; };
+   sync();
+   return {nodes: out, sync};
+@@ -241,40 +234,40 @@ function hwEntryForm(cat, a, entry, change, o) {
+         const v = Math.max(op.min, Math.min(op.max, Math.round(Number(i.value)) || op.min));
+         change((e) => { e[op.key] = v; }, "n");
+       }});
+-      box.append(row(op.label + ":", i));
++      box.append(row(zhLiteral(op.label) + "：", i));
+     } else {
+       const list = op.kind === "page" ? o.pages : op.choices;
+       const s = el("select", {onchange: () => change((e) => { e[op.key] = s.value; })},
+-        op.kind === "page" && !list.some((p) => p[0] === entry[op.key]) ? el("option", {value: "", text: "Pick a page"}) : null,
++        op.kind === "page" && !list.some((p) => p[0] === entry[op.key]) ? el("option", {value: "", text: "选择页面"}) : null,
+         ...list.map(([v, t]) => el("option", {value: v, text: t})));
+       s.value = entry[op.key] ?? op.default ?? "";
+-      box.append(row(op.label + ":", s));
++      box.append(row(zhLiteral(op.label) + "：", s));
+     }
+   }
+-  const words = o.words || "label", t = el("input", {type: "text", maxlength: "40", value: entry[words] || "", placeholder: o.card ? "Its own" : "Its own words",
++  const words = o.words || "label", t = el("input", {type: "text", maxlength: "40", value: entry[words] || "", placeholder: o.card ? "使用默认" : "使用默认文字",
+     oninput: () => change((e) => { if (t.value) e[words] = t.value; else delete e[words]; }, words)});
+   if (!o.noWords) box.append(row(o.card ? "Title:" : "Label:", t));
+   if (!o.card && !o.dial) {
+     const own = a.key === "tab" ? (cat.tabs.find((t) => t.key === entry.to) || {icon: a.icon}).icon : a.icon;
+-    const show = entry.icon || own, open = el("button", {type: "button", class: "hw-iconbtn", title: "Pick another icon"},
++    const show = entry.icon || own, open = el("button", {type: "button", class: "hw-iconbtn", title: "选择其他图标"},
+       el("img", {src: (cat.icons.find((x) => x.key === show) || cat.icons[0]).pic, alt: show}));
+     const grid = el("div", {class: "hw-icons", hidden: true}, ...cat.icons.map((x) => el("button", {type: "button", title: x.key,
+       class: x.key === show ? "on" : "", onclick: () => change((e) => { if (x.key === own) delete e.icon; else e.icon = x.key; })}, el("img", {src: x.pic, alt: x.key}))));
+     open.addEventListener("click", () => { grid.hidden = !grid.hidden; });
+     box.append(row("Icon:", open), grid);
+   }
+-  const free = el("input", {type: "color", value: /^#/.test(entry.colour || "") ? entry.colour : a.colour || "#3b82f6", title: "Any colour",
++  const free = el("input", {type: "color", value: /^#/.test(entry.colour || "") ? entry.colour : a.colour || "#3b82f6", title: "自定义颜色",
+     onchange: () => change((e) => { e.colour = free.value; })});
+   if (!o.noColour) box.append(row("Colour:", el("div", {class: "hw-colours"},
+-    el("button", {type: "button", class: "hw-dot hw-dot-own" + (entry.colour ? "" : " on"), title: "Its own colour", text: "A", onclick: () => change((e) => { delete e.colour; })}),
++    el("button", {type: "button", class: "hw-dot hw-dot-own" + (entry.colour ? "" : " on"), title: "默认颜色", text: "A", onclick: () => change((e) => { delete e.colour; })}),
+     ...cat.colours.map((c) => el("button", {type: "button", class: "hw-dot" + (entry.colour === c.key ? " on" : ""), title: c.key,
+       style: `background:${c.hex}`, onclick: () => change((e) => { e.colour = c.key; })})), free)));
+   if (o.hold) {
+-    if (a.holds) box.append(el("div", {class: "field-hint", text: a.holds + "."}));
++    if (a.holds) box.append(el("div", {class: "field-hint", text: zhLiteral(a.holds)}));
+     else {
+       const h = el("input", {type: "checkbox", onchange: () => change((e) => { if (h.checked) e.hold = true; else delete e.hold; })});
+       h.checked = !!entry.hold;
+-      box.append(el("label", {class: "checkbox-label", title: "A tap does nothing; holding it for a moment does"}, h, " Needs a hold"));
++      box.append(el("label", {class: "checkbox-label", title: "长按才会触发，轻触无效"}, h, " 需要长按"));
+     }
+   }
+   return box;
+@@ -282,20 +275,20 @@ function hwEntryForm(cat, a, entry, change, o) {
+ 
+ // the list to choose from, by group, with a search box. pick(action); each can be dragged onto a key as well
+ function hwPalette(list, groups, current, pick) {
+-  const find = el("input", {type: "text", class: "hw-find", placeholder: "Search", "aria-label": "Search", oninput: () => fill()});
++  const find = el("input", {type: "text", class: "hw-find", placeholder: "搜索", "aria-label": "搜索", oninput: () => fill()});
+   const box = el("div", {class: "hw-list"});
+   const fill = () => {
+     const q = find.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+     box.replaceChildren();
+     for (const g of groups) {
+-      const hits = list.filter((a) => a.group === g && q.every((x) => `${a.label} ${a.hint} ${a.group}`.toLowerCase().includes(x)));
++      const hits = list.filter((a) => a.group === g && q.every((x) => `${a.label} ${a.hint} ${a.group} ${zhLiteral(a.label)} ${zhLiteral(a.hint)} ${zhLiteral(a.group)}`.toLowerCase().includes(x)));
+       if (!hits.length) continue;
+-      box.append(el("div", {class: "hw-group", text: g}), ...hits.map((a) => el("button", {type: "button", title: a.hint, draggable: "true",
++      box.append(el("div", {class: "hw-group", text: zhLiteral(g)}), ...hits.map((a) => el("button", {type: "button", title: zhLiteral(a.hint), draggable: "true",
+         class: "hw-item" + (a.key === current() ? " on" : ""), onclick: () => pick(a),
+         ondragstart: (e) => { e.dataTransfer.setData("text/plain", "new:" + a.key); e.dataTransfer.effectAllowed = "copy"; }},
+-      a.pic ? el("img", {src: a.pic, alt: ""}) : null, el("span", {}, el("b", {text: a.label}), el("small", {text: a.hint})))));
++      a.pic ? el("img", {src: a.pic, alt: ""}) : null, el("span", {}, el("b", {text: zhLiteral(a.label)}), el("small", {text: zhLiteral(a.hint)})))));
+     }
+-    if (!box.children.length) box.append(el("div", {class: "field-hint", text: "Nothing by that name."}));
++    if (!box.children.length) box.append(el("div", {class: "field-hint", text: "没有匹配的功能。"}));
+   };
+   fill();
+   return {node: el("div", {class: "hw-palette"}, find, box), fill};
+@@ -307,7 +300,7 @@ async function hwDeckEditor(dev, startKey) {
+   const E = {page: 0, sel: "", dial: -1, clip: null, trying: null, seen: null, alive: true, drawn: 0};
+   let D;
+   const isOwn = (k) => !(HW.status.setups.find((s) => s.key === k) || {own: true}).own ? false : true;
+-  const w = hwWindow("Customise your deck", () => { E.alive = false; endTry(); hwLater(); });
++  const w = hwWindow("自定义按键面板", () => { E.alive = false; endTry(); hwLater(); });
+   const load = async (k) => (await api(`/api/hardware/setup?key=${encodeURIComponent(k)}&cols=${dev.cols}&rows=${dev.rows}`)).setup;
+   let first;
+   try { first = await load(startKey); } catch (e) { startKey = ""; first = await load(""); }
+@@ -329,27 +322,27 @@ async function hwDeckEditor(dev, startKey) {
+     const move = (by) => D.change(() => { const a = D.data.pages, [x] = a.splice(E.page, 1); E.page += by; a.splice(E.page, 0, x); });
+     const list = el("div", {class: "hw-pages"}, ...d.pages.map((x, i) => el("button", {type: "button", class: "hw-page" + (i === E.page ? " on" : ""),
+       onclick: () => { E.page = i; E.sel = ""; E.dial = -1; redraw(); }}, el("b", {text: x.name || x.id}),
+-      el("small", {text: i === 0 ? "The first page" : x.tab ? "Opens with " + (cat.tabs.find((t) => t.key === x.tab) || {label: x.tab}).label : ""}))));
++      el("small", {text: i === 0 ? "首页" : x.tab ? "关联页面：" + zhLiteral((cat.tabs.find((t) => t.key === x.tab) || {label: x.tab}).label) : ""}))));
+     const name = el("input", {type: "text", maxlength: "24", value: p.name, oninput: () => { const v = name.value; D.change(() => { page().name = v; }, "pn" + p.id); }});
+-    const tab = el("select", {onchange: () => D.change(() => { page().tab = tab.value; })}, el("option", {value: "", text: "No tab"}),
+-      ...cat.tabs.map((t) => el("option", {value: t.key, text: t.label})));
++    const tab = el("select", {onchange: () => D.change(() => { page().tab = tab.value; })}, el("option", {value: "", text: "不关联页面"}),
++      ...cat.tabs.map((t) => el("option", {value: t.key, text: zhLiteral(t.label)})));
+     tab.value = p.tab || "";
+     const follow = el("input", {type: "checkbox", onchange: () => D.change(() => { D.data.follow = follow.checked; })});
+     follow.checked = d.follow !== false;
+-    const gone = hwBtn("Delete", () => D.change(() => { D.data.pages.splice(E.page, 1); E.page = Math.max(0, E.page - 1); E.sel = ""; }));
++    const gone = hwBtn("删除", () => D.change(() => { D.data.pages.splice(E.page, 1); E.page = Math.max(0, E.page - 1); E.sel = ""; }));
+     gone.disabled = d.pages.length < 2;
+-    const up = hwBtn("▲", () => move(-1), "", "Move it up"), down = hwBtn("▼", () => move(1), "", "Move it down");
++    const up = hwBtn("▲", () => move(-1), "", "上移"), down = hwBtn("▼", () => move(1), "", "下移");
+     up.disabled = E.page === 0; down.disabled = E.page >= d.pages.length - 1;
+     // a page nothing leads to: say so, and offer a key for it on the first page
+     const lost = E.page > 0 && !p.tab && !d.pages.some((x) => x !== p && Object.values(x.keys).some((k) => k.do === "page" && k.to === p.id));
+     const [cols, rows] = grid(), gap = Array.from({length: cols * rows}, (_, k) => `${k % cols},${Math.floor(k / cols)}`).find((x) => !d.pages[0].keys[x]);
+-    w.left.replaceChildren(el("div", {class: "hw-h", text: "Pages"}), list, hwBtn("+ Add a page", () => add(false)),
+-      ...(lost ? [el("div", {class: "field-hint hw-lost", text: `No key opens ${p.name || "this page"} yet. Choose a tab below, or put an "Open a deck page" key on another page.`}),
+-        gap ? hwBtn(`Put a key for it on ${d.pages[0].name || "the first page"}`, () => D.change(() => { D.data.pages[0].keys[gap] = {do: "page", to: p.id}; })) : null] : []).filter(Boolean),
+-      el("div", {class: "hw-h", text: "This page"}), el("div", {class: "hw-row"}, el("span", {class: "hw-label", text: "Name:"}), name),
+-      el("div", {class: "hw-row"}, el("span", {class: "hw-label", text: "Opens with:"}), tab),
+-      el("div", {class: "hw-btns"}, up, down, hwBtn("Copy", () => add(true)), gone),
+-      el("label", {class: "checkbox-label hw-follow", title: "Change tab in Fizgig and the deck shows its page for that tab"}, follow, " Follow Fizgig's tabs"));
++    w.left.replaceChildren(el("div", {class: "hw-h", text: "页面列表"}), list, hwBtn("＋ 添加页面", () => add(false)),
++      ...(lost ? [el("div", {class: "field-hint hw-lost", text: `目前无法打开「${p.name || "本页"}」。请在下方关联一个页面，或在其他页添加「打开面板页面」按键。`}),
++        gap ? hwBtn(`在「${d.pages[0].name || "首页"}」添加入口按键`, () => D.change(() => { D.data.pages[0].keys[gap] = {do: "page", to: p.id}; })) : null] : []).filter(Boolean),
++      el("div", {class: "hw-h", text: "当前页面"}), el("div", {class: "hw-row"}, el("span", {class: "hw-label", text: "名称："}), name),
++      el("div", {class: "hw-row"}, el("span", {class: "hw-label", text: "关联页面："}), tab),
++      el("div", {class: "hw-btns"}, up, down, hwBtn("复制", () => add(true)), gone),
++      el("label", {class: "checkbox-label hw-follow", title: "切换 Fizgig 页面时，按键面板自动切换至对应页面"}, follow, " 跟随 Fizgig 页面"));
+   };
+ 
+   // ---- the deck, in the middle
+@@ -372,8 +365,8 @@ async function hwDeckEditor(dev, startKey) {
+     deck.replaceChildren(...Array.from({length: cols * rows}, (_, k) => {
+       const pos = `${k % cols},${Math.floor(k / cols)}`, e = ks[pos], a = e && byKey[e.do];
+       const b = el("button", {type: "button", class: "hw-key" + (e ? "" : " empty") + (pos === E.sel ? " on" : ""), "data-k": k, "data-pos": pos,
+-        draggable: e ? "true" : null, title: a ? a.label : "Empty: click to choose what it does",
+-        "aria-label": `Column ${k % cols + 1}, row ${Math.floor(k / cols) + 1}: ${a ? a.label : "empty"}`,
++        draggable: e ? "true" : null, title: a ? zhLiteral(a.label) : "空按键：点击设置功能",
++        "aria-label": `第 ${Math.floor(k / cols) + 1} 行、第 ${k % cols + 1} 列：${a ? zhLiteral(a.label) : "未设置"}`,
+         onclick: () => { E.sel = pos; E.dial = -1; redraw(); },
+         ondragstart: (ev) => { ev.dataTransfer.setData("text/plain", "key:" + pos); ev.dataTransfer.effectAllowed = "copyMove"; },
+         ondragover: (ev) => { ev.preventDefault(); b.classList.add("over"); }, ondragleave: () => b.classList.remove("over"),
+@@ -384,9 +377,9 @@ async function hwDeckEditor(dev, startKey) {
+     if (had) deck.querySelector(".hw-key.on")?.focus();         // the keyboard stays where it was
+     paint(); drawDials();
+     const same = grid()[0] === dev.cols && grid()[1] === dev.rows;
+-    warn.replaceChildren(...(same ? [] : [el("span", {text: `This setup was made for ${grid()[0]} × ${grid()[1]} keys, and your deck has ${dev.cols} × ${dev.rows}. ` +
+-      (grid()[0] <= dev.cols && grid()[1] <= dev.rows ? "It fits, with keys left empty." : "Fizgig spreads it over more pages.")}),
+-      hwBtn("Make a version for my deck", async () => {
++    warn.replaceChildren(...(same ? [] : [el("span", {text: `此方案用于 ${grid()[0]} × ${grid()[1]} 键，你的设备为 ${dev.cols} × ${dev.rows} 键。` +
++      (grid()[0] <= dev.cols && grid()[1] <= dev.rows ? "可以适配，部分按键将留空。" : "Fizgig 会将按键分配到更多页面。")}),
++      hwBtn("为我的设备创建适配版本", async () => {
+         const r = await hwPost("fit", {setup: D.data, cols: dev.cols, rows: dev.rows});
+         r.setup.name = (D.data.name + " " + dev.cols + "x" + dev.rows).slice(0, 60);
+         reopen((await hwPost("save", {what: "deck", key: "", data: r.setup})).key);
+@@ -397,11 +390,11 @@ async function hwDeckEditor(dev, startKey) {
+   const ownDials = () => (page().dials || []).some((e) => e && e.do);
+   const dialSet = () => (ownDials() ? page().dials : D.data.pages[0].dials) || [];
+   const drawDials = () => {
+-    const from = E.page > 0 && !ownDials() ? `The same as on ${D.data.pages[0].name || "the first page"}` : "";
++    const from = E.page > 0 && !ownDials() ? `沿用「${D.data.pages[0].name || "首页"}」` : "";
+     dials.replaceChildren(...Array.from({length: dev.dials ? Math.max(dev.dials, dialSet().length) : 0}, (_, i) => {
+       const e = dialSet()[i], a = e && dialBy[e.do];
+       return el("button", {type: "button", class: "hw-dial" + (i === E.dial ? " on" : ""), title: from, onclick: () => { E.dial = i; E.sel = ""; redraw(); }},
+-        el("i"), el("span", {text: a ? e.label || a.label : "Nothing"}));
++        el("i"), el("span", {text: a ? e.label || zhLiteral(a.label) : "未设置"}));
+     }));
+   };
+   const setDial = (fn, soft) => D.change(() => {
+@@ -437,25 +430,24 @@ async function hwDeckEditor(dev, startKey) {
+     if (E.dial >= 0) {
+       const e = dialSet()[E.dial], a = e && dialBy[e.do];
+       pal = hwPalette(cat.dials, ["Dials"], () => e && e.do, (x) => setDial(() => ({do: x.key, ...Object.fromEntries(x.options.map((o) => [o.key, o.default]))})));
+-      w.right.replaceChildren(...[el("div", {class: "hw-h"}, el("span", {text: `Dial ${E.dial + 1}`}), a ? hwBtn("Clear", () => setDial(() => ({}))) : null),
+-        E.page > 0 && !ownDials() ? el("div", {class: "field-hint", text: `This page has the same dials as ${D.data.pages[0].name || "the first page"} until you change one here.`}) : null,
+-        a ? el("div", {class: "field-hint", text: a.hint + "."}) : null,
++      w.right.replaceChildren(...[el("div", {class: "hw-h"}, el("span", {text: `旋钮 ${E.dial + 1}`}), a ? hwBtn("清空", () => setDial(() => ({}))) : null),
++        E.page > 0 && !ownDials() ? el("div", {class: "field-hint", text: `本页暂时沿用「${D.data.pages[0].name || "首页"}」的旋钮，修改后将使用本页设置。`}) : null,
++        a ? el("div", {class: "field-hint", text: zhLiteral(a.hint)}) : null,
+         a ? hwEntryForm(cat, a, e, (fn, soft) => setDial((x) => { fn(x); return x; }, soft), {pages: [], dial: true}) : null, pal.node].filter(Boolean));
+       return;
+     }
+     if (!E.sel) {
+-      w.right.replaceChildren(el("div", {class: "hw-h", text: "Pick a key"}), el("div", {class: "field-hint", text: "Click a key to choose what it does. " +
+-        "Drag one key onto another to swap them (with Ctrl: a copy)."}));
++      w.right.replaceChildren(el("div", {class: "hw-h", text: "请选择按键"}), el("div", {class: "field-hint", text: "点击按键设置功能。将一个键拖到另一个键上可交换，按住 Ctrl 拖动可复制。"}));
+       return;
+     }
+     const pos = E.sel, e = page().keys[pos], a = e && byKey[e.do];
+     pal = hwPalette(cat.actions, cat.groups, () => e && e.do, (x) => assign(x, pos));
+     const pages = D.data.pages.map((p) => [p.id, p.name || p.id]);
+-    w.right.replaceChildren(...[el("div", {class: "hw-h"}, el("span", {text: a ? a.label : "An empty key"}),
+-      e ? hwBtn("Clear", () => setKey(pos, (x) => { delete x.do; })) : null),
+-    a ? el("div", {class: "field-hint", text: a.hint + "."}) : e ? el("div", {class: "field-hint hw-bad", text: `This Fizgig has nothing called "${e.do}". Pick something else.`}) : null,
++    w.right.replaceChildren(...[el("div", {class: "hw-h"}, el("span", {text: a ? zhLiteral(a.label) : "空按键"}),
++      e ? hwBtn("清空", () => setKey(pos, (x) => { delete x.do; })) : null),
++    a ? el("div", {class: "field-hint", text: zhLiteral(a.hint)}) : e ? el("div", {class: "field-hint hw-bad", text: `当前版本不支持「${e.do}」，请选择其他功能。`}) : null,
+     a ? hwEntryForm(cat, a, e, (fn, soft) => setKey(pos, fn, soft), {pages, hold: true}) : null,
+-    el("div", {class: "hw-h hw-h2", text: a ? "Or make it something else" : "What should it do?"}), pal.node].filter(Boolean));
++    el("div", {class: "hw-h hw-h2", text: a ? "或改为其他功能" : "为按键选择功能"}), pal.node].filter(Boolean));
+   };
+ 
+   const redraw = (soft) => {
+@@ -470,7 +462,7 @@ async function hwDeckEditor(dev, startKey) {
+   const endTry = () => {
+     if (!E.trying) return;
+     E.trying.stop(); E.trying = null;
+-    tryBtn.textContent = "Try it"; deck.classList.remove("trying");
++    tryBtn.textContent = "试用"; deck.classList.remove("trying");
+     if (E.alive) redraw();
+   };
+   const startTry = async () => {
+@@ -483,9 +475,9 @@ async function hwDeckEditor(dev, startKey) {
+     E.sel = ""; E.dial = -1; drawRight();
+     E.trying = hwWebDeck(deck, r.sid, cols, rows);
+     deck.classList.add("trying");
+-    tryBtn.textContent = "Stop trying"; hint.textContent = "Press the keys: this is a made-up run, so nothing real happens.";
++    tryBtn.textContent = "退出试用"; hint.textContent = "可以试按这些键；这是模拟任务，不会执行真实操作。";
+   };
+-  const tryBtn = hwBtn("Try it", () => (E.trying ? endTry() : startTry()), "", "Press the keys here with a made-up run: nothing real happens");
++  const tryBtn = hwBtn("试用", () => (E.trying ? endTry() : startTry()), "", "用模拟任务试按按键，不会执行真实操作");
+ 
+   const reopen = async (k) => {
+     endTry();
+@@ -510,7 +502,7 @@ async function hwDeckEditor(dev, startKey) {
+         const [c, r] = E.sel ? E.sel.split(",").map(Number) : [-1, 0], same = grid()[0] === dev.cols && grid()[1] === dev.rows;
+         const live = await hwPost("editing", {device: dev.key, key: D.key, page: page().id, sel: same && E.sel ? c + r * dev.cols : -1}).catch(() => null);
+         if (live && E.alive && !E.trying) {
+-          hint.textContent = live.decks && same ? "Your deck shows this page as you change it. Press a key on it to pick that key here." :
++          hint.textContent = live.decks && same ? "实体设备会同步显示当前页面。按实体键即可在此选中对应按键。" :
+             "Click a key to choose what it does. Drag one onto another to swap them.";
+           const [n, k] = live.pressed || [0, -1];
+           if (E.seen !== null && n > E.seen && k >= 0 && same) { E.sel = `${k % dev.cols},${Math.floor(k / dev.cols)}`; E.dial = -1; redraw(); }
+@@ -529,7 +521,7 @@ async function hwDeckEditor(dev, startKey) {
+     if (mod && k === "y") { ev.preventDefault(); return D.redo(); }
+     if (!E.sel) return;
+     const cur = page().keys[E.sel], [c, r] = E.sel.split(",").map(Number), [cols, rows] = grid();
+-    if (mod && k === "c" && cur) { E.clip = hwCopy(cur); w.said.textContent = "Copied"; } else if (mod && k === "x" && cur) { E.clip = hwCopy(cur); setKey(E.sel, (x) => { delete x.do; }); } else if (mod && k === "v" && E.clip) { const x = hwCopy(E.clip); D.change(() => { page().keys[E.sel] = x; }); } else if ((ev.key === "Delete" || ev.key === "Backspace") && cur) { ev.preventDefault(); setKey(E.sel, (x) => { delete x.do; }); } else if (ev.key.startsWith("Arrow") && !mod) {
++    if (mod && k === "c" && cur) { E.clip = hwCopy(cur); w.said.textContent = "已复制"; } else if (mod && k === "x" && cur) { E.clip = hwCopy(cur); setKey(E.sel, (x) => { delete x.do; }); } else if (mod && k === "v" && E.clip) { const x = hwCopy(E.clip); D.change(() => { page().keys[E.sel] = x; }); } else if ((ev.key === "Delete" || ev.key === "Backspace") && cur) { ev.preventDefault(); setKey(E.sel, (x) => { delete x.do; }); } else if (ev.key.startsWith("Arrow") && !mod) {
+       ev.preventDefault();
+       const [dx, dy] = {ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1]}[ev.key];
+       E.sel = `${(c + dx + cols) % cols},${(r + dy + rows) % rows}`; redraw();
+@@ -576,7 +568,7 @@ async function hwScreenEditor(dev, startKey) {
+   let D;
+   const W = 1280, H = Math.round(1280 * dev.height / dev.width);
+   const isOwn = (k) => (HW.status.layouts.find((s) => s.key === k) || {own: true}).own;
+-  const w = hwWindow("Customise your status screen", () => { E.alive = false; hwLater(); });
++  const w = hwWindow("自定义状态屏", () => { E.alive = false; hwLater(); });
+   const load = async (k) => (await api(`/api/hardware/layout?key=${encodeURIComponent(k)}&width=${dev.width}&height=${dev.height}`)).layout;
+   let first;
+   try { first = await load(startKey); } catch (e) { startKey = ""; first = await load(""); }
+@@ -630,14 +622,14 @@ async function hwScreenEditor(dev, startKey) {
+     const [gw, gh] = D.data.grid, old = [...screen.children].map((b) => b.style.backgroundImage), had = screen.contains(document.activeElement);
+     screen.style.setProperty("--gw", gw); screen.style.setProperty("--gh", gh);
+     screen.replaceChildren(...items().map((c, i) => {
+-      const a = info(c), b = el("div", {class: "hw-tile" + (i === E.sel ? " on" : ""), title: a ? a.label : "", tabindex: "0", onfocus: () => choose(i), onpointerdown: (e) => grab(e, i, b, false)});
+-      b.append(el("i", {class: "hw-corner", title: "Drag to size it", onpointerdown: (e) => grab(e, i, b, true)}));
++      const a = info(c), b = el("div", {class: "hw-tile" + (i === E.sel ? " on" : ""), title: a ? zhLiteral(a.label) : "", tabindex: "0", onfocus: () => choose(i), onpointerdown: (e) => grab(e, i, b, false)});
++      b.append(el("i", {class: "hw-corner", title: "拖动调整大小", onpointerdown: (e) => grab(e, i, b, true)}));
+       if (old.length === items().length) b.style.backgroundImage = old[i];
+       place(b, c.at);
+       return b;
+     }));
+     if (had) (screen.children[E.sel] || w.win).focus();        // the keyboard stays where it was
+-    hint.textContent = items().length ? "Drag a card to move it, its corner to size it. The screen changes as you do." : "Pick something on the right to put it here.";
++    hint.textContent = items().length ? "拖动卡片可移动，拖动角点可调整大小；状态屏实时更新。" : "从右侧选择要添加的内容。";
+     paint();
+   };
+   // a new one goes in the first gap it fits, smaller if it has to
+@@ -650,7 +642,7 @@ async function hwScreenEditor(dev, startKey) {
+       if (at || (tw === 1 && th === 1)) break;
+       if (tw >= th) tw--; else th--;
+     }
+-    if (!at) { hint.textContent = "There's no room left: make something smaller or remove it first."; return; }
++    if (!at) { hint.textContent = "空间不足，请先缩小或移除其他卡片。"; return; }
+     const e = isCard ? {control: a.key, at} : {do: a.key, ...Object.fromEntries(a.options.map((o) => [o.key, o.default])), at};
+     E.sel = items().length;
+     D.change(() => { items().push(e); });
+@@ -658,12 +650,12 @@ async function hwScreenEditor(dev, startKey) {
+   const drawRight = () => {
+     const c = items()[E.sel], a = c && info(c), out = [];
+     if (a) {
+-      out.push(el("div", {class: "hw-h"}, el("span", {text: a.label}), hwBtn("Remove", () => { const i = E.sel; E.sel = -1; D.change(() => { items().splice(i, 1); }); })),
+-        el("div", {class: "field-hint", text: a.hint + "."}),
++      out.push(el("div", {class: "hw-h"}, el("span", {text: zhLiteral(a.label)}), hwBtn("移除", () => { const i = E.sel; E.sel = -1; D.change(() => { items().splice(i, 1); }); })),
++        el("div", {class: "field-hint", text: zhLiteral(a.hint)}),
+         hwEntryForm(cat, a, c, (fn, soft) => D.change(() => fn(items()[E.sel]), soft && soft + E.sel), {pages: [], card: !c.do, words: c.do ? "label" : "title",
+           hold: !!c.do, noWords: a.plain && a.key !== "preview", noColour: a.plain}));
+     }
+-    out.push(el("div", {class: "hw-h" + (a ? " hw-h2" : ""), text: "Add"}),
++    out.push(el("div", {class: "hw-h" + (a ? " hw-h2" : ""), text: "添加"}),
+       hwPalette([...cards, ...keys], ["Cards", ...cat.groups.filter((g) => keys.some((k) => k.group === g))], () => "", (x) => put(x, x.group === "Cards")).node);
+     w.right.replaceChildren(...out);
+   };
+@@ -672,15 +664,15 @@ async function hwScreenEditor(dev, startKey) {
+       d.grid = up ? [gw * 2, gh * 2] : [gw / 2, gh / 2];
+       for (const c of d.controls) c.at = c.at.map((n) => (up ? n * 2 : n / 2));
+     });
+-    const finer = hwBtn("Finer grid", () => scale(true), "", "Smaller steps to move and size by"), coarser = hwBtn("Coarser grid", () => scale(false));
++    const finer = hwBtn("加密网格", () => scale(true), "", "用更小的步长移动或缩放"), coarser = hwBtn("稀疏网格", () => scale(false));
+     finer.disabled = Math.max(gw, gh) * 2 > 64;
+     coarser.disabled = gw % 2 || gh % 2 || items().some((c) => c.at.some((n) => n % 2));
+-    if (coarser.disabled) coarser.title = "Something here sits on the finer grid's lines";
+-    w.left.replaceChildren(el("div", {class: "hw-h", text: "Start from"}),
+-      el("div", {class: "hw-pages"}, ...HW.status.layouts.map((l) => el("button", {type: "button", class: "hw-page" + (l.key === D.key ? " on" : ""), title: l.for,
+-        onclick: () => reopen(l.key)}, el("b", {text: l.name}), el("small", {text: l.problem || (l.own ? "Fizgig's own" : "Yours")})))),
+-      el("div", {class: "hw-h", text: `Grid: ${gw} × ${gh}`}), el("div", {class: "hw-btns"}, finer, coarser),
+-      hwBtn("Clear the screen", () => { E.sel = -1; D.change((d) => { d.controls = []; }); }));
++    if (coarser.disabled) coarser.title = "有卡片使用了更细的网格线，暂不能稀疏网格";
++    w.left.replaceChildren(el("div", {class: "hw-h", text: "布局模板"}),
++      el("div", {class: "hw-pages"}, ...HW.status.layouts.map((l) => el("button", {type: "button", class: "hw-page" + (l.key === D.key ? " on" : ""), title: zhLiteral(l.for),
++        onclick: () => reopen(l.key)}, el("b", {text: l.own ? zhLiteral(l.name) : l.name}), el("small", {text: l.problem || (l.own ? "内置" : "自定义")})))),
++      el("div", {class: "hw-h", text: `网格：${gw} × ${gh}`}), el("div", {class: "hw-btns"}, finer, coarser),
++      hwBtn("清空状态屏", () => { E.sel = -1; D.change((d) => { d.controls = []; }); }));
+   };
+   const redraw = (soft) => { if (soft) return void paint(); if (E.sel >= items().length) E.sel = -1; D.soft = null; drawLeft(); drawScreen(); drawRight(); files.sync(); };
+   const reopen = async (k) => {
