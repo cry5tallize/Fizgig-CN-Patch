@@ -1,5 +1,5 @@
 diff --git a/src/fizgig/web/static/app.js b/src/fizgig/web/static/app.js
-index 439523e..4d2765b 100644
+index 439523e..30dae2a 100644
 --- a/src/fizgig/web/static/app.js
 +++ b/src/fizgig/web/static/app.js
 @@ -2208,13 +2202,11 @@ function renderChoiceDraw(id, L) {
@@ -213,7 +213,7 @@ index 439523e..4d2765b 100644
      const at = (e) => { const b = cv.getBoundingClientRect(); return [(e.clientX - b.left) * dw / b.width, (e.clientY - b.top) * dh / b.height]; };
      let drag = null;
 diff --git a/src/fizgig/web/static/index.html b/src/fizgig/web/static/index.html
-index 7d1bbd8..6f354ea 100644
+index 7d1bbd8..6702819 100644
 --- a/src/fizgig/web/static/index.html
 +++ b/src/fizgig/web/static/index.html
 @@ -909,13 +815,12 @@

@@ -1,5 +1,5 @@
 diff --git a/src/fizgig/web/static/app.js b/src/fizgig/web/static/app.js
-index 439523e..4d2765b 100644
+index 439523e..30dae2a 100644
 --- a/src/fizgig/web/static/app.js
 +++ b/src/fizgig/web/static/app.js
 @@ -5922,7 +5908,7 @@ async function loadPrep() {
@@ -490,7 +490,7 @@ index 439523e..4d2765b 100644
  }
  
 diff --git a/src/fizgig/web/static/index.html b/src/fizgig/web/static/index.html
-index 7d1bbd8..6f354ea 100644
+index 7d1bbd8..6702819 100644
 --- a/src/fizgig/web/static/index.html
 +++ b/src/fizgig/web/static/index.html
 @@ -290,15 +277,11 @@
@@ -820,7 +820,7 @@ index 7d1bbd8..6f354ea 100644
 -              excluded_duplicates subfolder, with their captions and masks; nothing is deleted). It runs on the CPU,
 -              so it's fine while a model is loaded.</div>
 +            <div class="card-title">查找重复图片</div>
-+            <div class="card-desc">查找同一画面的复制、缩放、重新保存版本和近似帧。重复图片会增加该画面的训练频次，导致过拟合。每组会显示相似图片和尺寸，默认不勾选最大的一张。可点图调整标记，再一次移出所有标记项；图片、标注和遮罩仅移入 excluded_duplicates，不删除。扫描用 CPU，不影响已加载的模型。</div>
++            <div class="card-desc">查找同一画面的复制、缩放、重新保存版本和近似帧。重复图片会增加该画面的训练频次，导致过拟合。每组会显示相似图片和尺寸，默认不勾选最大的一张。可点图调整标记，再一次移出所有标记项；选中的图片移入 excluded_duplicates，不删除；其他同名图片仍在目录时，共用的标注和遮罩会保留。扫描用 CPU，不影响已加载的模型。</div>
              <div class="card-content">
                <div class="field-row">
 -                <button class="btn btn-primary" id="dupScan">Scan folder</button>

@@ -1,5 +1,5 @@
 diff --git a/src/fizgig/web/static/app.js b/src/fizgig/web/static/app.js
-index 439523e..4d2765b 100644
+index 439523e..30dae2a 100644
 --- a/src/fizgig/web/static/app.js
 +++ b/src/fizgig/web/static/app.js
 @@ -5067,7 +5053,7 @@ function pfPhotosDraw() {
@@ -218,7 +218,7 @@ index 439523e..4d2765b 100644
  
  // ---- the loss graph: a run's loss at every step (the trainer's .fizgig_loss_<name>.jsonl), with smoothing, a log
 diff --git a/src/fizgig/web/static/index.html b/src/fizgig/web/static/index.html
-index 7d1bbd8..6f354ea 100644
+index 7d1bbd8..6702819 100644
 --- a/src/fizgig/web/static/index.html
 +++ b/src/fizgig/web/static/index.html
 @@ -1314,14 +1216,13 @@

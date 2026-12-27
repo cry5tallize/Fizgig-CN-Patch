@@ -1,5 +1,5 @@
 diff --git a/src/fizgig/web/static/app.js b/src/fizgig/web/static/app.js
-index 439523e..4d2765b 100644
+index 439523e..30dae2a 100644
 --- a/src/fizgig/web/static/app.js
 +++ b/src/fizgig/web/static/app.js
 @@ -11464,9 +11433,9 @@ const rmCalcSoon = debounce(rmCalc, 300);
@@ -211,7 +211,7 @@ index 439523e..4d2765b 100644
      const ms = media();
      if (ms.some((m) => !m.paused)) { ms.forEach((m) => m.pause()); return label(); }
 diff --git a/src/fizgig/web/static/index.html b/src/fizgig/web/static/index.html
-index 7d1bbd8..6f354ea 100644
+index 7d1bbd8..6702819 100644
 --- a/src/fizgig/web/static/index.html
 +++ b/src/fizgig/web/static/index.html
 @@ -1645,27 +1522,23 @@

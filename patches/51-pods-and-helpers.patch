@@ -1,5 +1,5 @@
 diff --git a/src/fizgig/web/static/app.js b/src/fizgig/web/static/app.js
-index 439523e..4d2765b 100644
+index 439523e..30dae2a 100644
 --- a/src/fizgig/web/static/app.js
 +++ b/src/fizgig/web/static/app.js
 @@ -12148,8 +12116,8 @@ function podPending(p) {
@@ -368,7 +368,7 @@ index 439523e..4d2765b 100644
    const live = hs.filter((h) => h.activity && (h.activity.kind === "previews" || h.activity.kind === "share"));
    $("runHelper").style.display = live.length ? "" : "none";
    if (live.length) $("runHelper").replaceChildren(...live.map((h) => el("span", {},
-@@ -12679,30 +12638,30 @@ function helpStrips() {
+@@ -12679,31 +12638,37 @@ function helpStrips() {
  
  // another computer's run: its checkpoints, the ones you tick fetched here and opened in LoRA Royale (this GPU)
  async function helpRemote(o, box) {
@@ -401,11 +401,31 @@ index 439523e..4d2765b 100644
          }
          go.disabled = false;
 -        if (st.state !== "done") { note.textContent = st.error || "The fetch stopped."; return; }
-+        if (st.state !== "done") { note.textContent = st.error || "获取已停止。"; return; }
-         note.textContent = `Here: ${g.folder}` + (st.te_note ? `. ${st.te_note}.` : "");
+-        note.textContent = `Here: ${g.folder}` + (st.te_note ? `. ${st.te_note}.` : "");
++        if (st.state !== "done") {
++          const partial = " didn't arrive whole. Try again.";
++          note.textContent = st.error?.endsWith(partial)
++            ? `「${st.error.slice(0, -partial.length)}」未传输完整，请重试。`
++            : zhLiteral(st.error) || "获取已停止。";
++          return;
++        }
++        note.textContent = `已保存到：${g.folder}` + (st.te_note ? `. ${st.te_note}.` : "");
          showTab("royale");
          await royaleOpen();
-@@ -12722,11 +12681,11 @@ async function helpRemote(o, box) {
+         $("ryFolder").value = g.folder;
+@@ -12713,20 +12678,19 @@ async function helpRemote(o, box) {
+       poll();
+     } catch (e) { note.textContent = e.message; go.disabled = false; }
+   }});
+-  box.replaceChildren(el("div", {class: "field-hint", text: `${r.run}'s checkpoints, newest first. The ones you tick ` +
+-    "come to this computer, and LoRA Royale renders them here on your prompts (with this computer's own text encoder)."}),
++  box.replaceChildren(el("div", {class: "field-hint", text: `「${r.run}」的检查点（最新在前）。勾选后下载到本机，LoRA Royale 将用本机的文本编码器按你的提示词生成对比图。`}),
+     el("div", {class: "helper-remote-list"}, ...r.items.map((it, i) => el("label", {class: "checkbox-label"}, ticks[i],
+-      el("span", {text: (epoch(it.name) ? `Epoch ${Number(epoch(it.name))}` : it.name === `${r.run}.safetensors` ?
+-        "Final LoRA" : it.name) + ` · ${mb(it.size)}`})))),
++      el("span", {text: (epoch(it.name) ? `第 ${Number(epoch(it.name))} 轮` : it.name === `${r.run}.safetensors` ?
++        "最终 LoRA" : it.name) + ` · ${mb(it.size)}`})))),
+     el("div", {class: "field-row"}, go), note);
  }
  
  async function helpAdd(url, password) {
@@ -419,7 +439,7 @@ index 439523e..4d2765b 100644
    } catch (e) { $("helpAddNote").textContent = e.message; }
    helpLoad(true);
  }
-@@ -12750,26 +12709,26 @@ function wirePods() {
+@@ -12750,26 +12714,26 @@ function wirePods() {
      try {
        const r = await api("/api/pods/add", {text: $("podAddText").value, name: $("podAddName").value});
        $("podAddText").value = ""; $("podAddName").value = "";
@@ -453,7 +473,7 @@ index 439523e..4d2765b 100644
  }
  
 diff --git a/src/fizgig/web/static/index.html b/src/fizgig/web/static/index.html
-index 7d1bbd8..6f354ea 100644
+index 7d1bbd8..6702819 100644
 --- a/src/fizgig/web/static/index.html
 +++ b/src/fizgig/web/static/index.html
 @@ -2002,9 +1842,7 @@

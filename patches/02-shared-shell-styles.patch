@@ -1,5 +1,5 @@
 diff --git a/src/fizgig/web/static/app.js b/src/fizgig/web/static/app.js
-index 439523e..4d2765b 100644
+index 439523e..30dae2a 100644
 --- a/src/fizgig/web/static/app.js
 +++ b/src/fizgig/web/static/app.js
 @@ -2,6 +2,7 @@
@@ -105,7 +105,7 @@ index 439523e..4d2765b 100644
      else if (a.classList.contains("fm-text")) a.removeAttribute("href");
    }
  }
-@@ -12781,12 +12740,12 @@ function showAbout(a) {
+@@ -12781,12 +12745,12 @@ function showAbout(a) {
    if (pv && pv.pinned && pv.pinned === a.commit) {
      const say = el("span", {class: "field-hint"});
      $("aboutUpdate").replaceChildren(`This pod runs the same Fizgig as ${pv.by || "the computer that last used it"}, so ` +
@@ -121,7 +121,7 @@ index 439523e..4d2765b 100644
            for (let i = 0; i < 200; i++) {
              await new Promise((res) => setTimeout(res, 3000));
              const r = await fetch("/api/about", {headers: {"X-Fizgig-Token": TOKEN}}).catch(() => null);
-@@ -12800,12 +12759,12 @@ function showAbout(a) {
+@@ -12800,12 +12764,12 @@ function showAbout(a) {
    }
    const r = a.release || {}, newer = r.status === "update_available";
    $("aboutRelease").replaceChildren(...(newer ? [el("div", {class: "about-banner"},
@@ -138,7 +138,7 @@ index 439523e..4d2765b 100644
  }
  
  // ---- login -------------------------------------------------------------------------------------------------
-@@ -12814,7 +12773,7 @@ async function login() {
+@@ -12814,7 +12778,7 @@ async function login() {
    const r = await fetch("/api/login", {method: "POST", headers: {"X-Fizgig-Token": TOKEN, "Content-Type": "application/json"},
      body: JSON.stringify({password: $("loginPassword").value, remember: $("loginRemember").checked})});
    if (r.ok) { $("loginModal").classList.remove("active"); boot(); }
@@ -147,7 +147,7 @@ index 439523e..4d2765b 100644
  }
  
  // ---- tabs and wiring ---------------------------------------------------------------------------------------
-@@ -13619,7 +13581,7 @@ function wire() {
+@@ -13619,7 +13586,7 @@ function wire() {
      const box = $("runTrainMaps"), id = S.run && S.run.history_id;
      if (!id) return;
      if (box.style.display !== "none") { box.style.display = "none"; return; }
@@ -156,7 +156,7 @@ index 439523e..4d2765b 100644
      try { const load = trainMapsLoad(id); trainMapsPanel(box, await load(), {...S.run, id}, load); }
      catch (e) { box.replaceChildren(el("div", {class: "problems", text: e.message})); }
    });
-@@ -13627,7 +13589,7 @@ function wire() {
+@@ -13627,7 +13594,7 @@ function wire() {
      const box = $("runImageLoss"), id = S.run && S.run.history_id;
      if (!id || $("btnImageLoss").classList.contains("is-off")) return;
      if (box.style.display !== "none") { box.style.display = "none"; return; }
@@ -165,7 +165,7 @@ index 439523e..4d2765b 100644
      try { const load = imageLossLoad(id); imageLossPanel(box, await load(), {...S.run, id}, load); }
      catch (e) { box.replaceChildren(el("div", {class: "problems", text: e.message})); }
    });
-@@ -13670,7 +13632,7 @@ function wire() {
+@@ -13670,7 +13637,7 @@ function wire() {
      if (!entries.some((en) => en.isDirectory)) return uploadFiles([...e.dataTransfer.files]);
      const dirs = entries.filter((en) => en.isDirectory);
      if (dirs.length === 1) nameFromFolder(dirs[0].name);
@@ -174,7 +174,7 @@ index 439523e..4d2765b 100644
      const files = [];
      for (const en of entries) await collect(en, files);
      uploadFiles(files);
-@@ -13710,7 +13672,7 @@ function wire() {
+@@ -13710,7 +13677,7 @@ function wire() {
        const r = await api("/api/mkdir", {parent: $("pickerPath").value, name: $("pickerNewName").value});
        newRow(false);
        await browse(r.path);
@@ -183,7 +183,7 @@ index 439523e..4d2765b 100644
      } catch (e) { $("pickerNewMsg").textContent = e.message; }
    };
    $("pickerNewMake").addEventListener("click", makeFolder);
-@@ -13721,7 +13683,7 @@ function wire() {
+@@ -13721,7 +13688,7 @@ function wire() {
      S.outputsOpen = !S.outputsOpen;
      for (const id of ["outBody", "outRuns"]) $(id).style.display = S.outputsOpen ? "" : "none";
      $("outFolded").style.display = S.outputsOpen ? "none" : "";
@@ -192,7 +192,7 @@ index 439523e..4d2765b 100644
      if (S.outputsOpen) loadOutputs();
    });
    $("runsReload").addEventListener("click", loadRuns);
-@@ -13735,7 +13697,7 @@ function wire() {
+@@ -13735,7 +13702,7 @@ function wire() {
      try { showAbout(await api("/api/about")); } catch (e) { /* the box still reads well without them */ }
    });
    $("aboutCheck").addEventListener("click", async () => {      // the desktop's Check for updates
@@ -201,7 +201,7 @@ index 439523e..4d2765b 100644
      await api("/api/about?check=1").catch(() => null);
      for (let i = 0; i < 30; i++) {
        await new Promise((r) => setTimeout(r, 1000));
-@@ -13767,7 +13729,7 @@ function wire() {
+@@ -13767,7 +13734,7 @@ function wire() {
    $("likResume").addEventListener("click", async () => {
      const d = S.lik.data || {};
      $("likResume").style.display = "none";
@@ -210,7 +210,7 @@ index 439523e..4d2765b 100644
      try { await likenessSet(d.baselines || []); }
      catch (e) { $("likStatus").textContent = "🎯 " + (e.message || "couldn't start"); }
    });
-@@ -13839,7 +13801,7 @@ function wire() {
+@@ -13839,7 +13806,7 @@ function wire() {
    $("gizmoCard").style.display = gizmoHere ? "" : "none";
    $("gizmoAway").style.display = gizmoHere ? "none" : "";
    $("gizmoOpen").addEventListener("click", async () => {
@@ -219,7 +219,7 @@ index 439523e..4d2765b 100644
      catch (e) { $("gizmoNote").textContent = e.message; }
    });
    $("podStopKeep").addEventListener("click", () => api("/api/pod/keep", {}).then(pollRun).catch(() => {}));
-@@ -13895,18 +13857,18 @@ function wire() {
+@@ -13895,18 +13862,18 @@ function wire() {
          const queued = ((S.run.web_queue || {}).items || []).some((i) => i.id === r.id);
          if (ed && queued) {                                   // saved: still that queued run, as it now is
            queueEditing({...ed, n: r.position || ed.n});
@@ -241,7 +241,7 @@ index 439523e..4d2765b 100644
      }
    });
    $("queueEditSave").addEventListener("click", () => $("btnQueue").click());
-@@ -13916,7 +13878,7 @@ function wire() {
+@@ -13916,7 +13883,7 @@ function wire() {
      const c = S.ctx || {};
      if (c.kind === "queue") await ctxSwitch({kind: "draft"});
      else queueEditing(null);
@@ -250,7 +250,7 @@ index 439523e..4d2765b 100644
    });
    $("webQueueStart").addEventListener("click", () => api("/api/queue/start", {}).then(pollRun)
      .catch((e) => { $("runStatus").textContent = e.message; }));
-@@ -13925,11 +13887,11 @@ function wire() {
+@@ -13925,11 +13892,11 @@ function wire() {
      const b = $("webQueueClear"), ids = S.queueIds || [];
      if (!ids.length) return;
      if (!b.dataset.sure) {
@@ -265,7 +265,7 @@ index 439523e..4d2765b 100644
      if (S.editQueue) queueEditing(null);
      for (const id of ids) await api("/api/queue/remove", {id}).catch(() => {});
      pollRun();
-@@ -13946,18 +13908,17 @@ function wire() {
+@@ -13946,18 +13913,17 @@ function wire() {
      if (!STOP_CONFIRM.timer) {
        const b = $("btnStop");
        const held = b.dataset.idle === "Stop paused run";
@@ -289,7 +289,7 @@ index 439523e..4d2765b 100644
        .catch((e) => showProblems([`Stop didn't reach the server: ${e.message}`])).finally(pollRun);
    });
    $("btnResume").addEventListener("click", resumeClick);
-@@ -14023,7 +13984,7 @@ wireTheme();
+@@ -14023,7 +13989,7 @@ wireTheme();
  
  boot().catch((e) => {             // a start that fails says so, rather than sitting on "Starting Fizgig…"
    if (e && e.message === "login") return;
@@ -299,7 +299,7 @@ index 439523e..4d2765b 100644
    document.querySelector("#bootCover .boot-spin").style.display = "none";
  });
 diff --git a/src/fizgig/web/static/index.html b/src/fizgig/web/static/index.html
-index 7d1bbd8..6f354ea 100644
+index 7d1bbd8..6702819 100644
 --- a/src/fizgig/web/static/index.html
 +++ b/src/fizgig/web/static/index.html
 @@ -1,3 +1,3 @@

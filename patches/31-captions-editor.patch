@@ -1,5 +1,5 @@
 diff --git a/src/fizgig/web/static/app.js b/src/fizgig/web/static/app.js
-index 439523e..4d2765b 100644
+index 439523e..30dae2a 100644
 --- a/src/fizgig/web/static/app.js
 +++ b/src/fizgig/web/static/app.js
 @@ -10480,9 +10447,9 @@ function capAddLineSet(on) {
@@ -282,7 +282,7 @@ index 439523e..4d2765b 100644
 -    const remove = it.crop ? null : el("button", {class: "btn btn-sm", text: "Remove",
 -      title: "Take it out of the training set: it and its caption move into the folder's removed subfolder (nothing is deleted).",
 +    const remove = it.crop ? null : el("button", {class: "btn btn-sm", text: "移除",
-+      title: "把此文件及标注移入 removed 子目录，从训练集排除，不会删除。",
++      title: "将此文件移入 removed 子目录，不会删除。其他同名文件仍在目录时，共用的标注和遮罩会保留。",
        onclick: () => capRemove(it, card, status)});
      const size = it.size ? `${it.size[0]}×${it.size[1]} · ${(it.size[0] * it.size[1] / 1e6).toFixed(1)} MP` : "";
      // masked training: the picture's mask (photo-masklabel.png), shown in its place on a click
@@ -439,7 +439,7 @@ index 439523e..4d2765b 100644
    $("capNext").addEventListener("click", () => { S.cap.page++; renderCaptions(); });
    const goto = () => {                          // the desktop's Go to page: a number, kept within the pages there are
 diff --git a/src/fizgig/web/static/index.html b/src/fizgig/web/static/index.html
-index 7d1bbd8..6f354ea 100644
+index 7d1bbd8..6702819 100644
 --- a/src/fizgig/web/static/index.html
 +++ b/src/fizgig/web/static/index.html
 @@ -593,19 +525,18 @@

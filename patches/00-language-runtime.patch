@@ -1,8 +1,8 @@
 diff --git a/src/fizgig/web/server.py b/src/fizgig/web/server.py
-index 6345f7d..2a270f4 100644
+index 28a7131..4827721 100644
 --- a/src/fizgig/web/server.py
 +++ b/src/fizgig/web/server.py
-@@ -3757,7 +3757,7 @@ class Handler(BaseHTTPRequestHandler):
+@@ -3766,7 +3766,7 @@ class Handler(BaseHTTPRequestHandler):
              return self._send(200, page.encode("utf-8"), "text/html; charset=utf-8", extra=extra)
          if path == "/welcome.mp4":                  # the welcome popup's tour (it ships with Fizgig: no network)
              return self._stream(os.path.join(STATIC_DIR, "welcome_v8.mp4"), attachment=False)  # ranged: it seeks
@@ -12,7 +12,7 @@ index 6345f7d..2a270f4 100644
                                "application/javascript; charset=utf-8" if path.endswith(".js") else "text/css")
          if path == "/icon.png":
 diff --git a/src/fizgig/web/static/index.html b/src/fizgig/web/static/index.html
-index 7d1bbd8..6f354ea 100644
+index 7d1bbd8..6702819 100644
 --- a/src/fizgig/web/static/index.html
 +++ b/src/fizgig/web/static/index.html
 @@ -2428,2 +2211,3 @@
