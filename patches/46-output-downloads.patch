@@ -1,8 +1,8 @@
 diff --git a/src/fizgig/web/static/app.js b/src/fizgig/web/static/app.js
-index 7b1e0977..a59587da 100644
+index 7b1e0977..e512a7f8 100644
 --- a/src/fizgig/web/static/app.js
 +++ b/src/fizgig/web/static/app.js
-@@ -5833,7 +5819,7 @@ function renderOutputs() {
+@@ -5833,7 +5781,7 @@ function renderOutputs() {
      (r.hidden ? ` · ${r.hidden} other LoRA${r.hidden === 1 ? "" : "s"} in these folders hidden` : "") + ".";
    const host = $("outRuns");
    host.innerHTML = "";
@@ -11,7 +11,7 @@ index 7b1e0977..a59587da 100644
      href: `/api/download?path=${encodeURIComponent(f.path)}&t=${encodeURIComponent(TOKEN)}`});
    const row = (f) => el("div", {class: "checkpoint-row"},
      el("span", {class: "checkpoint-name", text: f.name}),
-@@ -5847,20 +5833,20 @@ function renderOutputs() {
+@@ -5847,20 +5795,20 @@ function renderOutputs() {
        (rest.length === 1 ? "" : "s"), onclick: (e) => {
          const open = more.style.display === "none";
          more.style.display = open ? "" : "none";
@@ -37,7 +37,7 @@ index 7b1e0977..a59587da 100644
  }
  
  // a song's waveform (the picture beside it with the same name) above its player, and its length; any other media
-@@ -5874,7 +5860,7 @@ function mediaFor(it, eager) {
+@@ -5874,7 +5822,7 @@ function mediaFor(it, eager) {
    if (["wav", "mp3", "flac", "m4a"].includes(kind)) {
      // nothing downloads until it plays (a page of songs is hundreds of MB); the length comes from the server
      const audio = el("audio", {controls: true, preload: "none", src: q(it.path)});

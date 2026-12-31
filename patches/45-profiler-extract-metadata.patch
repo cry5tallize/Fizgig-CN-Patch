@@ -1,8 +1,8 @@
 diff --git a/src/fizgig/web/static/app.js b/src/fizgig/web/static/app.js
-index 7b1e0977..a59587da 100644
+index 7b1e0977..e512a7f8 100644
 --- a/src/fizgig/web/static/app.js
 +++ b/src/fizgig/web/static/app.js
-@@ -5067,7 +5053,7 @@ function pfPhotosDraw() {
+@@ -5067,7 +5015,7 @@ function pfPhotosDraw() {
    $("pfPhotos").replaceChildren(...S.pf.photos.map((p, i) => el("span", {class: "pf-photo", title: p},
      el("img", {src: `/api/thumb?path=${encodeURIComponent(p)}&t=${encodeURIComponent(TOKEN)}`, alt: ""}),
      el("button", {class: "btn btn-sm", text: "×", onclick: () => { S.pf.photos.splice(i, 1); pfPhotosDraw(); pfRemember(); }}))));
@@ -11,7 +11,7 @@ index 7b1e0977..a59587da 100644
  }
  
  async function pfLora(p, fresh) {
-@@ -5107,8 +5093,8 @@ async function profilerPoll() {
+@@ -5107,8 +5055,8 @@ async function profilerPoll() {
    $("pfBar").style.width = running ? (p && p[1] ? `${Math.round(100 * p[0] / p[1])}%` : "100%") : st.state === "done" ? "100%" : "0";
    $("pfBar").parentElement.classList.toggle("indeterminate", running && !(p && p[1]));
    const res = st.result;
@@ -22,7 +22,7 @@ index 7b1e0977..a59587da 100644
    const log = $("pfLog");
    const atEnd = log.scrollTop + log.clientHeight >= log.scrollHeight - 30;
    log.textContent = [...st.log.filter((l) => !/^INFO:/.test(l)), ...(res ? ["", ...res.lines] : []), ...(st.state === "failed" ? ["", st.error] : [])].join("\n");
-@@ -5126,11 +5112,11 @@ function wireProfiler() {
+@@ -5126,11 +5074,11 @@ function wireProfiler() {
    $("pfFamily").addEventListener("change", renderChoiceRefresh);
    $("pfLora").addEventListener("change", () => pfLora($("pfLora").value.trim(), true));
    const up = uploadButton({kind: "path", key: "PROFILER_LORA", accept: ".safetensors"}, $("pfLora"), (p) => pfLora(p, true));
@@ -36,7 +36,7 @@ index 7b1e0977..a59587da 100644
      // the Samples gallery's picker (as LoRA Royale's), from the photos' folder; Choose folder… points it anywhere
      const dir = (p) => p.replace(/[\\/][^\\/]*$/, "");
      const folder = S.pf.photos.length ? dir(S.pf.photos[0]) : S.imageFolder || refStart() || "";
-@@ -5159,7 +5145,7 @@ function exMode(mode) {
+@@ -5159,7 +5107,7 @@ function exMode(mode) {
    S.ex.mode = mode;
    document.querySelectorAll("#exModes .ry-tab").forEach((b) => b.classList.toggle("active", b.dataset.exmode === mode));
    document.querySelectorAll("#tab-extract .section-card[data-exmode]").forEach((c) => c.classList.toggle("ex-off", c.dataset.exmode !== mode));
@@ -45,7 +45,7 @@ index 7b1e0977..a59587da 100644
    exRemember();
  }
  
-@@ -5211,9 +5197,9 @@ async function extractFamily(key, preset) {
+@@ -5211,9 +5159,9 @@ async function extractFamily(key, preset) {
    box.replaceChildren();
    if (r.presets.length) {
      const tick = (on) => box.querySelectorAll("input[type=checkbox]").forEach((c) => { c.checked = on; });
@@ -58,7 +58,7 @@ index 7b1e0977..a59587da 100644
        ...r.presets.filter((p) => p.blocks.length).map((p) => el("button", {class: "btn btn-sm", text: p.name, onclick: () =>
          box.querySelectorAll("input[type=checkbox]").forEach((c) => { c.checked = p.blocks.includes(c.value); })}))));
      for (const g of r.groups)
-@@ -5256,7 +5242,7 @@ async function extractRun() {
+@@ -5256,7 +5204,7 @@ async function extractRun() {
      try {
        await api("/api/extract/finetune", {base: $("exFtBase").value.trim(), tuned: $("exFtTuned").value.trim(),
          out_dir: $("exFtOut").value.trim(), name: $("exFtName").value.trim(), ranks, identity: $("exFtId").checked});
@@ -67,7 +67,7 @@ index 7b1e0977..a59587da 100644
        $("exDone").replaceChildren();
        exRemember();
        extractPoll();
-@@ -5265,15 +5251,15 @@ async function extractRun() {
+@@ -5265,15 +5213,15 @@ async function extractRun() {
    }
    const custom = $("exPreset").value === "Custom";
    const blocks = custom ? [...$("exCustom").querySelectorAll("input:checked")].map((c) => c.value) : [];
@@ -86,7 +86,7 @@ index 7b1e0977..a59587da 100644
      $("exDone").replaceChildren();
      extractPoll();
    } catch (e) { $("exStatus").textContent = e.message; }
-@@ -5291,15 +5277,15 @@ async function extractPoll() {
+@@ -5291,15 +5239,15 @@ async function extractPoll() {
    $("exBar").style.width = running ? (p && p[1] ? `${Math.round(100 * (p[0] + 1) / p[1])}%` : "100%") : st.state === "done" ? "100%" : "0";
    $("exBar").parentElement.classList.toggle("indeterminate", running && !(p && p[1]));
    $("exLog").textContent = st.log.join("\n");
@@ -106,7 +106,7 @@ index 7b1e0977..a59587da 100644
    if (running && $("tab-extract").classList.contains("active")) S.ex.poll = setTimeout(extractPoll, 500);
  }
  
-@@ -5320,7 +5306,7 @@ function wireExtract() {
+@@ -5320,7 +5268,7 @@ function wireExtract() {
    });
    $("exSource").addEventListener("change", () => extractSource($("exSource").value.trim()));
    const up = uploadButton({kind: "path", key: "EXTRACT_SOURCE", accept: ".safetensors"}, $("exSource"), extractSource);
@@ -115,7 +115,7 @@ index 7b1e0977..a59587da 100644
      pick($("exSource").value || loraStart(), false, extractSource)}), up.btn, up.status);
    $("exOutPick").addEventListener("click", () => pick($("exOutDir").value, true, (p) => { $("exOutDir").value = p; }));
    $("exRun").addEventListener("click", extractRun);
-@@ -5328,7 +5314,7 @@ function wireExtract() {
+@@ -5328,7 +5276,7 @@ function wireExtract() {
    for (const [id, host] of [["exFtBase", "exFtBaseBtns"], ["exFtTuned", "exFtTunedBtns"]]) {
      const set = (p) => { $(id).value = p; exRemember(); };
      const up = uploadButton({kind: "path", key: "EXTRACT_" + id, accept: ".safetensors"}, $(id), set);
@@ -124,7 +124,7 @@ index 7b1e0977..a59587da 100644
        up.btn, up.status);
      $(id).addEventListener("change", exRemember);
    }
-@@ -5347,11 +5333,11 @@ function mdWire() {
+@@ -5347,11 +5295,11 @@ function mdWire() {
    S.md.wired = true;
    $("mdStandard").replaceChildren(...MD_FIELDS.map(([k, label]) => el("div", {class: "field-row"},
      el("span", {class: "field-label", text: label + ":"}), el("input", {type: "text", class: "w-path", "data-key": k}))),
@@ -138,7 +138,7 @@ index 7b1e0977..a59587da 100644
      up.btn, up.status);
    $("mdPath").addEventListener("change", () => mdLoad($("mdPath").value.trim()));
    const setThumb = async (p) => {
-@@ -5359,7 +5345,7 @@ function mdWire() {
+@@ -5359,7 +5307,7 @@ function mdWire() {
      catch (e) { $("mdSaveMsg").textContent = e.message; }
    };
    const tup = uploadButton({kind: "path", key: "METADATA_THUMB", accept: "image/*"}, el("input", {type: "text"}), setThumb);
@@ -147,7 +147,7 @@ index 7b1e0977..a59587da 100644
      tup.btn, tup.status);
    $("mdThumbClear").addEventListener("click", () => { S.md.thumb = null; mdThumb(); });
    $("mdAdd").addEventListener("click", () => mdRow("", ""));
-@@ -5369,13 +5355,13 @@ function mdWire() {
+@@ -5369,13 +5317,13 @@ function mdWire() {
  
  function mdThumb() {
    $("mdThumb").replaceChildren(S.md.thumb && String(S.md.thumb).startsWith("data:image") ?
@@ -165,7 +165,7 @@ index 7b1e0977..a59587da 100644
    $("mdCustom").append(row);
  }
  
-@@ -5394,13 +5380,13 @@ async function mdLoad(p) {
+@@ -5394,13 +5342,13 @@ async function mdLoad(p) {
    $("mdCustom").replaceChildren();
    for (const k of Object.keys(meta).filter((k) => !std.has(k)).sort()) mdRow(k, meta[k]);
    const n = Object.keys(meta).length;
@@ -181,7 +181,7 @@ index 7b1e0977..a59587da 100644
    const meta = {};
    $("mdCustom").querySelectorAll(".md-row").forEach((r) => {
      const k = r.querySelector(".md-key").value.trim();
-@@ -5409,20 +5395,20 @@ async function mdSave(dest, overwrite) {
+@@ -5409,20 +5357,20 @@ async function mdSave(dest, overwrite) {
    document.querySelectorAll("#mdStandard [data-key]").forEach((i) => { if (i.value.trim()) meta[i.dataset.key] = i.value.trim(); });
    if (S.md.thumb) meta["modelspec.thumbnail"] = S.md.thumb;
    if (!dest && !overwrite) {                      // the file itself: say so first, as the desktop asks
@@ -208,7 +208,7 @@ index 7b1e0977..a59587da 100644
    } catch (e) { $("mdSaveMsg").textContent = e.message; }
  }
  
-@@ -5450,7 +5436,7 @@ function lossChart(curve) {
+@@ -5450,7 +5398,7 @@ function lossChart(curve) {
    t.textContent = pts.map((p) => `epoch ${p[0]}: ${p[1]}`).join("\n");
    svg.append(t);
    return el("div", {class: "loss-chart-box"}, svg, el("span", {class: "field-hint",

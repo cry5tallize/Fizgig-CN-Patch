@@ -1,8 +1,17 @@
 diff --git a/src/fizgig/web/static/app.js b/src/fizgig/web/static/app.js
-index 7b1e0977..a59587da 100644
+index 7b1e0977..e512a7f8 100644
 --- a/src/fizgig/web/static/app.js
 +++ b/src/fizgig/web/static/app.js
-@@ -1191,20 +1192,20 @@ function renderPrefs() {
+@@ -1178,7 +1179,7 @@ function renderPrefs() {
+     // shut - you open the one you want
+     if (!S.prefsOpen) S.prefsOpen = new Set();
+     const body = el("div", {class: "card-content" + (S.prefsOpen.has(f.key) ? "" : " collapsed")});
+-    if (f.prefs_intro) body.append(el("div", {class: "card-desc prefs-intro", text: f.prefs_intro}));
++    if (f.prefs_intro) body.append(el("div", {class: "card-desc prefs-intro", text: zhLiteral(f.prefs_intro)}));
+     const files = new Map(f.model_files.map((m) => [m.pref_key, m]));
+     for (const key of f.model_keys) {
+       const m = files.get(key) || {label: key, note: "", hint: ""};
+@@ -1191,24 +1192,24 @@ function renderPrefs() {
          captionModelsChanged();          // the Krea 2 text encoder: Captions' Qwen3-VL
        });
        const row = el("div", {class: "field-row"},
@@ -13,7 +22,7 @@ index 7b1e0977..a59587da 100644
            pick(input.value, false, (p) => { input.value = p; input.dispatchEvent(new Event("change")); })}));
        if (m.repo && m.path) {
 -        row.append(el("a", {class: "btn", target: "_blank", rel: "noopener", text: m.download_label || "Download",
-+        row.append(el("a", {class: "btn", target: "_blank", rel: "noopener", text: m.download_label || "下载",
++        row.append(el("a", {class: "btn", target: "_blank", rel: "noopener", text: zhLiteral(m.download_label) || "下载",
            href: `https://huggingface.co/${m.repo}/blob/main/${m.path}`}));
        }
        if (m.alt_repo && m.alt_path) {          // another build of the same file (the desktop's second link)
@@ -30,12 +39,18 @@ index 7b1e0977..a59587da 100644
        body.append(el("div", {class: "pref-file"}, row, hint ? el("div", {class: "field-hint", text: hint}) : null,
          dl ? el("div", {class: "field-hint", text: dl}) : null));
      }
-@@ -1216,12 +1217,12 @@ function renderPrefs() {
+-    if (f.prefs_note) body.append(el("div", {class: "field-hint prefs-note", text: f.prefs_note}));
++    if (f.prefs_note) body.append(el("div", {class: "field-hint prefs-note", text: zhLiteral(f.prefs_note)}));
+     const fetchBox = fetchRow(f);
+     if (fetchBox) body.append(fetchBox);
+     host.append(el("div", {class: "section-card"},
+@@ -1216,12 +1217,13 @@ function renderPrefs() {
          body.classList.toggle("collapsed");
          S.prefsOpen[body.classList.contains("collapsed") ? "delete" : "add"](f.key);
        }},
 -        el("span", {text: f.prefs_title || ("Model Paths (" + f.display_name + ")")})), body));
-+        el("span", {text: f.prefs_title ? zhLiteral(f.prefs_title) : `模型路径（${f.display_name}）`})), body));
++        el("span", {text: f.prefs_title ? zhLiteral(f.prefs_title).replace(/^Model Paths \((.*)\)$/, "模型路径（$1）") :
++          `模型路径（${f.display_name}）`})), body));
    }
 -  host.append(el("div", {class: "section-card"}, el("div", {class: "card-title"}, el("span", {text: "Reset"})),
 -    el("div", {class: "card-content"}, el("div", {class: "field-row"}, el("button", {class: "btn", text: "Reset to defaults",
@@ -47,7 +62,7 @@ index 7b1e0977..a59587da 100644
          await api("/api/prefs", {reset: true});
          const pr = await api("/api/prefs");
          S.set = pr.settings || {}; S.setAbs = pr.abs || {}; S.sageAttentionOption = !!pr.sageattention_option; S.rocm = !!pr.rocm; S.sysmemOption = !!pr.sysmem_option;
-@@ -1229,8 +1230,7 @@ function renderPrefs() {
+@@ -1229,56 +1231,59 @@ function renderPrefs() {
          S.outputPref = pr.lora_output_dir || ""; S.outputDefault = pr.output_default;
          renderPrefs();
        }})),
@@ -57,22 +72,43 @@ index 7b1e0977..a59587da 100644
    paintFetch();
  }
  
-@@ -1245,11 +1245,11 @@ function captionerCard() {
-   const main = el("div", {class: "pref-file"}, ...sub("Main captioning model",
-     "Krea 2's text encoder (Qwen3-VL 4B) writes captions on the Captions tab, and it's the model auto-recaption uses " +
-     "while training."),
+ // Preferences' Captioning models card: the main model (Krea 2's text encoder), the optional bigger Qwen3-VL (#270)
+ // that takes its place everywhere, and the Captions tab's other models, each with a Download (or downloaded on first use)
++function captionerPrefNote(note = "") {
++  const active = /^Captioning \(the Captions tab and auto-recaption\) uses (.+)\.$/.exec(note);
++  if (active) return `标注和自动重标注正在使用：${active[1]}。`;
++  const unused = /^Not used - (.+)\. Captioning uses the Krea 2 text encoder\.$/.exec(note);
++  return unused ? `未使用替代模型：${zhLiteral(unused[1])}。标注仍使用 Krea 2 的文本编码器。` : zhLiteral(note);
++}
++
+ function captionerCard() {
+   const c = S.captioner || {path: "", note: "", links: []};
+   const g = S.captioning || {main: "", main_ok: false, others: []};
+   const sub = (title, text) => [el("div", {class: "cap-pref-title", text: title}), el("div", {class: "field-hint", text})];
+ 
+   // 1. the main model
+-  const main = el("div", {class: "pref-file"}, ...sub("Main captioning model",
+-    "Krea 2's text encoder (Qwen3-VL 4B) writes captions on the Captions tab, and it's the model auto-recaption uses " +
+-    "while training."),
 -    el("div", {class: "field-hint cap-pref-state", text: g.main_ok ? `Set: ${g.main.split(/[\\/]/).pop()}` :
 -      "Not set yet: set the Krea 2 text encoder under Krea 2 below, or press Download models for me."}));
++  const main = el("div", {class: "pref-file"}, ...sub("主标注模型",
++    "Krea 2 的文本编码器（Qwen3-VL 4B）用于「标注」页，也用于训练中的自动重标注。"),
 +    el("div", {class: "field-hint cap-pref-state", text: g.main_ok ? `已设置：${g.main.split(/[\\/]/).pop()}` :
 +      "尚未设置：在下方 Krea 2 中配置文本编码器，或点「自动下载模型」。"}));
  
    // 2. the bigger Qwen3-VL, optional
 -  const input = el("input", {type: "text", class: "w-path", value: c.path || "", placeholder: "Empty = the main model"});
+-  const note = el("div", {class: "field-hint", text: c.note || ""});
 +  const input = el("input", {type: "text", class: "w-path", value: c.path || "", placeholder: "留空使用主模型"});
-   const note = el("div", {class: "field-hint", text: c.note || ""});
++  const note = el("div", {class: "field-hint", text: captionerPrefNote(c.note)});
    const save = async () => {
      try {
-@@ -1260,8 +1260,8 @@ function captionerCard() {
+       await api("/api/prefs", {changes: {captioner_secondary: input.value.trim()}});
+       S.captioner = (await api("/api/prefs")).captioner || c;
+-      note.textContent = S.captioner.note || "";
++      note.textContent = captionerPrefNote(S.captioner.note);
+       captionModelsChanged();
      } catch (e) { note.textContent = e.message; }
    };
    input.addEventListener("change", save);
@@ -82,17 +118,33 @@ index 7b1e0977..a59587da 100644
 +    input, el("button", {class: "btn", text: "选择…", title: "在运行 Fizgig 的设备上选择",
        onclick: () => pick(input.value, false, (p) => { input.value = p; save(); })}),
      ...(c.links || []).map((l) => el("a", {class: "btn", target: "_blank", rel: "noopener", href: l.href,
-       text: l.label.split(" (")[0], title: l.label})));
-@@ -1278,7 +1278,7 @@ function captionerCard() {
-     "For the Captions tab only: auto-recaption doesn't use them. Each downloads itself the first time you caption " +
-     "with it, or download it here first, to have it ready or to caption without internet."), list);
+-      text: l.label.split(" (")[0], title: l.label})));
+-  const bigger = el("div", {class: "pref-file"}, ...sub("Bigger model (optional)",
+-    "For more detailed captions, set Qwen3-VL 8B here (Qwen Image 2.1's text encoder), or another Qwen3-VL 4B. It " +
+-    "takes the main model's place everywhere, auto-recaption included. Only Qwen3-VL files work, in bf16 or fp8 (not " +
+-    "the int8 builds). Download a build from the links, choose it, and empty the box to go back to the main model. " +
+-    "On a card with less memory than it needs, it keeps what fits and streams the rest from system RAM (slower)."),
++      text: zhLiteral(l.label.split(" (")[0]), title: zhLiteral(l.label)})));
++  const bigger = el("div", {class: "pref-file"}, ...sub("替代标注模型（可选）",
++    "可用 Qwen3-VL 8B（Qwen Image 2.1 的文本编码器）生成更详细的标注，也可选择其他 Qwen3-VL 4B。" +
++    "它会替代主模型，包括训练中的自动重标注。仅支持 Qwen3-VL 的 BF16 或 FP8 权重，不支持 INT8。" +
++    "下载后选择模型文件；清空路径即可恢复主模型。显存不足时，部分权重从系统内存按需传输，速度会降低。"),
+     row, note);
+ 
+   // 3. the Captions tab's other models
+   const list = el("div", {class: "cap-pref-list"});
+-  const others = el("div", {class: "pref-file"}, ...sub("Other captioning models",
+-    "For the Captions tab only: auto-recaption doesn't use them. Each downloads itself the first time you caption " +
+-    "with it, or download it here first, to have it ready or to caption without internet."), list);
++  const others = el("div", {class: "pref-file"}, ...sub("其他标注模型",
++    "仅用于「标注」页，不参与训练中的自动重标注。首次使用会自动下载，也可在这里提前下载，以便离线使用。"), list);
    captionerOthersDraw(list, g.others || []);
 -  return el("div", {class: "section-card"}, el("div", {class: "card-title"}, el("span", {text: "Captioning models"})),
 +  return el("div", {class: "section-card"}, el("div", {class: "card-title"}, el("span", {text: "标注模型"})),
      el("div", {class: "card-content"}, main, bigger, others));
  }
  
-@@ -1286,9 +1286,9 @@ function captionerCard() {
+@@ -1286,9 +1291,9 @@ function captionerCard() {
  function captionerOthersDraw(list, others) {
    list.replaceChildren(...others.map((o) => {
      const state = o.state === "downloading" ? el("span", {class: "field-hint", text:
@@ -105,8 +157,12 @@ index 7b1e0977..a59587da 100644
            onclick: async (ev) => {
              ev.target.disabled = true;
              try { await api("/api/captioners/download", {key: o.key}); captionerOthersPoll(list); }
-@@ -1299,7 +1299,7 @@ function captionerOthersDraw(list, others) {
-       el("span", {class: "field-hint", text: `${o.blurb} · ${o.size_gb < 1 ? Math.round(o.size_gb * 1000) + " MB" :
+@@ -1296,10 +1301,10 @@ function captionerOthersDraw(list, others) {
+           }});
+     return el("div", {class: "cap-pref-row"},
+       el("span", {class: "cap-pref-name", text: o.label}),
+-      el("span", {class: "field-hint", text: `${o.blurb} · ${o.size_gb < 1 ? Math.round(o.size_gb * 1000) + " MB" :
++      el("span", {class: "field-hint", text: `${zhLiteral(o.blurb)} · ${o.size_gb < 1 ? Math.round(o.size_gb * 1000) + " MB" :
          o.size_gb.toFixed(1) + " GB"}`}),
        state,
 -      o.state === "failed" ? el("div", {class: "field-hint cap-pref-err", text: `The download stopped: ${o.error}`}) : null);
@@ -114,7 +170,7 @@ index 7b1e0977..a59587da 100644
    }));
  }
  
-@@ -1327,12 +1327,12 @@ function settingRow(key, label, hint, placeholder) {
+@@ -1327,18 +1332,18 @@ function settingRow(key, label, hint, placeholder) {
    input.addEventListener("change", save);
    return el("div", {class: "pref-file"}, el("div", {class: "field-row"},
      el("span", {class: "field-label", text: label}), input,
@@ -127,9 +183,28 @@ index 7b1e0977..a59587da 100644
 -  return el("div", {class: "section-card"}, el("div", {class: "card-title"}, el("span", {text: "Other folders"})),
 +  return el("div", {class: "section-card"}, el("div", {class: "card-title"}, el("span", {text: "其他目录"})),
      el("div", {class: "card-content"},
-       settingRow("profiles_dir", "Profiles:", "Where the Profiler's reports go (Studio finds a LoRA's profile there).", "profiles inside Fizgig"),
-       settingRow("cache_dir", "Cache:", "Cached latents and text encodings: each training folder gets its own folder in here.", "cache inside Fizgig"),
-@@ -1352,12 +1352,11 @@ function inferenceCard() {
+-      settingRow("profiles_dir", "Profiles:", "Where the Profiler's reports go (Studio finds a LoRA's profile there).", "profiles inside Fizgig"),
+-      settingRow("cache_dir", "Cache:", "Cached latents and text encodings: each training folder gets its own folder in here.", "cache inside Fizgig"),
+-      settingRow("studio_outputs_dir", "Studio outputs:", "Where Studio's Save buttons (and Save every render) put renders: pictures in images, clips in videos, songs in songs.", "Studio_Outputs inside Fizgig"),
+-      settingRow("input_lora_dir", "LoRA loading:", "Where the pickers for LoRAs start: Studio, Royale, Profiler, Extract, Context LoRA."),
+-      settingRow("input_ref_dir", "Reference images:", "Where the pickers for reference pictures start: Studio and Royale.")));
++      settingRow("profiles_dir", "分析报告：", "性能分析报告保存在这里；工作室也从这里查找 LoRA 的报告。", "Fizgig 下的 profiles"),
++      settingRow("cache_dir", "缓存：", "保存潜变量和文本编码。每个训练目录各用一个缓存子目录。", "Fizgig 下的 cache"),
++      settingRow("studio_outputs_dir", "工作室输出：", "工作室保存和自动保存的输出目录：图片在 images，视频在 videos，歌曲在 songs。", "Fizgig 下的 Studio_Outputs"),
++      settingRow("input_lora_dir", "LoRA 选择目录：", "工作室、Royale、性能分析、提取和上下文 LoRA 的文件选择器从这里打开。"),
++      settingRow("input_ref_dir", "参考图选择目录：", "工作室和 Royale 的参考图选择器从这里打开。")));
+ }
+ 
+ // the workbench tools' memory and speed (Studio, Royale, Profiler, Extract): the desktop's Inference Performance card
+@@ -1348,16 +1353,18 @@ function inferenceCard() {
+   const cur = String(S.set.inference_blocks_to_swap || INFERENCE_SWAP[0]).trim();
+   const lead = (cur.match(/^\d+/) || [""])[0];
+   const swap = el("select", {class: "w-combo"});
+-  for (const o of INFERENCE_SWAP) swap.append(el("option", {value: o, text: o}));
++  for (const o of INFERENCE_SWAP) {
++    const label = zhLiteral(o).replace("Distilled fp8:", "蒸馏 FP8：").replace("Base:", "基座：");
++    swap.append(el("option", {value: o, text: label}));
++  }
    swap.value = INFERENCE_SWAP.find((o) => lead && o.startsWith(lead + " ")) || INFERENCE_SWAP[0];
    swap.addEventListener("change", () => api("/api/prefs", {changes: {inference_blocks_to_swap: swap.value}})
      .then(() => { S.set.inference_blocks_to_swap = swap.value; }));
@@ -146,7 +221,7 @@ index 7b1e0977..a59587da 100644
  }
  
  // Preferences > Speed-ups for your graphics card: settings that help on some cards and not others, grouped by the kind
-@@ -1389,7 +1388,7 @@ function cardSpeedupsCard() {
+@@ -1389,65 +1396,51 @@ function cardSpeedupsCard() {
      el("div", {class: "speedup-for", text: forWhat}),
      ...notes.map((n) => typeof n === "string" ? el("div", {class: "field-hint", text: n}) : n),
      el("div", {class: "speedup-more"}, el("a", {href: GUIDE + guide, target: "_blank", rel: "noopener",
@@ -155,42 +230,163 @@ index 7b1e0977..a59587da 100644
    const rows = [];
    if (S.rocm) {
      rows.push(
-@@ -1439,12 +1438,12 @@ function cardSpeedupsCard() {
-         "When the card fills up, NVIDIA's driver can quietly move part of a run into system RAM, and training runs " +
-         "several times slower. This is a setting in the NVIDIA Control Panel, not in Fizgig; driver and Windows " +
-         "updates can switch it back on.",
+-      setting(int8, "INT8 fast inference", "For pictures in Studio, Royale, the Profiler and training previews.",
++      setting(int8, "INT8 快速推理", "用于工作室、Royale、性能分析和训练预览中的图像生成。",
+         "WEB_UI.md#int8-fast-inference",
+-        "Off by default on AMD cards: the model's own fp8 file renders faster there and uses far less memory " +
+-        "(Krea 2 at 2048 x 2048 on an RX 9070 XT: about twice as fast, a quarter of the RAM)."),
++        "AMD 显卡上默认关闭。使用模型原生 FP8 文件更快、占用内存更少：RX 9070 XT 生成 2048 × 2048 的 Krea 2 图像时，速度约为两倍，内存占用约为四分之一。"),
+       ...(S.sageAttentionOption ? [setting(tick("inference_sageattention", "0"),
+-        "Force SageAttention for Krea 2 image generation",
+-        "For Krea 2 pictures: training previews, Studio, Royale and the Profiler. Training itself is unchanged.",
++        "Krea 2 图像生成强制使用 SageAttention",
++        "影响训练预览、工作室、Royale 和性能分析中的 Krea 2 图像生成，不改变训练本身。",
+         "WEB_UI.md#krea-2-generation-on-rocm",
+-        "Off by default. Uses the SageAttention the installer built for your card, from the next picture. If " +
+-        "pictures fail with it on, turn it off.")] : []),
+-      setting(tick("rocm_conv_bands", "1"), "Split large convolutions (saves memory)",
+-        "For caching and turning previews into pictures (the VAE).", "WEB_UI.md#split-large-convolutions",
+-        "On by default. The big convolutions run in strips, so they need about a third of the memory for the same " +
+-        "result. Turn it off only if previews or caching go wrong with it on. From the next run or model load."),
+-      setting(tick("rocm_miopen", "1"), "Use AMD's MIOpen for convolutions",
+-        "For caching and previews, if they freeze or get slower picture after picture.",
++        "默认关闭。使用安装程序为显卡构建的 SageAttention，从下一张图开始生效。若生成失败，请关闭。")] : []),
++      setting(tick("rocm_conv_bands", "1"), "拆分大型卷积（节省内存）",
++        "用于 VAE 缓存和将预览解码成图片。", "WEB_UI.md#split-large-convolutions",
++        "默认开启。大型卷积分条处理，结果不变，内存占用约为原来的三分之一。若预览或缓存异常再关闭；下一次运行或加载模型时生效。"),
++      setting(tick("rocm_miopen", "1"), "使用 AMD MIOpen 执行卷积",
++        "用于缓存和预览；如果逐张变慢或卡住，可关闭此项。",
+         "WEB_UI.md#use-amds-miopen-for-convolutions",
+-        "On by default. MIOpen searches for the fastest kernels at each new picture size, which can stall. Off, " +
+-        "PyTorch's own kernels are used instead, as ComfyUI does on newer Radeon cards. From the next run."));
++        "默认开启。MIOpen 遇到新尺寸时会搜索最快的算子，这可能导致卡顿。关闭后改用 PyTorch 自带算子，和 ComfyUI 在较新 Radeon 卡上的做法相同。下次运行生效。"));
+   } else if (card) {
+     rows.push(
+-      setting(int8, "INT8 fast inference (recommended)", "For pictures in Studio, Royale, the Profiler and training previews.",
++      setting(int8, "INT8 快速推理（推荐）", "用于工作室、Royale、性能分析和训练预览中的图像生成。",
+         "WEB_UI.md#int8-fast-inference",
+-        "On by default: faster than fp8, with the same memory and near-identical pictures. Turn it off to use fp8."),
+-      setting(tick("pin_block_swap", "0"), "Keep swapped blocks in pinned RAM",
+-        "For Krea 2 training with Blocks Swap on, on a machine with plenty of spare RAM: the blocks reach the card " +
+-        "faster.", "WEB_UI.md#keep-swapped-blocks-in-pinned-ram",
+-        "Off by default. It speeds training up on some machines and slows it down on others: 1.5x on an RTX 5090 " +
+-        "with 128 GB of RAM, a little slower on an RTX 4070 Ti. To see which yours is, train once with it on and once " +
+-        "off and compare s/step in the log.",
+-        "It only turns on with enough free RAM (the swapped blocks plus 4 GB), and the log says whether it did. " +
+-        "From the next run."),
+-      setting(tick("send_only_block_swap", "0"), "Faster block swap (send-only)",
+-        "For Krea 2 LoRA training with Blocks Swap on: each block is copied to the card and never back.",
++        "默认开启。相比 FP8 更快，内存占用相同，画面几乎一致。关闭后使用 FP8。"),
++      setting(tick("pin_block_swap", "0"), "将交换块存放在锁页内存",
++        "适用于已启用块交换、系统内存充足的 Krea 2 训练，可加快把块传到显卡的速度。", "WEB_UI.md#keep-swapped-blocks-in-pinned-ram",
++        "默认关闭。不同机器可能加快也可能变慢：128 GB 内存的 RTX 5090 测得约 1.5 倍速度，而 RTX 4070 Ti 略慢。可分别开启和关闭训练一次，对比日志中的秒/步。",
++        "仅在可用内存足够（交换块所需空间再加 4 GB）时才生效，日志会说明是否启用。从下一次训练开始生效。"),
++      setting(tick("send_only_block_swap", "0"), "快速块交换（仅传入）",
++        "适用于启用块交换的 Krea 2 LoRA 训练：块只复制到显卡，不回传。",
+         "WEB_UI.md#faster-block-swap-send-only",
+-        "Off by default. The base model doesn't change while a LoRA trains, so each swapped block is only copied to " +
+-        "the card and never copied back, with the same memory and the same results. 1.5x on an RTX 5090, about " +
+-        "the same on a 16 GB laptop RTX 4090: to see what it does on yours, train once with it on and once off and " +
+-        "compare s/step in the log. Works with or without pinned RAM.",
+-        "Fine-tunes and other models keep the usual swap. It also stays off for a run with NF4, with gradient " +
+-        "checkpointing off, or with fewer than 4 blocks swapped, and the log says why. From the next run."),
+-      ...(S.sysmemOption ? [setting(null, "Stop Windows moving training into system RAM",
+-        "For training on Windows.", "INSTALL.md#training-suddenly-several-times-slower-windows-shared-gpu-memory",
+-        "When the card fills up, NVIDIA's driver can quietly move part of a run into system RAM, and training runs " +
+-        "several times slower. This is a setting in the NVIDIA Control Panel, not in Fizgig; driver and Windows " +
+-        "updates can switch it back on.",
 -        el("div", {class: "field-row"}, el("button", {class: "btn", text: "Show how",
++        "默认关闭。LoRA 训练不会修改基座权重，因此块无需回传，内存占用和结果不变。RTX 5090 实测约 1.5 倍速度；16 GB 笔记本 RTX 4090 则基本不变。可对比开启和关闭时日志中的秒/步。不论是否启用锁页内存都可使用。",
++        "全量微调和其他模型仍使用常规块交换。使用 NF4、关闭梯度检查点或交换块数少于 4 时不启用此功能，日志会说明原因。下次训练生效。"),
++      ...(S.sysmemOption ? [setting(null, "阻止 Windows 将训练数据转移到系统内存",
++        "适用于 Windows 训练。", "INSTALL.md#training-suddenly-several-times-slower-windows-shared-gpu-memory",
++        "显存占满时，NVIDIA 驱动可能把部分数据转移到系统内存，令训练慢数倍。请在 NVIDIA 控制面板修改，而不是在 Fizgig 中修改。驱动或 Windows 更新后可能会重新启用此策略。",
 +        el("div", {class: "field-row"}, el("button", {class: "btn", text: "查看操作方法",
            onclick: () => sysmemOpen(true)})))] : []));
    }
-   const intro = card ? `Your card: ${card.name}${card.total_gb ? ` (${Math.round(card.total_gb)} GB)` : ""}. ` : "";
+-  const intro = card ? `Your card: ${card.name}${card.total_gb ? ` (${Math.round(card.total_gb)} GB)` : ""}. ` : "";
++  const intro = card ? `当前显卡：${card.name}${card.total_gb ? `（${Math.round(card.total_gb)} GB）` : ""}。` : "";
    return el("div", {class: "section-card"},
 -    el("div", {class: "card-title"}, el("span", {text: "Speed-ups for your graphics card"})),
 +    el("div", {class: "card-title"}, el("span", {text: "显卡加速"})),
      el("div", {class: "card-desc", text: intro + (rows.length
-       ? `Settings that help on some cards and not others. These are the ones for ${S.rocm ? "AMD" : "NVIDIA"} cards.`
-       : "Nothing here applies to this machine.")}),
-@@ -1472,7 +1471,7 @@ function fetchRow(f) {
+-      ? `Settings that help on some cards and not others. These are the ones for ${S.rocm ? "AMD" : "NVIDIA"} cards.`
+-      : "Nothing here applies to this machine.")}),
++      ? `以下是适用于 ${S.rocm ? "AMD" : "NVIDIA"} 显卡的选项，实际加速效果因机器而异。`
++      : "此设备没有适用的加速选项。")}),
+     el("div", {class: "card-content"}, ...rows));
+ }
+ 
+@@ -1466,13 +1459,13 @@ function fetchRow(f) {
+   const token = gated.length ? el("input", {type: "password", class: "w-path", placeholder: "hf_…"}) : null;
+   // a file offered with another build (MOSS-Image Base or Kromoss): a pick, starting on the one its path holds now
+   const picks = files.filter((m) => m.fetch_choice && m.fetch_choice.length === 2 && m.alt_repo && m.alt_path).map((m) => {
+-    const sel = el("select", {}, el("option", {value: "main", text: m.fetch_choice[0]}),
+-      el("option", {value: "alt", text: m.fetch_choice[1]}));
++    const sel = el("select", {}, el("option", {value: "main", text: zhLiteral(m.fetch_choice[0])}),
++      el("option", {value: "alt", text: zhLiteral(m.fetch_choice[1])}));
+     const cur = String(S.prefs[m.pref_key] || "").split(/[\\/]/).pop();
      sel.value = cur && cur === m.alt_path.split("/").pop() ? "alt" : "main";
-     return {key: m.pref_key, sel, label: m.label};
+-    return {key: m.pref_key, sel, label: m.label};
++    return {key: m.pref_key, sel, label: zhLiteral(m.label)};
    });
 -  const btn = el("button", {class: "btn btn-accent", text: "⬇ Download models for me", onclick: async () => {
 +  const btn = el("button", {class: "btn btn-accent", text: "⬇ 自动下载模型", onclick: async () => {
      try {
        await api("/api/fetch", {family: f.key, token: token ? token.value.trim() : "", optional: opt ? opt.checked : false,
          choices: Object.fromEntries(picks.map((p) => [p.key, p.sel.value]))});
-@@ -1497,8 +1496,8 @@ function fetchRow(f) {
-         "each page below, then paste a read token. It is used for this download only, never saved. " +
-         "Leave it empty when the machine or pod has HF_TOKEN set."}),
+@@ -1483,26 +1476,23 @@ function fetchRow(f) {
+   }});
+   const line = el("div", {class: "field-row"}, btn);
+   for (const p of picks) line.append(el("label", {class: "fetch-opt"}, p.label + ": ", p.sel));
+-  if (opt) line.append(el("label", {class: "fetch-opt"}, opt, " " + f.fetch_optional_label));
++  if (opt) line.append(el("label", {class: "fetch-opt"}, opt, " " + zhLiteral(f.fetch_optional_label)));
+   box.append(line);
+   if ((f.licence_link || []).length === 2)       // the model's licence, a link only (description.licence_link)
+     box.append(el("div", {class: "field-hint licence-link"},
+-      el("a", {target: "_blank", rel: "noopener", href: f.licence_link[1], text: f.licence_link[0]})));
++      el("a", {target: "_blank", rel: "noopener", href: f.licence_link[1], text: zhLiteral(f.licence_link[0])})));
+   if (token) {
+     const seen = new Set();
+     const links = gated.filter((m) => !seen.has(m.repo) && seen.add(m.repo)).map((m) =>
+-      el("a", {target: "_blank", rel: "noopener", href: `https://huggingface.co/${m.repo}`, text: m.label + " licence"}));
++      el("a", {target: "_blank", rel: "noopener", href: `https://huggingface.co/${m.repo}`, text: zhLiteral(m.label) + " 许可证"}));
+     box.append(el("div", {class: "fetch-token"},
+-      el("div", {class: "field-hint", text: "These files are gated: sign in to Hugging Face, accept the licence on " +
+-        "each page below, then paste a read token. It is used for this download only, never saved. " +
+-        "Leave it empty when the machine or pod has HF_TOKEN set."}),
++      el("div", {class: "field-hint", text: "这些文件需要授权。登录 Hugging Face，在下方各页面接受许可证后，粘贴只读令牌。令牌仅用于本次下载，不会保存。已在本机或云实例设置 HF_TOKEN 时可留空。"}),
        el("div", {class: "fetch-links"}, links,
 -        el("a", {target: "_blank", rel: "noopener", href: "https://huggingface.co/settings/tokens", text: "Create a token"})),
 -      el("div", {class: "field-row"}, el("span", {class: "field-label", text: "Token:"}), token)));
 +        el("a", {target: "_blank", rel: "noopener", href: "https://huggingface.co/settings/tokens", text: "创建令牌"})),
 +      el("div", {class: "field-row"}, el("span", {class: "field-label", text: "令牌："}), token)));
    }
-   box.append(el("div", {class: "field-hint", text: f.fetch_note ||
-     `Fetches every file above (~${Math.round(total)} GB) and fills in these paths, plus the Qwen3-VL captioner ` +
-@@ -1532,18 +1531,17 @@ function paintFetch() {
+-  box.append(el("div", {class: "field-hint", text: f.fetch_note ||
+-    `Fetches every file above (~${Math.round(total)} GB) and fills in these paths, plus the Qwen3-VL captioner ` +
+-    "the Captions tab uses and the small face and captioning models. Interrupted downloads resume where they left off."}));
++  box.append(el("div", {class: "field-hint", text: zhLiteral(f.fetch_note) ||
++    `下载上方文件（约 ${Math.round(total)} GB）并自动填好路径，同时下载标注页的 Qwen3-VL 和所需的小型人脸及标注模型。下载中断后可续传。`}));
+   const status = el("div", {class: "fetch-status"});
+   box.append(status);
+   S.fetchRows[f.key] = {status, btn};
+@@ -1512,11 +1502,11 @@ function fetchRow(f) {
+ // a download's line (#327): the file, how much of it is here, its speed and the time left once it's measured
+ function fetchLine(st) {
+   const gb = (n) => (n / 1024 ** 3).toFixed(1);
+-  const left = (t) => t >= 3600 ? `about ${Math.floor(t / 3600)} h ${Math.floor(t % 3600 / 60)} min` :
+-    t >= 90 ? `about ${Math.round(t / 60)} min` : `about ${Math.max(1, Math.round(t))} s`;
+-  let line = `${st.file}: ${gb(st.done)} of ${gb(st.total)} GB`;
++  const left = (t) => t >= 3600 ? `${Math.floor(t / 3600)} 小时 ${Math.floor(t % 3600 / 60)} 分钟` :
++    t >= 90 ? `${Math.round(t / 60)} 分钟` : `${Math.max(1, Math.round(t))} 秒`;
++  let line = `${st.file}：${gb(st.done)} / ${gb(st.total)} GB`;
+   if (st.rate > 0) line += ` · ${(st.rate / 1024 ** 2).toFixed(0)} MB/s`;
+-  if (st.eta != null && st.rate > 0) line += ` · ${left(st.eta)} left`;
++  if (st.eta != null && st.rate > 0) line += ` · 约剩 ${left(st.eta)}`;
+   return line;
+ }
+ 
+@@ -1532,18 +1522,17 @@ function paintFetch() {
      if (busy && st.then_start) {
        const pct = st.total ? Math.min(100, (100 * st.done) / st.total) : 0;
        box.replaceChildren(
@@ -214,7 +410,7 @@ index 7b1e0977..a59587da 100644
      }
    }
    for (const [key, r] of Object.entries(S.fetchRows || {})) {
-@@ -1557,9 +1555,9 @@ function paintFetch() {
+@@ -1557,12 +1546,12 @@ function paintFetch() {
        const pct = st.total ? Math.min(100, (100 * st.done) / st.total) : 0;
        r.status.append(
          el("div", {class: "fetch-msg", text: st.file ? fetchLine(st) :
@@ -224,9 +420,14 @@ index 7b1e0977..a59587da 100644
 -        el("button", {class: "btn", text: "Cancel", onclick: () => api("/api/fetch/cancel", {}).then(watchFetch)}));
 +        el("button", {class: "btn", text: "取消", onclick: () => api("/api/fetch/cancel", {}).then(watchFetch)}));
      } else {
-       const text = {done: "Done: the paths above are filled in.", cancelled: "Cancelled. Downloading again resumes it.",
-         failed: "Some files did not download; press the button again to retry just those."}[st.state] || "";
-@@ -1590,14 +1588,14 @@ function gpuPickCard() {
+-      const text = {done: "Done: the paths above are filled in.", cancelled: "Cancelled. Downloading again resumes it.",
+-        failed: "Some files did not download; press the button again to retry just those."}[st.state] || "";
++      const text = {done: "下载完成，已填好上方路径。", cancelled: "已取消，再次下载可续传。",
++        failed: "部分文件下载失败。再次点击只会重试失败项。"}[st.state] || "";
+       r.status.append(el("div", {class: "fetch-msg" + (st.state === "done" ? "" : " bad"), text}));
+       if (st.state === "failed") r.status.append(el("pre", {class: "fetch-log", text: st.lines.slice(-12).join("\n")}));
+     }
+@@ -1590,14 +1579,14 @@ function gpuPickCard() {
    const g = S.gpu || {list: []};
    if (g.list.length < 2) return null;
    const sel = el("select", {class: "w-combo-lg"},
@@ -244,7 +445,7 @@ index 7b1e0977..a59587da 100644
    sel.addEventListener("change", async () => {
      try { await api("/api/prefs", {changes: {cuda_device: sel.value}}); g.chosen = sel.value; }
      catch (e) { hint.textContent = e.message; }
-@@ -1605,7 +1603,7 @@ function gpuPickCard() {
+@@ -1605,7 +1594,7 @@ function gpuPickCard() {
    return el("div", {class: "section-card"},
      el("div", {class: "card-title"}, el("span", {text: "GPU"})),
      el("div", {class: "card-content"},
@@ -253,16 +454,26 @@ index 7b1e0977..a59587da 100644
  }
  
  // where uploads go: Preferences' training data folder (the desktop's Input Directories > Training images), else
-@@ -1628,7 +1626,7 @@ function showUploadRoot() {
+@@ -1628,44 +1617,41 @@ function showUploadRoot() {
  // the default LoRA output folder: where a model's LoRAs go until you pick its own on the Training tab
  function outputFolderCard() {
    const input = el("input", {type: "text", class: "w-path", value: S.outputPref || "",
 -    placeholder: "output_loras inside Fizgig"});
+-  const hint = el("div", {class: "field-hint", text: "Where a model's LoRAs and checkpoints go until you pick a " +
+-    "folder for it on the Training tab (that one is kept for that model; Reset to default comes back here). Leave " +
+-    "it empty for output_loras inside Fizgig."});
 +    placeholder: "Fizgig 下的 output_loras"});
-   const hint = el("div", {class: "field-hint", text: "Where a model's LoRAs and checkpoints go until you pick a " +
-     "folder for it on the Training tab (that one is kept for that model; Reset to default comes back here). Leave " +
-     "it empty for output_loras inside Fizgig."});
-@@ -1644,10 +1642,10 @@ function outputFolderCard() {
++  const hint = el("div", {class: "field-hint", text: "默认保存 LoRA 和检查点的位置。可在「训练」页为各模型单独指定目录，恢复默认后会回到这里。留空则使用 Fizgig 下的 output_loras。"});
+   const save = async () => {
+     try {
+       await api("/api/prefs", {changes: {lora_output_dir: input.value.trim()}});
+       const pr = await api("/api/prefs");
+       S.outputDefault = pr.output_default; S.outputPref = pr.lora_output_dir;
+       const f = $("f_LORA_OUTPUT_DIR");
+-      if (f) f.placeholder = "Default: " + S.outputDefault;
++      if (f) f.placeholder = "默认：" + S.outputDefault;
+       hint.dataset.saved = "1";
+     } catch (e) { hint.textContent = e.message; }
    };
    input.addEventListener("change", save);
    return el("div", {class: "section-card"},
@@ -276,7 +487,12 @@ index 7b1e0977..a59587da 100644
            pick(input.value || S.outputDefault, true, (p) => { input.value = p; save(); })})), hint));
  }
  
-@@ -1659,13 +1657,12 @@ function dataFolderCard() {
+ function dataFolderCard() {
+   const input = el("input", {type: "text", class: "w-path", id: "dataFolder", value: (S.uploadRoot && S.uploadRoot.set) ?
+-    S.uploadRoot.root : "", placeholder: "Default: " + ((S.uploadRoot && S.uploadRoot.root) || "Fizgig's own training_data folder")});
++    S.uploadRoot.root : "", placeholder: "默认：" + ((S.uploadRoot && S.uploadRoot.root) || "Fizgig 下的 training_data")});
+   const save = async () => {
+     try { await api("/api/prefs", {changes: {input_dataset_dir: input.value.trim()}}); showUploadRoot(); loadDatasets(); }
      catch (e) { hint.textContent = e.message; }
    };
    input.addEventListener("change", save);
@@ -294,7 +510,7 @@ index 7b1e0977..a59587da 100644
            pick(input.value, true, (p) => { input.value = p; save(); })})), hint));
  }
  
-@@ -1676,10 +1673,10 @@ function podCard() {
+@@ -1676,55 +1662,41 @@ function podCard() {
    on.checked = P.stop_when_done;
    on.addEventListener("change", () => api("/api/prefs", {changes: {runpod_stop_when_done: on.checked}}).then(() => { P.stop_when_done = on.checked; }));
    const key = el("input", {type: "password", class: "w-path", autocomplete: "off",
@@ -308,27 +524,48 @@ index 7b1e0977..a59587da 100644
    const saveKey = async (v) => { await api("/api/prefs", {changes: {runpod_api_key: v}}); P.key_saved = !!v; key.value = ""; sayKey(); };
    key.addEventListener("change", () => key.value.trim() && saveKey(key.value.trim()));
    sayKey();
-@@ -1689,7 +1686,7 @@ function podCard() {
-     "at the end of the epoch), then stop it."});
+   const vast = P.provider === "vast";
+-  const midRun = el("div", {class: "field-hint warn", text: "Stopping the " + (vast ? "instance" : "pod") +
+-    " yourself while a run trains loses what it trained since its last save: press Pause first (it saves and stops " +
+-    "at the end of the epoch), then stop it."});
++  const midRun = el("div", {class: "field-hint warn", text: "训练中手动停止实例，会丢失上次保存以来的进度。请先暂停，等当前轮次结束且保存完毕后再停止。"});
    if (vast) return el("div", {class: "section-card"},
      el("div", {class: "card-title"}, el("span", {text: "Vast.ai"})),
 -    el("div", {class: "card-desc", text: "Fizgig is running on a rented GPU (a Vast.ai instance). These settings only appear here."}),
 +    el("div", {class: "card-desc", text: "Fizgig 正在 Vast.ai 的租用 GPU 上运行。以下设置仅在此处显示。"}),
      el("div", {class: "card-content"},
-       P.https ? el("div", {class: "field-hint"}, "Its https address (new each time the instance starts): ",
+-      P.https ? el("div", {class: "field-hint"}, "Its https address (new each time the instance starts): ",
++      P.https ? el("div", {class: "field-hint"}, "HTTPS 地址（每次启动实例都会变化）：",
          el("a", {href: P.https, target: "_blank", rel: "noopener", text: P.https}),
-@@ -1705,7 +1702,7 @@ function podCard() {
-       el("div", {class: "field-hint prefs-note", text: "Your files: datasets in /workspace/datasets, models in " +
-         "/workspace/models, finished LoRAs in /workspace/output_loras. They survive stopping and starting the " +
-         "instance, and go when you destroy it. A stopped instance may not start again while someone else rents its GPU."}),
+-        location.protocol === "http:" ? " - use it rather than this plain http one: your password and login travel " +
+-        "encrypted there." : "") : null,
+-      el("label", {class: "checkbox-label"}, on, " Stop this instance when a training run finishes"),
+-      el("div", {class: "field-hint", text: "Only after a run completes on its own - never after a pause, a stop or a " +
+-        "failure, and with a queue only after its last run. A two-minute countdown you can cancel comes first, on any " +
+-        "page. It stops the GPU billing; the instance's disk still bills until you destroy it on Vast's site, so bring " +
+-        "your LoRAs home and destroy it when you're done. No key needed: the instance stops itself."}),
++        location.protocol === "http:" ? "。请改用这个加密地址，保护密码和登录信息。" : "") : null,
++      el("label", {class: "checkbox-label"}, on, " 训练完成后停止此实例"),
++      el("div", {class: "field-hint", text: "仅在任务正常完成后触发；暂停、手动停止或失败不会触发。使用队列时等最后一项完成。所有页面都会显示可取消的两分钟倒计时。停止后不再收取 GPU 费用，但磁盘仍计费，直到在 Vast.ai 销毁实例。用完请先取回 LoRA 再销毁。此操作无需密钥。"}),
+       midRun,
+       P.storage ? el("div", {class: "field-hint" + (P.storage[1] ? " warn" : ""), text: P.storage[0]}) : null,
+-      el("div", {class: "field-hint prefs-note", text: "Your files: datasets in /workspace/datasets, models in " +
+-        "/workspace/models, finished LoRAs in /workspace/output_loras. They survive stopping and starting the " +
+-        "instance, and go when you destroy it. A stopped instance may not start again while someone else rents its GPU."}),
 -      el("div", {class: "field-hint", text: "Closing this browser tab doesn't stop training: Fizgig runs on the instance, not in your browser."})));
++      el("div", {class: "field-hint prefs-note", text: "数据集在 /workspace/datasets，模型在 /workspace/models，训练输出在 /workspace/output_loras。停止并重启实例会保留这些文件；销毁会删除它们。停机期间若 GPU 被他人租用，实例可能无法立即重启。"}),
 +      el("div", {class: "field-hint", text: "关闭此浏览器页面不会结束训练；训练在远端实例而非浏览器运行。"})));
    return el("div", {class: "section-card"},
      el("div", {class: "card-title"}, el("span", {text: "RunPod"})),
-     el("div", {class: "card-desc", text: "Fizgig is running on a rented GPU" + (P.pod_id ? ` (pod ${P.pod_id})` : "") + ". These settings only appear here."}),
-@@ -1715,16 +1712,15 @@ function podCard() {
-         "and with a queue only after its last run. A two-minute countdown you can cancel comes first, on any page. It stops " +
-         "the pod, never terminates it, so your files are still here when you start it again."}),
+-    el("div", {class: "card-desc", text: "Fizgig is running on a rented GPU" + (P.pod_id ? ` (pod ${P.pod_id})` : "") + ". These settings only appear here."}),
++    el("div", {class: "card-desc", text: "Fizgig 正在租用的 GPU 上运行" + (P.pod_id ? `（实例 ${P.pod_id}）` : "") + "。这些设置仅在云实例上显示。"}),
+     el("div", {class: "card-content"},
+-      el("label", {class: "checkbox-label"}, on, " Stop this pod when a training run finishes"),
+-      el("div", {class: "field-hint", text: "Only after a run completes on its own - never after a pause, a stop or a failure, " +
+-        "and with a queue only after its last run. A two-minute countdown you can cancel comes first, on any page. It stops " +
+-        "the pod, never terminates it, so your files are still here when you start it again."}),
++      el("label", {class: "checkbox-label"}, on, " 训练完成后停止此云实例"),
++      el("div", {class: "field-hint", text: "仅在任务正常完成后触发；暂停、手动停止或失败不会触发。使用队列时等最后一项完成。所有页面都会显示可取消的两分钟倒计时。只停止实例，不终止实例，重启后文件仍在。"}),
        midRun,
 -      el("div", {class: "field-row"}, el("span", {class: "field-label", text: "RunPod API key:"}), key,
 -        el("button", {class: "btn btn-sm", text: "Clear", onclick: () => saveKey("")}), keySay),
@@ -338,16 +575,30 @@ index 7b1e0977..a59587da 100644
 +        el("button", {class: "btn btn-sm", text: "清空", onclick: () => saveKey("")}), keySay),
 +      el("div", {class: "field-hint", text: "在 RunPod 的 Settings → API Keys 创建。实例自带的密钥不能停止实例。密钥保存在数据卷的 prefs.json，可随卷使用，也不会进入共享模板。"}),
        P.storage ? el("div", {class: "field-hint" + (P.storage[1] ? " warn" : ""), text: P.storage[0]}) : null,
-       el("div", {class: "field-hint prefs-note", text: "Your files: datasets in /workspace/datasets, models in " +
-         "/workspace/models, finished LoRAs in /workspace/output_loras. Everything under /workspace survives stopping " +
-         "and restarting the pod. On the default Volume Disk it goes when you TERMINATE the pod, so stop rather than " +
-         "terminate between sessions; a Network Volume survives that too."}),
+-      el("div", {class: "field-hint prefs-note", text: "Your files: datasets in /workspace/datasets, models in " +
+-        "/workspace/models, finished LoRAs in /workspace/output_loras. Everything under /workspace survives stopping " +
+-        "and restarting the pod. On the default Volume Disk it goes when you TERMINATE the pod, so stop rather than " +
+-        "terminate between sessions; a Network Volume survives that too."}),
 -      el("div", {class: "field-hint", text: "Closing this browser tab doesn't stop training: Fizgig runs on the pod, not in your browser."})));
++      el("div", {class: "field-hint prefs-note", text: "数据集在 /workspace/datasets，模型在 /workspace/models，训练输出在 /workspace/output_loras。停止并重启实例会保留 /workspace 中的文件。终止实例会删除默认卷磁盘上的文件；网络卷不受影响。"}),
 +      el("div", {class: "field-hint", text: "关闭此浏览器页面不会停止训练，因为 Fizgig 在云实例上运行。"})));
  }
  
  // Fizgig 8's welcome, on this computer's own Fizgig (not a pod's or another computer's page): once a launch until
-@@ -1795,8 +1791,8 @@ function qtGpuCard() {
+@@ -1782,10 +1754,9 @@ function qtGpuCard() {
+   const on = el("input", {type: "checkbox"});
+   on.checked = !!G.saved;
+   const say = el("div", {class: "field-hint"});
+-  const base = "Keeps the app window off the GPU so it does not share VRAM " +
+-    "with training, and can stop some setups where the window crashes or stays blank. Used from the next start (close Fizgig and open it again; not a browser tab).";
++  const base = "让桌面窗口不占用训练所需的显存，也可能解决窗口崩溃或白屏。关闭并重新打开 Fizgig 桌面程序后生效，仅刷新浏览器无效。";
+   const paint = () => {
+-    say.textContent = (G.changed ? "Saved: restart Fizgig for it to apply. " : "") + base;
++    say.textContent = (G.changed ? "已保存，重启 Fizgig 后生效。" : "") + base;
+   };
+   on.addEventListener("change", async () => {
+     try {
+@@ -1795,31 +1766,28 @@ function qtGpuCard() {
    });
    paint();
    return el("div", {class: "section-card"},
@@ -357,8 +608,10 @@ index 7b1e0977..a59587da 100644
 +    el("div", {class: "card-desc", text: "Fizgig 桌面窗口（Windows 使用 WebView2，Linux 使用 Qt WebEngine）。"}),
      el("div", {class: "card-content"},
        el("div", {class: "field-row"},
-         el("label", {class: "checkbox-label"}, on, " Disable GPU for the app window")),
-@@ -1805,11 +1801,10 @@ function qtGpuCard() {
+-        el("label", {class: "checkbox-label"}, on, " Disable GPU for the app window")),
++        el("label", {class: "checkbox-label"}, on, " 禁用桌面窗口的 GPU 加速")),
+       say));
+ }
  
  // the web UI's password (prefs web_password, the desktop's): empty = this machine only; set = other devices log in
  function webPasswordRows() {
@@ -371,10 +624,12 @@ index 7b1e0977..a59587da 100644
 +    placeholder: P.saved ? "已保存；输入新值即可替换" : "至少 8 个字符"});
    const show = el("input", {type: "checkbox", onchange: () => { input.type = show.checked ? "text" : "password"; }});
    const say = el("div", {class: "field-hint"});
-   const base = () => (P.env ? "A password given when Fizgig was started (FIZGIG_PASSWORD or --password) is used instead of this one. " : "") +
-@@ -1817,9 +1812,9 @@ function webPasswordRows() {
-     "logging in. Whoever has it can use Fizgig and open files on this machine, so treat it like a remote-desktop " +
-     "password. Saved in prefs.json as plain text.";
+-  const base = () => (P.env ? "A password given when Fizgig was started (FIZGIG_PASSWORD or --password) is used instead of this one. " : "") +
+-    "Empty: the web UI opens on this machine only. Set (8 characters or more): other devices can open it too, after " +
+-    "logging in. Whoever has it can use Fizgig and open files on this machine, so treat it like a remote-desktop " +
+-    "password. Saved in prefs.json as plain text.";
++  const base = () => (P.env ? "启动时通过 FIZGIG_PASSWORD 或 --password 指定的密码优先。" : "") +
++    "留空时，仅本机可访问 Web 界面。设置至少 8 个字符的密码后，其他设备可登录。知道密码的人能使用 Fizgig 并打开本机文件，请像远程桌面密码一样保管。密码以明文保存在 prefs.json。";
    // the running web UI still has the old password (or none) until it restarts
 -  const restart = el("button", {class: "btn btn-sm btn-primary", text: "Restart Fizgig now", style: "display:none",
 -    title: "Fizgig starts again with the new password (a run going stops it: wait for that first)", onclick: async () => {
@@ -385,7 +640,7 @@ index 7b1e0977..a59587da 100644
        try { await api("/api/restart", {}); } catch (e) { say.textContent = e.message; restart.disabled = false; return; }
        await new Promise((ok) => setTimeout(ok, 1500));
        for (let i = 0; i < 120; i++) {                // back when its page answers again
-@@ -1831,26 +1826,26 @@ function webPasswordRows() {
+@@ -1831,27 +1799,27 @@ function webPasswordRows() {
      }});
    const stale = () => !P.env && P.saved !== !!S.passwordOn || P.changed;
    const links = el("div", {class: "field-hint"});
@@ -395,9 +650,11 @@ index 7b1e0977..a59587da 100644
      remove.style.display = P.saved ? "" : "none";
      restart.style.display = stale() ? "" : "none";
      const port = S.portNow || S.webPort;
-     links.textContent = P.lan ? (P.saved ? `Other devices on your network: http://${P.lan}:${port}/` + (stale() ? " (once Fizgig has restarted)." : ".") +
-       (navigator.platform.startsWith("Win") ? " The first time, Windows may ask to let Python through the firewall: allow it on private networks." : "")
+-    links.textContent = P.lan ? (P.saved ? `Other devices on your network: http://${P.lan}:${port}/` + (stale() ? " (once Fizgig has restarted)." : ".") +
+-      (navigator.platform.startsWith("Win") ? " The first time, Windows may ask to let Python through the firewall: allow it on private networks." : "")
 -      : "Set a password to open it from other devices.") : "";
++    links.textContent = P.lan ? (P.saved ? `同一网络的设备访问：http://${P.lan}:${port}/` + (stale() ? "（重启 Fizgig 后生效）。" : "。") +
++      (navigator.platform.startsWith("Win") ? "首次使用时，Windows 可能询问是否允许 Python 通过防火墙；请选择仅允许专用网络。" : "")
 +      : "设置密码后，其他设备才可以访问。") : "";
    };
    const save = async (v) => {
@@ -405,18 +662,21 @@ index 7b1e0977..a59587da 100644
        const r = await api("/api/prefs/password", {password: v});
        P.saved = r.saved; P.changed = true; input.value = "";
 -      input.placeholder = P.saved ? "saved - type a new one to replace it" : "8 characters or more";
+-      say.textContent = (r.saved ? "Saved: restart Fizgig for it to apply. " : "Removed: restart Fizgig for it to apply. ") + base(); paint();
 +      input.placeholder = P.saved ? "已保存；输入新值即可替换" : "至少 8 个字符";
-       say.textContent = (r.saved ? "Saved: restart Fizgig for it to apply. " : "Removed: restart Fizgig for it to apply. ") + base(); paint();
++      say.textContent = (r.saved ? "已保存，重启 Fizgig 后生效。" : "已移除，重启 Fizgig 后生效。") + base(); paint();
      } catch (e) { say.textContent = e.message; }
    };
    input.addEventListener("change", () => input.value.trim() && save(input.value.trim()));
    say.textContent = base(); paint();
 -  return [el("div", {class: "field-row"}, el("span", {class: "field-label", text: "Password:"}), input,
+-    el("label", {class: "checkbox-label"}, show, " Show"), remove, restart), say, links, firewallRow()];
 +  return [el("div", {class: "field-row"}, el("span", {class: "field-label", text: "密码："}), input,
-     el("label", {class: "checkbox-label"}, show, " Show"), remove, restart), say, links, firewallRow()];
++    el("label", {class: "checkbox-label"}, show, " 显示密码"), remove, restart), say, links, firewallRow()];
  }
  
-@@ -1860,7 +1855,7 @@ function firewallRow() {
+ // Windows Firewall, on the computer Fizgig runs on: is Fizgig let through on this network, and a button that lets it
+@@ -1860,7 +1828,7 @@ function firewallRow() {
    const row = el("div", {class: "field-row", style: "display:none"});
    const say = el("div", {class: "field-hint", style: "display:none"});
    const box = el("div", {}, row, say);
@@ -425,7 +685,7 @@ index 7b1e0977..a59587da 100644
    const show = (d) => {
      if (!d || d.windows === false || !S.pw.saved) { row.style.display = say.style.display = "none"; return; }
      row.style.display = say.style.display = "";
-@@ -1869,8 +1864,8 @@ function firewallRow() {
+@@ -1869,22 +1837,19 @@ function firewallRow() {
      const nets = all.some((n) => n.lan) ? all.filter((n) => n.lan) : all;   // the home network, not a VPN's adapter
      const pub = d.allowed ? [] : nets.filter((n) => n.category === "Public");   // allowed there too: nothing to change
      const ok = d.allowed && !d.blocked && nets.length;
@@ -435,8 +695,18 @@ index 7b1e0977..a59587da 100644
 +    btn.textContent = "允许同一网络访问";
      row.style.display = ok ? "none" : "";          // allowed: nothing to do (it comes back, with why, if that changes)
      const lines = [];
-     if (pub.length) lines.push(`Windows calls ${pub.map((n) => `"${n.name}"`).join(", ")} a Public network and lets no ` +
-@@ -1884,7 +1879,7 @@ function firewallRow() {
+-    if (pub.length) lines.push(`Windows calls ${pub.map((n) => `"${n.name}"`).join(", ")} a Public network and lets no ` +
+-      "other device in there. If it's your home network, make it Private: Settings > Network & internet > Wi-Fi or " +
+-      "Ethernet > your network > Network profile type > Private.");
+-    if (d.blocked) lines.push("Windows Firewall blocks Fizgig's Python (its question was cancelled once). Allow on my network takes that block off.");
+-    if (!d.allowed) lines.push("Windows Firewall doesn't let Fizgig in on this port yet. Allow on my network adds two rules " +
+-      `for private networks only: the web UI's port (and the few above it Fizgig moves to when it's taken) and the one other computers find Fizgig on. Windows asks for an administrator's OK.`);
+-    if (ok) lines.push("✓ Allowed on your network: your other computers find this one in their Pods tab and can open it.");
++    if (pub.length) lines.push(`Windows 将 ${pub.map((n) => `「${n.name}」`).join("、")} 识别为公用网络，不允许其他设备访问。若是你信任的家庭网络，可在「设置 → 网络和 Internet → Wi-Fi 或以太网 → 当前网络 → 网络配置文件类型」中设为「专用」。`);
++    if (d.blocked) lines.push("Windows 防火墙阻止了 Fizgig 使用的 Python。点击「允许同一网络访问」可解除阻止。");
++    if (!d.allowed) lines.push("Windows 防火墙尚未允许 Fizgig 使用此端口。点击「允许同一网络访问」会添加两条仅适用于专用网络的规则：一条用于 Web 界面及备用端口，另一条用于局域网发现。Windows 会请求管理员确认。");
++    if (ok) lines.push("✓ 已允许同一网络访问，其他电脑可通过「云实例」页找到并打开这台设备。");
+     say.textContent = lines.join(" ");
      say.className = "field-hint" + (ok ? "" : " warn");
    };
    btn.onclick = async () => {
@@ -445,7 +715,7 @@ index 7b1e0977..a59587da 100644
      try { show(await api("/api/lan/firewall", {})); } catch (e) { say.textContent = e.message; say.className = "field-hint warn"; }
      btn.disabled = false;
    };
-@@ -1900,8 +1895,8 @@ function fileWindowCard() {
+@@ -1900,14 +1865,11 @@ function fileWindowCard() {
    on.addEventListener("change", () => api("/api/prefs", {changes: {native_file_window: on.checked}})
      .then(() => { S.set.native_file_window = on.checked ? "1" : "0"; nativePickOff = false; })
      .catch((e) => { on.checked = !on.checked; showProblems([e.message]); }));
@@ -454,9 +724,17 @@ index 7b1e0977..a59587da 100644
 +  return el("div", {class: "section-card"}, el("div", {class: "card-title"}, el("span", {text: "「选择」按钮"})),
 +    el("div", {class: "card-desc", text: "设置点击「选择」文件或文件夹时打开的窗口。"}),
      el("div", {class: "card-content"},
-       el("label", {class: "checkbox-label"}, on, " Use this computer's own Open window"),
-       el("div", {class: "field-hint", text: "Off: Fizgig's chooser, with buttons that go straight to your training " +
-@@ -1920,17 +1915,15 @@ function networkCard() {
+-      el("label", {class: "checkbox-label"}, on, " Use this computer's own Open window"),
+-      el("div", {class: "field-hint", text: "Off: Fizgig's chooser, with buttons that go straight to your training " +
+-        "data, your trained LoRAs and the Fizgig folder. On: the Open and folder windows of Windows (or " +
+-        "your desktop), with its own shortcuts. Off by default on Windows. A pod, or this page opened from another " +
+-        "device, always uses Fizgig's chooser."})));
++      el("label", {class: "checkbox-label"}, on, " 使用本机系统的文件选择窗口"),
++      el("div", {class: "field-hint", text: "关闭：使用 Fizgig 选择器，可直接跳到训练数据、LoRA 输出和 Fizgig 目录。开启：使用系统文件或文件夹选择窗口。Windows 默认关闭；云实例或其他设备远程访问时始终使用 Fizgig 选择器。"})));
+ }
+ 
+ // what Fizgig does on the network by itself (issue #236): finding your other computers and being found by them (a
+@@ -1920,17 +1882,13 @@ function networkCard() {
        .then(() => { S.set[key] = on.checked ? "1" : "0"; }));
      return el("label", {class: "checkbox-label"}, on, " " + label);
    };
@@ -466,18 +744,21 @@ index 7b1e0977..a59587da 100644
 +  return el("div", {class: "section-card"}, el("div", {class: "card-title"}, el("span", {text: "网络"})),
 +    el("div", {class: "card-desc", text: "控制 Fizgig 自动执行的网络操作；按地址添加设备及使用云实例、RunPod 不受影响。"}),
      el("div", {class: "card-content"},
-       box("lan_discovery", "Find Fizgig on my other computers"),
-       el("div", {class: "field-hint", text: "While the Helpers or Pods tab is open, this computer asks the local network " +
-         "which computers run Fizgig, and it answers theirs (with a web password set). Nothing leaves your network. " +
-         "Off: no asking and no answering."}),
-       box("update_check", "Check for new releases"),
+-      box("lan_discovery", "Find Fizgig on my other computers"),
+-      el("div", {class: "field-hint", text: "While the Helpers or Pods tab is open, this computer asks the local network " +
+-        "which computers run Fizgig, and it answers theirs (with a web password set). Nothing leaves your network. " +
+-        "Off: no asking and no answering."}),
+-      box("update_check", "Check for new releases"),
 -      el("div", {class: "field-hint", text: "Once at start-up, Fizgig asks GitHub for its newest release tag (the About " +
 -        "box says when one is out). Off: no check unless you press Check for updates in the About box."})));
++      box("lan_discovery", "发现局域网内的其他 Fizgig 设备"),
++      el("div", {class: "field-hint", text: "打开「协作节点」或「云实例」时，本机会在局域网内查找其他 Fizgig 设备。设置 Web 密码后，也会响应其他设备的查找请求。信息不离开局域网；关闭后既不查找，也不响应。"}),
++      box("update_check", "检查新版本"),
 +      el("div", {class: "field-hint", text: "每次启动向 GitHub 查询最新版本，在「关于」中提示。关闭后只在手动点击检查更新时查询。"})));
  }
  
  // the web UI's port: saved by the first launch (8081, or the next free port if 8081 was taken)
-@@ -1940,17 +1933,17 @@ function webPortCard() {
+@@ -1940,19 +1898,18 @@ function webPortCard() {
    if (S.onPod || S.portFixed) {
      input.disabled = true;
      input.value = S.portNow;
@@ -497,11 +778,14 @@ index 7b1e0977..a59587da 100644
    const say = () => {
      const p = Number(input.value);
 -    hint.textContent = p === S.portNow ? "The port this page is on. Fizgig uses it every time it starts." :
+-      `Fizgig moves to port ${p} next time it starts (this page is on ${S.portNow} until then). ` +
+-      "If that port is taken, it uses the next free one above it.";
 +    hint.textContent = p === S.portNow ? "当前页面使用的端口；Fizgig 每次启动都会使用该值。" :
-       `Fizgig moves to port ${p} next time it starts (this page is on ${S.portNow} until then). ` +
-       "If that port is taken, it uses the next free one above it.";
++      `下次启动 Fizgig 时切换到端口 ${p}，当前页面仍使用 ${S.portNow}。若端口被占用，会使用更高的第一个空闲端口。`;
    };
-@@ -1962,10 +1955,10 @@ function webPortCard() {
+   input.addEventListener("change", async () => {
+     const p = Number(input.value);
+@@ -1962,10 +1919,10 @@ function webPortCard() {
      say();
    });
    say();
@@ -515,7 +799,7 @@ index 7b1e0977..a59587da 100644
        ...webPasswordRows(), logoutRow()));
  }
  
-@@ -1975,8 +1968,8 @@ function logoutRow() {
+@@ -1975,19 +1932,17 @@ function logoutRow() {
    const done = () => { showLogin(); };
    return el("div", {class: "logout-row"},
      el("div", {class: "field-row"},
@@ -524,9 +808,13 @@ index 7b1e0977..a59587da 100644
 +      el("button", {class: "btn", text: "退出登录", onclick: () => api("/api/logout", {}).then(done)}),
 +      el("button", {class: "btn btn-warning", text: "在所有设备退出", onclick: () =>
          api("/api/logout_all", {}).then(done)})),
-     el("div", {class: "field-hint", text: "Log out everywhere ends every device's login, this one too: a phone left " +
-       "logged in, say. Each one asks for the password again. If someone else knows the password, change it too " +
-@@ -1987,7 +1980,7 @@ function checkModels() {
+-    el("div", {class: "field-hint", text: "Log out everywhere ends every device's login, this one too: a phone left " +
+-      "logged in, say. Each one asks for the password again. If someone else knows the password, change it too " +
+-      "(Password, above), or they can just log in again."}));
++    el("div", {class: "field-hint", text: "退出所有设备（包括本机），再次访问时都需要输入密码。如果别人知道密码，请同时在上方更改密码，否则他们仍可重新登录。"}));
+ }
+ 
+ function checkModels() {
    const missing = S.fam.model_files.filter((m) => m.required && !S.prefs[m.pref_key]).map((m) => m.label);
    $("modelWarning").style.display = missing.length ? "" : "none";
    $("modelWarningText").textContent = missing.length ?
