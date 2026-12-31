@@ -1,5 +1,5 @@
 diff --git a/src/fizgig/web/static/app.js b/src/fizgig/web/static/app.js
-index 439523e..30dae2a 100644
+index 7b1e0977..a59587da 100644
 --- a/src/fizgig/web/static/app.js
 +++ b/src/fizgig/web/static/app.js
 @@ -4646,8 +4633,7 @@ function rySourceChanged() {
@@ -175,7 +175,7 @@ index 439523e..30dae2a 100644
    }));
  }
 diff --git a/src/fizgig/web/static/index.html b/src/fizgig/web/static/index.html
-index 7d1bbd8..6702819 100644
+index 7d1bbd8e..67028198 100644
 --- a/src/fizgig/web/static/index.html
 +++ b/src/fizgig/web/static/index.html
 @@ -1373,32 +1267,31 @@

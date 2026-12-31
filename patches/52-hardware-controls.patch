@@ -1,5 +1,5 @@
 diff --git a/src/fizgig/web/static/deck.html b/src/fizgig/web/static/deck.html
-index 3516fe3..6610518 100644
+index 3516fe32..66105189 100644
 --- a/src/fizgig/web/static/deck.html
 +++ b/src/fizgig/web/static/deck.html
 @@ -1,10 +1,10 @@
@@ -29,7 +29,7 @@ index 3516fe3..6610518 100644
    </div>
    <script src="/deck.js"></script>
 diff --git a/src/fizgig/web/static/deck.js b/src/fizgig/web/static/deck.js
-index 6648087..6e6ef33 100644
+index 66480874..6e6ef331 100644
 --- a/src/fizgig/web/static/deck.js
 +++ b/src/fizgig/web/static/deck.js
 @@ -9,7 +9,7 @@ async function api(path, body) {
@@ -75,7 +75,7 @@ index 6648087..6e6ef33 100644
    document.addEventListener("visibilitychange", () => { if (!document.hidden) awake(); });
    addEventListener("pagehide", () => { if (sid) fetch("/api/hardware/web", {method: "POST", keepalive: true, headers: {"X-Fizgig-Token": TOKEN, "Content-Type": "application/json"}, body: JSON.stringify({op: "close", sid})}); });
 diff --git a/src/fizgig/web/static/deck_editor.js b/src/fizgig/web/static/deck_editor.js
-index dcd1cb5..f6e10b4 100644
+index dcd1cb58..f6e10b46 100644
 --- a/src/fizgig/web/static/deck_editor.js
 +++ b/src/fizgig/web/static/deck_editor.js
 @@ -32,17 +32,17 @@ function hwDeviceRow(d, what, list, field, note) {

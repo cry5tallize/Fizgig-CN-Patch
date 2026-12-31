@@ -1,5 +1,5 @@
 diff --git a/src/fizgig/web/static/app.js b/src/fizgig/web/static/app.js
-index 439523e..30dae2a 100644
+index 7b1e0977..a59587da 100644
 --- a/src/fizgig/web/static/app.js
 +++ b/src/fizgig/web/static/app.js
 @@ -2007,15 +2000,15 @@ const runBody = () => ({family: S.family, values: S.values, image_folder: S.imag

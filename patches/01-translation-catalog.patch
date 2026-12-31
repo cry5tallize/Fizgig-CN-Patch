@@ -1,9 +1,9 @@
 diff --git a/src/fizgig/web/static/schema_cn.js b/src/fizgig/web/static/schema_cn.js
 new file mode 100644
-index 0000000..ca04b56
+index 00000000..de104a40
 --- /dev/null
 +++ b/src/fizgig/web/static/schema_cn.js
-@@ -0,0 +1,719 @@
+@@ -0,0 +1,732 @@
 +// Display strings only; schema keys, choices and training data stay unchanged.
 +(() => {
 +  const sections = {
@@ -26,6 +26,8 @@ index 0000000..ca04b56
 +    "schedule": "学习率调度",
 +  };
 +  const labels = {
++    "SDXL_PREDICTION": "预测类型",
++    "SDXL_NOISE_OFFSET": "噪声偏移",
 +    "KREA2_PER_IMAGE_LR": "按图自适应学习率",
 +    "FAMILY_DOP_TRIGGER": "主体 1 的触发词",
 +    "FAMILY_DOP_CLASS": "主体 1 的类别",
@@ -185,6 +187,8 @@ index 0000000..ca04b56
 +    "_when_read": "启动训练时读取设置。暂停时可修改标有「继续时生效」的设置；支持的模型也可在训练时更新预览提示词。",
 +  };
 +  const hints = {
++    "SDXL_PREDICTION": "选择模型训练时的预测类型。Illustrious、Pony、Juggernaut 和两个 NoobAI 版本通常都应保留「自动」。Fizgig 会从模型权重读取类型并写入日志。仅当合并后的 V-Pred 模型缺少标记时才手动选择；NoobAI V-Pred 合并模型选「V 预测（零终端 SNR）」。",
++    "SDXL_NOISE_OFFSET": "SDXL 基础模型训练时使用 0.0357；Fizgig 对照测试中设为 0（关闭）也能达到相近效果。NoobAI V-Pred 请保持 0：其噪声调度本身已达到纯噪声。",
 +    "LEARNING_RATE": "内置预设适用于少于 100 张图片的数据集。图片越多，每轮步数越多，原学习率可能更新过猛。预设为 1e-4 时，可先试 5e-5；有几百张或更多图片时，可降至 1e-5。预设为 5e-5 时，先试 2e-5，再试 5e-6。若使用自适应学习率，可将最低学习率设为 1e-5，让它有空间自动降低。",
 +    "FAMILY_SUBJECT_KIND": "从标注推断：含 woman、man、girl 或 boy 时视为人物，否则视为动物或物体。\n人物：加入与陌生人并排的训练图，让其他人保留自己的面貌。\n动物或物体：合并触发词与类别，例如 rexodog，但不生成并排图。\n风格或外观：触发词保持原样，使用它时才应用该风格。",
 +    "FAMILY_PEOPLE_MODE": "关闭：不写触发词时，主体或风格仍可能出现在生成结果里。\n保持模型其他输出不变：没有触发词时仍由基础模型生成，例如「派对上的男人」不会变成你的主体。单主体且必须隔离时选此项，否则选关闭。\nFizgig LoRA 隔离：让多个主体或主体与模型已熟悉的人同框，并各自保留面貌。至少需要两个主体，训练约需 1.5 倍时间。生成时请用下方显示的合并触发词，例如 zwxemwoman。",
@@ -259,6 +263,7 @@ index 0000000..ca04b56
 +    "RESUME_TRAINING": "普通训练留空。优先用「任务与输出」的「继续」从最近保存及原设置续训。这里可选状态目录（如 myLora-000012-state），用本表设置继续；请保留原优化器等参数。续训已达到上限的任务前要调高最大轮次。",
 +  };
 +  const choices = {
++    "SDXL_PREDICTION": {"Auto (read from the checkpoint)": "自动（从模型权重读取）", "Epsilon": "噪声预测（Epsilon）", "V-prediction + zero terminal SNR": "V 预测（零终端 SNR）", "V-prediction": "V 预测"},
 +    "SWAP_RING_SIZE": {"2 (default)": "2（默认）"},
 +    "BACKGROUND_KEPT": {"Off (send all of it)": "关闭（保留全部）", "To half": "保留一半", "To a quarter (fastest)": "保留四分之一（最快）"},
 +    "OPTIMIZER_TYPE": {"prodigyplus": "Prodigy + Schedule-Free"},
@@ -268,6 +273,10 @@ index 0000000..ca04b56
 +    "STAGE_MP": {"Off": "关闭"},
 +  };
 +  const literals = {
++    "29 Dec 2026": "2026 年 12 月 29 日",
++    "New AMD installs work again": "AMD 新安装恢复正常",
++    "The AMD installer finishes again on Linux and Windows. Since 17 December it stopped with an error about amdclang++. An AMD install that already works isn't affected.": "Linux 和 Windows 上的 AMD 安装程序均已恢复。自 12 月 17 日起，新安装曾因 amdclang++ 报错而中断。已正常运行的 AMD 安装不受影响。",
++    "Also: captions changed during a run work on MiniMax H3 with a 16 GB card and on edit LoRAs, LoRA Isolation keeps its trigger words when you change the previews, and training folder downloads on a pod carry on after a stop.": "MiniMax H3 在 16 GB 显卡上以及编辑 LoRA 训练中途修改标注的流程已修复；LoRA 隔离在修改预览设置时会保留拼接后的触发词；云实例中的训练目录下载中断后可以续传。",
 +    "Status (wide screen)": "状态（横屏）",
 +    "Status (tall screen)": "状态（竖屏）",
 +    "Previews (wide screen)": "预览（横屏）",
@@ -658,6 +667,10 @@ index 0000000..ca04b56
 +  const triggerHint = "Write {trigger} where the trigger word goes and each run puts its own in, so one set of prompts serves a whole queue.";
 +  function rowText(key, field, original) {
 +    const table = field === "hint" ? hints : labels;
++    if (key === "FAMILY_MP_FACECROPS_FIRST" && field === "hint" &&
++        original?.includes("With fewer than 16 photos, sharp, front-facing frames from their clips fill the rest.")) {
++      return hints[key] + " 不足 16 张照片时，会从该主体的视频里选取清晰的正脸画面来补足。";
++    }
 +    if (key === "FAMILY_SUBJECTS" && field === "hint" && original) {
 +      return original.replace(/Each subject is a folder of its own training (pictures|files), with its own trigger word in every caption - that is how the LoRA tells them apart\. Caption each folder first\./,
 +        (_, media) => `每个主体有自己的训练${media === "pictures" ? "图片" : "文件"}目录。先为各目录编写标注，并在每条标注里写入该主体的触发词，让 LoRA 能分辨它们。`)
