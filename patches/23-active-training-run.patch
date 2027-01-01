@@ -1,8 +1,8 @@
 diff --git a/src/fizgig/web/static/app.js b/src/fizgig/web/static/app.js
-index 7b1e0977..e512a7f8 100644
+index d480b516..48b3240d 100644
 --- a/src/fizgig/web/static/app.js
 +++ b/src/fizgig/web/static/app.js
-@@ -2352,8 +2304,8 @@ function sliderLiveDraw(sl) {
+@@ -2448,8 +2396,8 @@ function sliderLiveDraw(sl) {
      for (const [k, id] of Object.entries(SL_FIELDS)) $(id).value = sl[k];
      S.sl.shown = now;
    }
@@ -13,7 +13,7 @@ index 7b1e0977..e512a7f8 100644
  }
  
  function wireSliderLive() {
-@@ -2364,7 +2316,7 @@ function wireSliderLive() {
+@@ -2460,7 +2408,7 @@ function wireSliderLive() {
      try {
        await api("/api/run/slider_prompts", body);
        S.sl = {shown: null, edited: false};
@@ -22,7 +22,7 @@ index 7b1e0977..e512a7f8 100644
        pollRun();
      } catch (e) { $("slSay").textContent = e.message; }
    });
-@@ -2381,8 +2333,8 @@ function held(btn, fn) {
+@@ -2477,8 +2425,8 @@ function held(btn, fn) {
  }
  
  // Per-image loss, on the run card and Runs & outputs: what it shows, and (greyed) how to turn it on
@@ -33,7 +33,7 @@ index 7b1e0977..e512a7f8 100644
  
  // the queue at a glance, from every tab (the sidebar, under the run, always there) and at the top of the Run card:
  // what's next, or that it's held and why, with Start queue right there; the queue itself is on Runs & outputs
-@@ -2399,9 +2351,9 @@ function queueSummary(q, r) {
+@@ -2495,9 +2443,9 @@ function queueSummary(q, r) {
      if (S.queueSumSig === "empty") return;
      S.queueSumSig = "empty";
      side.classList.remove("held");
@@ -45,7 +45,7 @@ index 7b1e0977..e512a7f8 100644
      $("sideQueueHeld").textContent = "";
      $("sideQueueStart").style.display = "none";
      return;
-@@ -2413,30 +2365,30 @@ function queueSummary(q, r) {
+@@ -2509,30 +2457,30 @@ function queueSummary(q, r) {
    S.queueSumSig = sig;
    side.classList.toggle("held", !!q.held);
    const badge = $("sideQueueBadge");
@@ -84,7 +84,7 @@ index 7b1e0977..e512a7f8 100644
    $("webQueueStart").style.display = q.held ? "" : "none";
    $("webQueueHold").style.display = q.held || !items.length ? "none" : "";
    $("webQueueClear").style.display = items.length ? "" : "none";
-@@ -2451,19 +2403,19 @@ function renderWebQueue(q) {
+@@ -2547,19 +2495,19 @@ function renderWebQueue(q) {
    host.innerHTML = "";
    items.forEach((it, i) => host.append(el("div", {class: "checkpoint-row queue-row"},
      el("span", {class: "checkpoint-name", text: `${i + 1}. ${it.lora}`}),
@@ -111,7 +111,7 @@ index 7b1e0977..e512a7f8 100644
          onclick: async () => {
            try {
              await ctxSwitch({kind: "queue", id: it.id});
-@@ -2472,7 +2424,7 @@ function renderWebQueue(q) {
+@@ -2568,7 +2516,7 @@ function renderWebQueue(q) {
                (it.continues ? " It still continues from its last save, so keep its LoRA name and output folder." : "");
            } catch (e) { $("runStatus").textContent = e.message; }
          }}),
@@ -120,7 +120,7 @@ index 7b1e0977..e512a7f8 100644
          if (S.editQueue && S.editQueue.id === it.id) queueEditing(null);
          api("/api/queue/remove", {id: it.id}).then(pollRun);
        }})))));
-@@ -2584,7 +2536,7 @@ async function pollStats() {
+@@ -2680,7 +2628,7 @@ async function pollStats() {
      host.append(m);
    }
    // what's loaded on the GPU now, each a click to its tab
@@ -129,7 +129,7 @@ index 7b1e0977..e512a7f8 100644
      onclick: () => showTab(m.tab)}, el("span", {class: "side-loaded-dot"}),
      el("span", {class: "side-loaded-text", text: m.what + (m.name ? `: ${m.name}` : "")})));
    // jobs going in the background, wherever you are
-@@ -2594,7 +2546,7 @@ async function pollStats() {
+@@ -2690,7 +2638,7 @@ async function pollStats() {
      const m = meter(j.what, count, frac, false);
      m.classList.add("side-job");
      if (!j.total) m.classList.add("indeterminate");
@@ -138,7 +138,7 @@ index 7b1e0977..e512a7f8 100644
      m.addEventListener("click", () => showTab(j.tab));
      host.append(m);
    }
-@@ -2614,7 +2566,7 @@ function runSummary() {
+@@ -2710,7 +2658,7 @@ function runSummary() {
    const sec = (title, cells, extra) => {
      const open = !(S.rsShut || {})[title];
      const head = el("div", {class: "rs-head"}, el("span", {text: title}), ...(extra ? [extra] : []),
@@ -147,7 +147,7 @@ index 7b1e0977..e512a7f8 100644
          S.rsShut = {...(S.rsShut || {}), [title]: open}; runSummary(); }}));
      return el("div", {class: "rs-section"}, head, open ? el("div", {class: "rs-grid"}, ...cells.filter(Boolean)) : null);
    };
-@@ -2633,8 +2585,7 @@ function runSummary() {
+@@ -2729,8 +2677,7 @@ function runSummary() {
      "rate and slows each weight's step by how sensitive that weight is. This is its working rate: its rate times " +
      "that slowdown on average, so the weights' real movement. The epoch lines in the log give both parts.";
    const brakedCell = p.braked ? cell("Weights braked", p.braked + "%") : null;   // Automagic v4 only
@@ -157,7 +157,7 @@ index 7b1e0977..e512a7f8 100644
    const learning = sec("Learning", [
      lrCell, brakedCell, cell("Grad norm", p.grad_norm), cell("Loss", p.loss),
      lk ? cell("Likeness", `${Math.round(lk.now * 100)}% (epoch ${lk.epoch})` +
-@@ -2649,8 +2600,8 @@ function runSummary() {
+@@ -2745,8 +2692,8 @@ function runSummary() {
      !lokr && v.NETWORK_ALPHA && v.NETWORK_ALPHA !== v.NETWORK_DIM ? `alpha ${v.NETWORK_ALPHA}` : "",
      yes("MASKED_TRAINING") ? "masked" : "", v.FAMILY_EMA && !/^off/i.test(v.FAMILY_EMA) ? `EMA ${first(v.FAMILY_EMA)}` : "",
      v.CAPTION_DROPOUT && !/^off/i.test(v.CAPTION_DROPOUT) ? `caption dropout ${first(v.CAPTION_DROPOUT)}` : ""];
@@ -168,7 +168,7 @@ index 7b1e0977..e512a7f8 100644
    const setup = sec("Setup", [
      cell("Model", fam + (v.FAMILY_PRECISION ? ` · ${first(v.FAMILY_PRECISION)}` : "")),
      cell("Dataset", String(r.image_folder || "").split(/[\\/]/).filter(Boolean).pop()),
-@@ -2667,7 +2618,7 @@ function runSummary() {
+@@ -2763,7 +2710,7 @@ function runSummary() {
    const full = S.rsSpec ? el("pre", {class: "rs-full", text: Object.keys(v).sort()
      .filter((k) => v[k] !== "" && v[k] != null && !k.startsWith("_"))
      .map((k) => `${k} = ${typeof v[k] === "object" ? JSON.stringify(v[k]) : v[k]}`).join("\n")}) : null;
@@ -177,7 +177,7 @@ index 7b1e0977..e512a7f8 100644
      el("div", {class: "card-content rs-body"}, time, learning, setup, ...(full ? [full] : [])));
    box.style.display = "";
  }
-@@ -2689,7 +2640,7 @@ function sideSpark(d) {
+@@ -2785,7 +2732,7 @@ function sideSpark(d) {
    svg.append(p);
    box.replaceChildren(svg);
    box.style.display = "";
@@ -186,7 +186,7 @@ index 7b1e0977..e512a7f8 100644
  }
  
  // the steps left in the epoch that is training ("12 of 40"), or "" when the run's steps don't divide into its epochs
-@@ -2705,7 +2656,7 @@ function showProgress(p, state, name, extraNote) {
+@@ -2801,7 +2748,7 @@ function showProgress(p, state, name, extraNote) {
    for (const id of ["runBar", "sideRunBar"]) $(id).style.width = pct.toFixed(1) + "%";
    for (const id of ["runBar", "sideRunBar"]) $(id).parentElement.dataset.state = state;
    $("runName").textContent = name || "";

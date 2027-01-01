@@ -1,8 +1,8 @@
 diff --git a/src/fizgig/web/static/app.js b/src/fizgig/web/static/app.js
-index 7b1e0977..e512a7f8 100644
+index d480b516..48b3240d 100644
 --- a/src/fizgig/web/static/app.js
 +++ b/src/fizgig/web/static/app.js
-@@ -10481,9 +10410,9 @@ function capAddLineSet(on) {
+@@ -10577,9 +10502,9 @@ function capAddLineSet(on) {
  function capJobButtons() {
    const c = S.ctx || {};
    const job = c.kind === "capjob";
@@ -15,7 +15,7 @@ index 7b1e0977..e512a7f8 100644
    if (S._capJobShown !== (job ? c.id : "")) { S._capJobShown = job ? c.id : ""; pollCaptions(); }   // Caption All's state
  }
  // the chosen captioner's description (fizgig/captioners/registry.py), and whether it follows an instruction
-@@ -10629,7 +10558,7 @@ function capOwnRows() {                          // Length with the captioner's
+@@ -10725,7 +10650,7 @@ function capOwnRows() {                          // Length with the captioner's
    $("capLengthRow").style.display = on && capType() ? "" : "none";
    $("capExtrasBox").style.display = on && (d.prompt_extras || []).length ? "" : "none";
    // its own types aren't edited in place: Edit instructions copies one into Custom... to change it
@@ -24,7 +24,7 @@ index 7b1e0977..e512a7f8 100644
    capSentShow();
  }
  
-@@ -10641,7 +10570,7 @@ function fillTasks(want) {
+@@ -10737,7 +10662,7 @@ function fillTasks(want) {
    for (const l of labels) task.append(el("option", {value: l, text: l}));
    const own = (d.prompt_types || []).map((t) => t[0]);       // the captioner's own types, under a divider
    if (own.length) {
@@ -33,7 +33,7 @@ index 7b1e0977..e512a7f8 100644
      for (const l of own) g.append(el("option", {value: l, text: l}));
      task.append(g);
    }
-@@ -10681,15 +10610,13 @@ function openInstr() {
+@@ -10777,15 +10702,13 @@ function openInstr() {
    $("capInstr").value = t.instruction;
    // every captioner that follows instructions (Qwen3-VL, JoyCaption) is told the same text for a task: name the one
    // picked. With extra options (JoyCaption) this is only the first part of what it's told - say so, and where the rest is
@@ -55,7 +55,7 @@ index 7b1e0977..e512a7f8 100644
    $("capInstrStatus").textContent = "";
  }
  
-@@ -10701,18 +10628,18 @@ async function saveInstr(text) {
+@@ -10797,18 +10720,18 @@ async function saveInstr(text) {
    $("capTask").value = keep;
    openInstr();
    capSentShow();                                   // the "It's told" line follows the saved text
@@ -77,7 +77,7 @@ index 7b1e0977..e512a7f8 100644
        ...sets.map((n) => el("option", {value: n, text: n})));
      pick.value = sets.includes(name) ? name : "";
      chosen();
-@@ -10723,13 +10650,13 @@ function capInstrSetsBar() {
+@@ -10819,13 +10742,13 @@ function capInstrSetsBar() {
      const note = el("span", {class: "field-hint"});
      const run = async (overwrite) => {
        const n = name.value.trim();
@@ -95,7 +95,7 @@ index 7b1e0977..e512a7f8 100644
            return;
          }
          fill(d.sets, n); ask.replaceChildren();
-@@ -10737,43 +10664,43 @@ function capInstrSetsBar() {
+@@ -10833,43 +10756,43 @@ function capInstrSetsBar() {
      };
      name.addEventListener("keydown", (e) => { if (e.key === "Enter") run(false); });
      ask.replaceChildren(el("div", {class: "field-row"}, name,
@@ -155,7 +155,7 @@ index 7b1e0977..e512a7f8 100644
      pick, load, saveAs, ren, del, msg), ask);
  }
  
-@@ -10835,7 +10762,7 @@ async function captionsLive() {
+@@ -10931,7 +10854,7 @@ async function captionsLive() {
      if (pic && pic.cap && pic.cap.ta === ta && $("lightbox").style.display !== "none" &&
          !big.contains(document.activeElement) && big.value === (it.caption ?? "")) {
        big.value = n.caption ?? "";                 // the line editor fits its lines itself
@@ -164,7 +164,7 @@ index 7b1e0977..e512a7f8 100644
      }
      it.caption = n.caption;
      if (ta) { ta.value = n.caption ?? ""; if (ta.tagName === "TEXTAREA") fitText(ta); }
-@@ -10883,7 +10810,7 @@ function captionModelsChanged() {
+@@ -10979,7 +10902,7 @@ function captionModelsChanged() {
  async function loadCaptions() {
    if (!S.cap.opts || S.cap.optsFamily !== S.family) {        // a model change can bring the song card
      await loadCaptionOptions().catch((e) => {        // said, and asked again next time the tab opens
@@ -173,7 +173,7 @@ index 7b1e0977..e512a7f8 100644
      S.cap.optsFamily = S.family;
    }
    pollCaptions();
-@@ -10893,8 +10820,8 @@ async function loadCaptions() {
+@@ -10989,8 +10912,8 @@ async function loadCaptions() {
    $("dsZip").href = zipUrl(false); $("dsZipCaps").href = zipUrl(true);
    for (const id of ["dsZip", "dsZipCaps"]) $(id).style.display = S.imageFolder ? "" : "none";
    $("capFolder").textContent = (S.imageFolder ? `Folder: ${S.imageFolder}  (set on the Start tab)` :
@@ -184,7 +184,7 @@ index 7b1e0977..e512a7f8 100644
    const ext = $("captionExt").value.trim() || ".txt";
    const r = await api(`/api/captions?folder=${encodeURIComponent(capFolder())}` +
      `&ext=${encodeURIComponent(ext)}&family=${encodeURIComponent(S.family || "")}`);
-@@ -10912,7 +10839,7 @@ async function loadCaptions() {
+@@ -11008,7 +10931,7 @@ async function loadCaptions() {
  const capBlank = (i) => !(i.caption || "").trim();
  function capBlankFilterFill() {
    const sel = $("capBlankFilter"), n = S.cap.items.filter(capBlank).length;
@@ -193,7 +193,7 @@ index 7b1e0977..e512a7f8 100644
    sel.disabled = !n;
    if (!n) sel.value = "";
  }
-@@ -10927,7 +10854,7 @@ function capLossFilterFill() {
+@@ -11023,7 +10946,7 @@ function capLossFilterFill() {
      if (v) counts[v.verdict || "mid"] = (counts[v.verdict || "mid"] || 0) + 1;
    }
    const names = {mid: "normal"};
@@ -202,7 +202,7 @@ index 7b1e0977..e512a7f8 100644
      ...IL_ORDER.filter((k) => counts[k]).map((k) => el("option", {value: k, text: `${names[k] || k} (${counts[k]})`})));
    sel.disabled = !Object.keys(counts).length;
    sel.value = counts[was] ? was : "";
-@@ -10944,15 +10871,15 @@ function capLossTag(it) {
+@@ -11040,15 +10963,15 @@ function capLossTag(it) {
    if (!v) return null;
    const [col, say] = IL_VERDICTS[v.verdict] || IL_VERDICTS.mid;
    const run = L.run || {};
@@ -223,7 +223,7 @@ index 7b1e0977..e512a7f8 100644
  }
  // a pill's words on hover: one box for the page, placed under the pill (above it near the window's foot) and kept
  // inside the window, so no card edge cuts it off
-@@ -10976,7 +10903,7 @@ function capSavedSay(r, it) {
+@@ -11072,7 +10995,7 @@ function capSavedSay(r, it) {
      if (v) v.queued = true;
      return `Saved · trains from the next epoch of ${r.queued}`;
    }
@@ -232,7 +232,7 @@ index 7b1e0977..e512a7f8 100644
  }
  
  function renderCaptions() {
-@@ -11009,8 +10936,8 @@ function renderCaptions() {
+@@ -11105,8 +11028,8 @@ function renderCaptions() {
    $("frEachLineRow").hidden = !multi;
    if (!multi) $("frEachLine").checked = false;
    capLinesWarn();
@@ -243,7 +243,7 @@ index 7b1e0977..e512a7f8 100644
    $("capPrev").disabled = S.cap.page === 0; $("capNext").disabled = S.cap.page >= pages - 1;
    host.classList.toggle("captions-as-table", $("capView").value === "table");
    if ($("capView").value === "table") {
-@@ -11028,7 +10955,7 @@ function renderCaptions() {
+@@ -11124,7 +11047,7 @@ function renderCaptions() {
        it.caption = ta.value;
        status.textContent = capSavedSay(r, it);
      };
@@ -252,7 +252,7 @@ index 7b1e0977..e512a7f8 100644
      const kind = it.name.split(".").pop().toLowerCase();
      const isAudio = ["wav", "mp3", "flac", "m4a"].includes(kind);
      const trainsPictures = !S.fam || !S.fam.media || S.fam.media.includes("photo") || kind === "mp4";
-@@ -11040,10 +10967,9 @@ function renderCaptions() {
+@@ -11136,10 +11059,9 @@ function renderCaptions() {
          add_line: $("capAddLine").checked, first_line: capMulti() && capLines(ta.value) > 1}));
        if (r && r.error) say(r.error);
      };
@@ -266,7 +266,7 @@ index 7b1e0977..e512a7f8 100644
      // a clip with its sound (not Gizmo's _mute): Whisper its speech onto the caption, "... saying "words""
      const speechRun = kind === "mp4" && !/_mute$/i.test(it.name.replace(/\.[^.]+$/, "")) ? async (say = (t) => { status.textContent = t; }) => {
        say("Transcribing… (the first time downloads Whisper, ~300 MB)");
-@@ -11057,32 +10983,32 @@ function renderCaptions() {
+@@ -11153,32 +11075,32 @@ function renderCaptions() {
          return ta.value;
        } catch (e) { say(e.message); }
      } : null;
@@ -311,7 +311,7 @@ index 7b1e0977..e512a7f8 100644
        capLossTag(it), ta,
        el("div", {class: "field-row"}, save, recap, speech, maskBtn, remove, status)));
      host.append(card);
-@@ -11144,9 +11070,8 @@ const capHlPlace = (ta) => {
+@@ -11240,9 +11162,8 @@ const capHlPlace = (ta) => {
  function captionLines(text, extra = "") {
    const list = el("div", {class: "prompt-lines caption-lines" + (extra ? " " + extra : "")});
    const boxes = () => [...list.querySelectorAll("textarea")];
@@ -323,7 +323,7 @@ index 7b1e0977..e512a7f8 100644
    const renumber = () => {
      list.querySelectorAll(".prompt-num").forEach((n, i) => { n.textContent = i + 1; });
      list.classList.toggle("several", boxes().length > 1);
-@@ -11159,7 +11084,7 @@ function captionLines(text, extra = "") {
+@@ -11255,7 +11176,7 @@ function captionLines(text, extra = "") {
      changed();
    });
    function line(t, after) {
@@ -332,7 +332,7 @@ index 7b1e0977..e512a7f8 100644
      box.value = t;
      const item = el("div", {class: "prompt-line"}, el("span", {class: "prompt-num"}), box);
      // a caption line follows its text both ways: deleting shrinks it at once (the document's listener only grows)
-@@ -11220,16 +11145,16 @@ function capLinesWarn() {
+@@ -11316,16 +11237,16 @@ function capLinesWarn() {
  // the table view: one row a file, sorted by a click on a column's head (again: the other way)
  const capWords = (i) => (i.caption || "").trim() ? (i.caption || "").trim().split(/\s+/).length : 0;
  const CAP_COLS = [
@@ -355,7 +355,7 @@ index 7b1e0977..e512a7f8 100644
      onclick: () => { S.cap.tsort = {key: c.key, dir: ts.key === c.key ? -ts.dir : 1}; S.cap.page = 0; renderCaptions(); }})));
    const rows = items.map((it) => {
      const ta = captionLines(it.caption ?? "", "cap-cell-text");
-@@ -11245,10 +11170,10 @@ function captionsTable(items, ext) {
+@@ -11341,10 +11262,10 @@ function captionsTable(items, ext) {
      const thumb = it.size ? el("img", {class: "cap-thumb", loading: "lazy",
        src: `/api/thumb?path=${encodeURIComponent(it.path)}&t=${encodeURIComponent(TOKEN)}`}) : el("span", {text: ""});
      return el("tr", {}, el("td", {}, thumb), el("td", {class: "cap-name", text: mediaLabel(it) +
@@ -368,7 +368,7 @@ index 7b1e0977..e512a7f8 100644
    });
    return el("table", {class: "captions-table"}, head, ...rows);
  }
-@@ -11260,8 +11185,8 @@ async function addText(apply) {
+@@ -11356,8 +11277,8 @@ async function addText(apply) {
        end: $("frEnd").value, trigger: $("capTrigger").value, apply, ext: capExt(),
        each_line: $("frEachLine").checked});
      host.innerHTML = "";
@@ -379,7 +379,7 @@ index 7b1e0977..e512a7f8 100644
      if (!apply) for (const c of r.changes.slice(0, 100)) host.append(el("div", {class: "checkpoint-row"},
        el("span", {class: "checkpoint-name", text: c.name}),
        el("span", {class: "field-hint", text: "Before: " + c.old}), el("span", {class: "field-hint", text: "After: " + c.new})));
-@@ -11275,15 +11200,15 @@ async function capRemove(it, card, status) {
+@@ -11371,15 +11292,15 @@ async function capRemove(it, card, status) {
    try {
      const r = await api("/api/captions/remove", {folder, name: it.name, ext: $("captionExt").value.trim() || ".txt"});
      S.cap.items = S.cap.items.filter((x) => x !== it);
@@ -398,7 +398,7 @@ index 7b1e0977..e512a7f8 100644
      return true;
    } catch (e) { status.textContent = e.message; return false; }
  }
-@@ -11294,8 +11219,8 @@ async function findReplace(apply) {
+@@ -11390,8 +11311,8 @@ async function findReplace(apply) {
      const r = await api("/api/captions/replace", {family: S.family, folder: capFolder(), find: $("frFind").value,
        replace: $("frReplace").value, apply, ext: capExt()});
      host.innerHTML = "";
@@ -409,7 +409,7 @@ index 7b1e0977..e512a7f8 100644
      if (!apply) for (const c of r.changes.slice(0, 100)) host.append(el("div", {class: "checkpoint-row"},
        el("span", {class: "checkpoint-name", text: c.name}),
        el("span", {class: "field-hint", text: "Before: " + c.old}), el("span", {class: "field-hint", text: "After: " + c.new})));
-@@ -11371,11 +11296,11 @@ function wireCaptions() {
+@@ -11467,11 +11388,11 @@ function wireCaptions() {
    });
    $("capStatic").addEventListener("click", async () => {
      const r = await capRun("/api/captions/static", capJobBody());
@@ -423,7 +423,7 @@ index 7b1e0977..e512a7f8 100644
    });
    $("capTranslate").addEventListener("click", () =>
      capRun("/api/captions/translate", capJobBody({skip_existing: $("capSkipCjk").checked})));
-@@ -11392,7 +11317,13 @@ function wireCaptions() {
+@@ -11488,7 +11409,13 @@ function wireCaptions() {
    $("capLossFilter").addEventListener("change", () => { S.cap.page = 0; renderCaptions(); });
    $("captionsGrid").addEventListener("mouseover", capLossTip);       // a loss-watch pill's words, on hover
    $("captionsGrid").addEventListener("mouseleave", capLossTip);

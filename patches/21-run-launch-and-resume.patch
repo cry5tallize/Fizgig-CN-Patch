@@ -1,13 +1,17 @@
 diff --git a/src/fizgig/web/static/app.js b/src/fizgig/web/static/app.js
-index 7b1e0977..e512a7f8 100644
+index d480b516..48b3240d 100644
 --- a/src/fizgig/web/static/app.js
 +++ b/src/fizgig/web/static/app.js
-@@ -2007,15 +1962,15 @@ const runBody = () => ({family: S.family, values: S.values, image_folder: S.imag
+@@ -2100,18 +2050,19 @@ const saveStateSoon = () => { S.saveWaiting = true; saveStateSoonInner(); };
+ // ---- the run -----------------------------------------------------------------------------------------------
+ const runBody = () => ({family: S.family, values: S.values, image_folder: S.imageFolder});
+ 
++const zhTrainingCheck = (text) => window.FizgigZh?.trainingCheck(text) ?? zhLiteral(text);
  function showProblems(list, okText) {
    const box = $("problems"), bad = (list || []).length;
    box.classList.toggle("ok", !bad && !!okText);
 -  box.textContent = bad ? "Can't start yet:\n• " + list.join("\n• ") : (okText || "");
-+  box.textContent = bad ? "暂时无法开始训练：\n• " + list.map(zhLiteral).join("\n• ") : (okText || "");
++  box.textContent = bad ? "暂时无法开始训练：\n• " + list.map(zhTrainingCheck).join("\n• ") : (okText || "");
  }
  
  async function check() {
@@ -18,13 +22,16 @@ index 7b1e0977..e512a7f8 100644
 -      ((p.warnings || []).length ? "\n\nWorth a look before you start:\n• " + p.warnings.join("\n• ") : ""));
 +    showProblems(p.problems, "✓ 检查通过，可以开始训练。执行顺序：" +
 +      p.stages.map((s) => zhLiteral(s.name)).join(" → ") + "." +
-+      ((p.warnings || []).length ? "\n\n开始前请查看：\n• " + p.warnings.map(zhLiteral).join("\n• ") : ""));
++      ((p.warnings || []).length ? "\n\n开始前请查看：\n• " + p.warnings.map(zhTrainingCheck).join("\n• ") : ""));
    } catch (e) { showProblems([e.message]); }
  }
  
-@@ -2025,15 +1980,15 @@ function showWarnings(list, body) {
+@@ -2119,17 +2070,17 @@ async function check() {
+ function showWarnings(list, body) {
+   const box = $("problems");
    box.classList.remove("ok");
-   box.replaceChildren(el("div", {text: "Worth a look before you start:\n• " + list.join("\n• ")}),
+-  box.replaceChildren(el("div", {text: "Worth a look before you start:\n• " + list.join("\n• ")}),
++  box.replaceChildren(el("div", {text: "开始前请查看：\n• " + list.map(zhTrainingCheck).join("\n• ")}),
      el("div", {class: "field-row"},
 -      el("button", {class: "btn btn-primary btn-sm", text: "Start anyway", onclick: () => start("/api/start", {...body, anyway: true})}),
 -      el("button", {class: "btn btn-sm", text: "Cancel", onclick: () => box.replaceChildren()})));
@@ -41,7 +48,7 @@ index 7b1e0977..e512a7f8 100644
    try {
      const r = await api(path, path === "/api/start" ? {...runBody(), ...(body || {})} : (body || {}));
      if (r.warnings && r.warnings.length) { showWarnings(r.warnings, body || {}); return; }
-@@ -2045,7 +2000,7 @@ async function start(path, body) {
+@@ -2141,7 +2092,7 @@ async function start(path, body) {
      if (r.ok && S.viewJob && !S.editQueue) viewJob(null);   // a run started: the gallery follows it
      if (r.ok && S.editQueue) {
        queueEditing(null);
@@ -50,7 +57,7 @@ index 7b1e0977..e512a7f8 100644
      }
    } catch (e) { showProblems([e.message]); }
    finally {
-@@ -2094,25 +2049,26 @@ async function resumeClick() {
+@@ -2190,25 +2141,26 @@ async function resumeClick() {
      pollRun();
    };
    box.replaceChildren(
@@ -85,7 +92,7 @@ index 7b1e0977..e512a7f8 100644
  
  async function pollRun() {
    try { S.run = await api("/api/run"); } catch (e) { return; }
-@@ -2132,8 +2088,8 @@ async function pollRun() {
+@@ -2228,8 +2180,8 @@ async function pollRun() {
    }
    const ps = S.run.pod_stop || {};
    $("podStopBar").style.display = ps.counting || ps.note ? "" : "none";
@@ -96,7 +103,7 @@ index 7b1e0977..e512a7f8 100644
    const r = S.run, live = r.running || r.state === "starting";
    liveNote(live && ctxIsLiveRun());
    $("runPodNote").style.display = S.onPod && live ? "" : "none";     // a pod's run doesn't need this page open
-@@ -2156,7 +2112,7 @@ async function pollRun() {
+@@ -2252,7 +2204,7 @@ async function pollRun() {
    $("btnStop").dataset.idle = heldPause ? "Stop paused run" : "Stop";
    $("btnStop").disabled = !live && !heldPause;
    if (!live && !heldPause) stopConfirmReset();      // run ended: Stop goes back to one plain button
@@ -105,7 +112,7 @@ index 7b1e0977..e512a7f8 100644
    $("btnResume").style.display = !live && r.resume && !moveBusy ? "" : "none";
    renderWebQueue(r.web_queue || {items: []});
    queueSummary(r.web_queue || {items: []}, r);
-@@ -2261,26 +2215,25 @@ function moveDraw(mv) {
+@@ -2357,26 +2307,25 @@ function moveDraw(mv) {
      if (mv.home_text) say += ` Coming home as they're saved: ${mv.home_text}.`;
      if (S.moveDelete === undefined) S.moveDelete = true;
      const del = () => !!(mv.pod && S.moveDelete);
@@ -140,7 +147,7 @@ index 7b1e0977..e512a7f8 100644
    }
    const bar = mv.progress != null ? el("div", {class: "run-bar"}, el("span", {style: `width:${Math.round(100 * mv.progress)}%`})) : null;
    box.replaceChildren(el("div", {class: "field-hint", text: say}), ...(bar ? [bar] : []),
-@@ -2291,16 +2244,16 @@ async function moveOpen() {
+@@ -2387,16 +2336,16 @@ async function moveOpen() {
    const box = $("runMove");
    S.moveOpen = true;
    box.style.display = "";
@@ -161,7 +168,7 @@ index 7b1e0977..e512a7f8 100644
      return;
    }
    const pick = el("select", {class: "w-combo"}, ...ready.map((h) => el("option", {value: h.id,
-@@ -2323,20 +2276,19 @@ async function moveOpen() {
+@@ -2419,20 +2368,19 @@ async function moveOpen() {
      el("div", {class: "field-hint", text: "It pauses here, its saved state and training folder go to the other computer, " +
        "and it carries on there on the same model files (it downloads any it's missing and makes its own cache). " +
        "Bring it back from here when you want it."}),

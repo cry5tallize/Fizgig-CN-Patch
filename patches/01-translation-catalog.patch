@@ -1,9 +1,9 @@
 diff --git a/src/fizgig/web/static/schema_cn.js b/src/fizgig/web/static/schema_cn.js
 new file mode 100644
-index 00000000..03be062a
+index 00000000..936bb6d1
 --- /dev/null
 +++ b/src/fizgig/web/static/schema_cn.js
-@@ -0,0 +1,853 @@
+@@ -0,0 +1,886 @@
 +// Display strings only; schema keys, choices and training data stay unchanged.
 +(() => {
 +  const sections = {
@@ -273,6 +273,20 @@ index 00000000..03be062a
 +    "STAGE_MP": {"Off": "关闭"},
 +  };
 +  const literals = {
++    "1 Jan 2027": "2027 年 1 月 1 日",
++    "Krea 2 Fast Identity Mode": "Krea 2 快速身份模式",
++    "Train a person on Krea 2 about 1.5x faster a step. Fast Identity Mode trains only the blocks that hold the likeness, which matched training every block in our tests on three people. Pick its preset, or tick it under Training Parameters.": "Krea 2 的快速身份模式只训练负责相似度的块，每步约为原来速度的 1.5 倍。上游对三位人物的测试中，相似度与训练全部块相当。可选择对应预设，或在「训练参数」中启用。",
++    "Also: a ready-made test set for LoRA Isolation on the Subjects card, Isolation trains video clips on the video models, and SDXL V-Pred checkpoints such as NoobAI V-Pred train and preview.": "「训练主体」卡片新增 LoRA 隔离测试集；视频模型的隔离训练会纳入视频片段；SDXL 现可用 NoobAI V-Pred 等权重训练和预览。",
++    "✨ Krea 2 Fast Identity Mode (rank 8) - for a person or character, ~1.5x faster": "✨ Krea 2 快速身份模式 · r8（人物或角色，约 1.5 倍速度）",
++    "✨Identity only": "✨仅保留身份特征",
++    "✨Look only (no identity)": "✨仅保留外观（不含身份）",
++    "✨Identity ×0.5": "✨身份特征 ×0.5",
++    "Isolation test set": "LoRA 隔离测试集",
++    "This model doesn't train with LoRA Isolation and masks.": "此模型不支持同时使用 LoRA 隔离和遮罩训练。",
++    "Making masks needs the ai-edge-litert package: run the updater (update_fizgig) to add it.": "生成遮罩需要 ai-edge-litert 软件包。请运行更新程序（update_fizgig）安装。",
++    "The test set is already being made.": "测试集正在制作中。",
++    "The test set isn't finished: press Make the test set.": "测试集尚未完成，请点击「制作测试集」。",
++    "it stopped without saying why": "上游未提供错误详情",
 +    "The XL Turbo model (8 steps): what LoRAs train on by default, and what the workbench and previews render with.": "8 步的 XL Turbo 模型，默认用于 LoRA 训练、预览和工作室生成。",
 +    "Optional: the non-distilled XL model, for the SFT Training Base (30-step previews with guidance - slower, the most detail).": "可选。未蒸馏的 XL 模型，用作 SFT 训练基座。预览为 30 步、带引导，较慢但细节更多。",
 +    "The Oobleck audio VAE: 48 kHz stereo to 64 channels at 25 per second.": "Oobleck 音频 VAE：将 48 kHz 立体声编码为每秒 25 帧的 64 通道潜变量。",
@@ -788,6 +802,10 @@ index 00000000..03be062a
 +  const triggerHint = "Write {trigger} where the trigger word goes and each run puts its own in, so one set of prompts serves a whole queue.";
 +  function rowText(key, field, original) {
 +    const table = field === "hint" ? hints : labels;
++    if (key === "FAMILY_FAST_ID" && field === "hint") {
++      const match = /^For a person or character LoRA: trains only the identity blocks \((.+)\), about 1\.5x faster\. Leave it off for a style or concept\.$/.exec(original);
++      if (match) return `用于人物或角色 LoRA，只训练负责身份特征的块（${match[1]}），每步速度约为原来的 1.5 倍。训练风格或概念时请关闭。`;
++    }
 +    if (key === "FAMILY_MP_FACECROPS_FIRST" && field === "hint" &&
 +        original?.includes("With fewer than 16 photos, sharp, front-facing frames from their clips fill the rest.")) {
 +      return hints[key] + " 不足 16 张照片时，会从该主体的视频里选取清晰的正脸画面来补足。";
@@ -846,7 +864,22 @@ index 00000000..03be062a
 +    if (label === "And keeps as the model made it" && value === "nothing - this caption has no trigger word") return "无，这条标注没有触发词";
 +    return value;
 +  }
++  function trainingCheck(text) {
++    const missing = /^(\d+) of (\d+) pictures( in .+)? (?:has|have) no caption file \((.*)\): (?:it is|they are) left out of the run\.$/.exec(text);
++    if (missing) {
++      const [, count, total, where, files] = missing;
++      const sub = /^ in subject (\d+)'s folder$/.exec(where || "");
++      const folder = sub ? `主体 ${sub[1]} 的目录中` : where ? `「${where.slice(4)}」中` : "训练目录中";
++      return `${folder}共有 ${total} 个样本，其中 ${count} 个没有标注文件（${files}），不会参与训练。`;
++    }
++    const empty = /^There is nothing (.+) can train on in subject (\d+)'s folder \((.+)\): the run trains without that subject\.$/.exec(text);
++    if (empty) return `主体 ${empty[2]} 的目录「${empty[3]}」没有 ${empty[1]} 支持的训练素材，本次训练会跳过该主体。`;
++    const twins = /^(\d+) names? (?:is|are) used by two pictures \((.+)\): the two share one caption file and one cache file name, so the run stops before it trains\. Rename one of each\.$/.exec(text);
++    if (twins) return `发现 ${twins[1]} 组同名图片（${twins[2]}）。同名图片共用标注和缓存文件名，训练不会启动。请在每组中重命名其中一张。`;
++    return get(literals, text) ?? text;
++  }
 +  window.FizgigZh = Object.freeze({
++    trainingCheck,
 +    refmodTokens,
 +    formNote,
 +    subjectNote,

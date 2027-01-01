@@ -1,8 +1,8 @@
 diff --git a/src/fizgig/web/static/app.js b/src/fizgig/web/static/app.js
-index 7b1e0977..e512a7f8 100644
+index d480b516..48b3240d 100644
 --- a/src/fizgig/web/static/app.js
 +++ b/src/fizgig/web/static/app.js
-@@ -12149,8 +12079,8 @@ function podPending(p) {
+@@ -12245,8 +12171,8 @@ function podPending(p) {
    if (Date.now() - h.t < POD_HOLD_MS) return {start: "starting", stop: "stopping", delete: "deleting"}[h.kind];
    delete S.pods.pending[k];
    $("podsNote").textContent = h.kind === "start"
@@ -13,7 +13,7 @@ index 7b1e0977..e512a7f8 100644
    if (h.kind === "start" && S.pods.waitFor === p.url) S.pods.waitFor = "";
    return "";
  }
-@@ -12163,18 +12093,17 @@ const POD_STATE = {ready: ["Ready", "ok"], waiting: ["Starting - a pod can take
+@@ -12259,18 +12185,17 @@ const POD_STATE = {ready: ["Ready", "ok"], waiting: ["Starting - a pod can take
    blocked: ["Found, but it doesn't let this computer in yet: on it, Preferences > Web UI > Allow on my network", "warn"]};
  
  async function podsLoad(quiet) {
@@ -35,7 +35,7 @@ index 7b1e0977..e512a7f8 100644
    // keep checking while the tab is open: every 6 s while one is on its way up (and open it when it's ready if asked
    // to), else every 30 s with an API key saved (a pod started or stopped on RunPod shows up by itself)
    clearTimeout(S.pods.timer);
-@@ -12202,19 +12131,19 @@ function podsDraw() {
+@@ -12298,19 +12223,19 @@ function podsDraw() {
        !p.id && p.url !== title ? p.url.replace(/^https?:\/\/|\/$/g, "") : "", build].filter(Boolean).join(" · ");
      const btns = [];
      if (hold === "stopping" || hold === "deleting") { /* nothing to press while it goes */ }
@@ -62,7 +62,7 @@ index 7b1e0977..e512a7f8 100644
        onclick: async () => { await api("/api/pods/forget", {url: p.url}).catch(() => {}); podsLoad(true); }}));
      return el("div", {class: "pod-row"},
        el("span", {class: `pod-dot ${build ? "warn" : tone}`}),
-@@ -12223,7 +12152,7 @@ function podsDraw() {
+@@ -12319,7 +12244,7 @@ function podsDraw() {
          // a stopped pod still pays for its volume disk; RunPod's own page has the price (its API reads 0)
          st === "stopped" && p.account ? el("div", {class: "field-hint"}, "Its cost while stopped (its disk) is on ",
            el("a", {class: "inline-link", href: "https://console.runpod.io/pods", target: "_blank", rel: "noopener",
@@ -71,7 +71,7 @@ index 7b1e0977..e512a7f8 100644
          // only this RunPod pod's row (a computer on your network has no id)
          p.account && p.id && S.pods.confirmDel === p.id && hold !== "deleting" ? podDeleteConfirm(p) : null),
        el("div", {class: "pod-btns"}, ...btns));
-@@ -12250,13 +12179,13 @@ async function podStart(p) {
+@@ -12346,13 +12271,13 @@ async function podStart(p) {
  function podDeleteConfirm(p) {
    const name = p.name || p.id;
    return el("div", {class: "pod-confirm"},
@@ -88,7 +88,7 @@ index 7b1e0977..e512a7f8 100644
  }
  
  async function podDelete(p) {
-@@ -12266,7 +12195,7 @@ async function podDelete(p) {
+@@ -12362,7 +12287,7 @@ async function podDelete(p) {
      S.pods.pending[p.id || p.url] = {kind: "delete", t: Date.now()};
      if (S.pods.waitFor === p.url) S.pods.waitFor = "";
      podsDraw();
@@ -97,7 +97,7 @@ index 7b1e0977..e512a7f8 100644
      setTimeout(() => podsLoad(true), 4000);
    } catch (e) { $("podsNote").textContent = e.message; podsDraw(); }
  }
-@@ -12277,7 +12206,7 @@ async function podStop(p) {
+@@ -12373,7 +12298,7 @@ async function podStop(p) {
      S.pods.pending[p.id || p.url] = {kind: "stop", t: Date.now()};
      if (S.pods.waitFor === p.url) S.pods.waitFor = "";
      podsDraw();
@@ -106,7 +106,7 @@ index 7b1e0977..e512a7f8 100644
      setTimeout(() => podsLoad(true), 4000);
    } catch (e) { $("podsNote").textContent = e.message; }
  }
-@@ -12285,7 +12214,7 @@ async function podStop(p) {
+@@ -12381,7 +12306,7 @@ async function podStop(p) {
  // ---- Rent a pod: RunPod's cards with their live price and stock, cheapest per run first; Deploy opens RunPod's page
  S.pick = {data: null, dc: ""};
  async function pickLoad() {
@@ -115,7 +115,7 @@ index 7b1e0977..e512a7f8 100644
    const q = new URLSearchParams({count: $("pickCount").value, ...(S.pick.dc ? {dc: S.pick.dc} : {})});
    const ask = S.pick.ask = (S.pick.ask || 0) + 1;     // only the newest answer draws (1 and 2 GPUs switched fast)
    let d;
-@@ -12299,7 +12228,7 @@ async function pickLoad() {
+@@ -12395,7 +12320,7 @@ async function pickLoad() {
    const vols = S.pick.data.volumes || [];
    document.querySelectorAll(".pick-live").forEach((e) => { e.hidden = !S.pick.data.key; });
    $("pickVolWrap").hidden = !vols.length;
@@ -124,7 +124,7 @@ index 7b1e0977..e512a7f8 100644
      ...vols.map((v) => el("option", {value: v.dc, text: `${v.name} (${v.dc})`})));
    pickDraw();
  }
-@@ -12312,17 +12241,17 @@ function pickDraw() {
+@@ -12408,17 +12333,17 @@ function pickDraw() {
    // two cards in one pod, the second as a helper training a share: about 1.6x one card's speed (two RTX 4090s,
    // MOSS-Image, measured 22 Oct); the price RunPod gives is the whole pod's
    const n = d.count === 2 ? 2 : 1, both = n === 2 ? 1.6 : 1, card = (g) => `${n === 2 ? "2× " : ""}${g.gpu}`;
@@ -148,7 +148,7 @@ index 7b1e0977..e512a7f8 100644
      return;
    }
    const rows = [];
-@@ -12340,13 +12269,13 @@ function pickDraw() {
+@@ -12436,13 +12361,13 @@ function pickDraw() {
    $("pickList").replaceChildren(...shown.map(({g, o, run}, i) => {
      const sub = [`$${o.price.toFixed(2)}/hr`, o.cloud === "secure" ? "Secure Cloud" : "Community Cloud (pick it on RunPod's page)",
        o.stock && o.stock !== "Low" ? `${o.stock.toLowerCase()} stock` : "", speedText(g),
@@ -167,7 +167,7 @@ index 7b1e0977..e512a7f8 100644
    const vol = S.pick.dc ? ` Pick your volume on RunPod's page too: it's in ${S.pick.dc}.` : "";
    $("pickNote").textContent = (rows.length ? "" : "Nothing fits those choices right now. ") +
      [gone ? `${gone} more card${gone === 1 ? " has" : "s have"} none free right now` : "",
-@@ -12368,7 +12297,7 @@ const HELP_ICON = {
+@@ -12464,7 +12389,7 @@ const HELP_ICON = {
  const svgEl = (s) => { const t = document.createElement("template"); t.innerHTML = s; return t.content.firstChild; };
  
  async function helpLoad(quiet) {
@@ -176,7 +176,7 @@ index 7b1e0977..e512a7f8 100644
    const open = $("tab-helpers").classList.contains("active");   // open: the network is searched too (off it, nothing)
    try { S.help.data = await api("/api/helpers" + (open ? "?look=1" : "")); } catch (e) { $("helpNote").textContent = e.message; return; }
    if (!open) helpStrips();                // off the tab only its strips and the run card's line show
-@@ -12426,7 +12355,7 @@ function helpJob(h, kind) {
+@@ -12522,7 +12447,7 @@ function helpJob(h, kind) {
      el("span", {class: "helper-job-icon"}, svgEl(HELP_ICON[kind])),
      el("div", {class: "helper-job-main"},
        el("div", {class: "helper-job-title"}, title,
@@ -185,7 +185,7 @@ index 7b1e0977..e512a7f8 100644
        el("div", {class: "field-hint", text: what}),
        ...(stat ? [el("div", {class: "helper-job-stat", text: stat})] : []),
        ...(kind === "previews" && on && (S.help.data || {}).previews_off ?
-@@ -12453,16 +12382,15 @@ function helpJob(h, kind) {
+@@ -12549,16 +12474,15 @@ function helpJob(h, kind) {
  // any epoch that previews or saves, so those always hold both halves)
  function helpEvery(onlyEvery) {
    const now = (S.help.data || {}).share_every || 3;
@@ -205,7 +205,7 @@ index 7b1e0977..e512a7f8 100644
    if (onlyEvery) return every;         // helping another's run: its cache tick is that computer's to set
    return el("div", {}, every,
      // inside the tile's own label: the words tick this box, not the tile's switch
-@@ -12498,45 +12426,41 @@ function helpCard(h) {
+@@ -12594,45 +12518,41 @@ function helpCard(h) {
        el("div", {class: "pod-main"},
          el("div", {class: "helper-name"}, h.name,
            ...(where ? [el("span", {class: `helper-tag ${cls}`, text: where})] : []),
@@ -267,7 +267,7 @@ index 7b1e0977..e512a7f8 100644
          onclick: () => { S.help.typing = ""; helpCall("/api/helpers/link", {url, up: up.value, down: down.value}); }}))] : []));
  }
  
-@@ -12557,32 +12481,31 @@ function helpDraw() {
+@@ -12653,32 +12573,31 @@ function helpDraw() {
    const d = S.help.data || {};
    const hs = d.helpers || [];
    $("helpList").replaceChildren(...hs.map(helpCard));
@@ -308,7 +308,7 @@ index 7b1e0977..e512a7f8 100644
          onclick: () => helpCall("/api/helpers/local", {on: true, index: g.index})})));
    }));
    const out = d.out || [];
-@@ -12590,8 +12513,8 @@ function helpDraw() {
+@@ -12686,8 +12605,8 @@ function helpDraw() {
      const mine = d.helping && d.helping.url === o.url;
      const isPod = /proxy\.runpod\.net/.test(o.url || "");
      const pw = el("input", {type: "password", class: "w-combo-md", autocomplete: "off",
@@ -319,7 +319,7 @@ index 7b1e0977..e512a7f8 100644
      // its checkpoints list stays as it is across redraws (the ticks too); asked again only when it's opened
      const kept = S.help.remote === o.url && S.help.panel && S.help.panel.url === o.url;
      const panel = kept ? S.help.panel.box : el("div", {class: "helper-remote", style: S.help.remote === o.url ? "" : "display:none"});
-@@ -12603,15 +12526,13 @@ function helpDraw() {
+@@ -12699,15 +12618,13 @@ function helpDraw() {
        el("div", {class: "pod-main"}, el("div", {class: "pod-name", text: o.name}),
          el("div", {class: "field-hint", text: mine ? d.helping.text : o.url.replace(/^https?:\/\/|\/$/g, "")})),
        el("div", {class: "pod-btns"}, ...(mine || o.logged_in ? [] : [pw]), mine ?
@@ -339,7 +339,7 @@ index 7b1e0977..e512a7f8 100644
            onclick: () => { S.help.remotePw = pw.value; S.help.remote = S.help.remote === o.url ? "" : o.url;
              S.help.panel = null; helpDraw(); }}))),
        ...linkRow, panel];
-@@ -12623,9 +12544,9 @@ function helpDraw() {
+@@ -12719,9 +12636,9 @@ function helpDraw() {
    const here = d.helping;
    $("helpHere").style.display = here ? "" : "none";
    if (here) $("helpHere").replaceChildren(el("span", {class: "pod-dot warn"}),
@@ -351,7 +351,7 @@ index 7b1e0977..e512a7f8 100644
  }
  
  // a pod's run brought home as it saves (its previews too), and the pod deleted once that's all here and checked
-@@ -12664,14 +12585,14 @@ function helpStrips() {
+@@ -12760,14 +12677,14 @@ function helpStrips() {
    const strip = (id, list, icon, text) => {
      $(id).style.display = list.length ? "" : "none";
      if (list.length) $(id).replaceChildren(el("span", {class: "helper-job-icon"}, svgEl(HELP_ICON[icon])),
@@ -368,7 +368,7 @@ index 7b1e0977..e512a7f8 100644
    const live = hs.filter((h) => h.activity && (h.activity.kind === "previews" || h.activity.kind === "share"));
    $("runHelper").style.display = live.length ? "" : "none";
    if (live.length) $("runHelper").replaceChildren(...live.map((h) => el("span", {},
-@@ -12680,31 +12601,37 @@ function helpStrips() {
+@@ -12776,31 +12693,37 @@ function helpStrips() {
  
  // another computer's run: its checkpoints, the ones you tick fetched here and opened in LoRA Royale (this GPU)
  async function helpRemote(o, box) {
@@ -413,7 +413,7 @@ index 7b1e0977..e512a7f8 100644
          showTab("royale");
          await royaleOpen();
          $("ryFolder").value = g.folder;
-@@ -12714,20 +12641,19 @@ async function helpRemote(o, box) {
+@@ -12810,20 +12733,19 @@ async function helpRemote(o, box) {
        poll();
      } catch (e) { note.textContent = e.message; go.disabled = false; }
    }});
@@ -439,7 +439,7 @@ index 7b1e0977..e512a7f8 100644
    } catch (e) { $("helpAddNote").textContent = e.message; }
    helpLoad(true);
  }
-@@ -12751,26 +12677,26 @@ function wirePods() {
+@@ -12847,26 +12769,26 @@ function wirePods() {
      try {
        const r = await api("/api/pods/add", {text: $("podAddText").value, name: $("podAddName").value});
        $("podAddText").value = ""; $("podAddName").value = "";

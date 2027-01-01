@@ -1,8 +1,8 @@
 diff --git a/src/fizgig/web/static/app.js b/src/fizgig/web/static/app.js
-index 7b1e0977..e512a7f8 100644
+index d480b516..48b3240d 100644
 --- a/src/fizgig/web/static/app.js
 +++ b/src/fizgig/web/static/app.js
-@@ -5922,7 +5870,7 @@ async function loadPrep() {
+@@ -6018,7 +5962,7 @@ async function loadPrep() {
      faceSettingsShow(o.face_settings);
    }
    $("prepFolder").textContent = (S.imageFolder ? `Folder: ${S.imageFolder}  (set on the Start tab)` :
@@ -11,7 +11,7 @@ index 7b1e0977..e512a7f8 100644
    await prepSummary();
    pollPrep();
    lookPoll();
-@@ -5979,12 +5927,10 @@ function maskSamShow(r) {
+@@ -6075,12 +6019,10 @@ function maskSamShow(r) {
    $("maskSamBox").style.display = on ? "" : "none";
    $("maskKinds").style.display = on ? "none" : "";
    $("maskMethod").querySelectorAll("button").forEach((b) => b.classList.toggle("active", (b.dataset.sam === "1") === on));
@@ -28,7 +28,7 @@ index 7b1e0977..e512a7f8 100644
    const st = $("maskSamState");
    st.style.display = on ? "" : "none";
    if (f.state === "running") {
-@@ -5995,15 +5941,15 @@ function maskSamShow(r) {
+@@ -6091,15 +6033,15 @@ function maskSamShow(r) {
      st.replaceChildren("SAM 3.1 is downloaded.");
    } else {
      st.replaceChildren(el("button", {class: "btn btn-primary",
@@ -47,7 +47,7 @@ index 7b1e0977..e512a7f8 100644
    $("maskSamPreview").disabled = true;
    try {
      // two pictures not shown yet in this folder, until every one has been: then a fresh round
-@@ -6013,7 +5959,7 @@ async function maskSamPreview() {
+@@ -6109,7 +6051,7 @@ async function maskSamPreview() {
      S.prep.samShown = r.fresh ? r.fresh : [...S.prep.samShown, ...r.pictures.map((p) => p.name)];
      $("maskSamPreviews").replaceChildren(...r.pictures.map((p) => el("figure", {class: "mask-sam-shot"},
        el("img", {src: p.src, alt: p.name}),
@@ -56,7 +56,7 @@ index 7b1e0977..e512a7f8 100644
      $("maskSamPrevState").textContent = "Blue is what the LoRA learns; nothing is saved yet. Press again for two " +
        `more (${Math.min(S.prep.samShown.length, r.of)} of ${r.of} seen).`;
    } catch (e) { $("maskSamPrevState").textContent = e.message; }
-@@ -6028,41 +5974,40 @@ function maskShow(r) {
+@@ -6124,41 +6066,40 @@ function maskShow(r) {
    const kind = (document.querySelector('input[name="maskKind"]:checked') || {}).value || "person";
    maskSamShow(r);
    const sam = $("maskSam").checked;
@@ -112,7 +112,7 @@ index 7b1e0977..e512a7f8 100644
    const kind = (document.querySelector('input[name="maskKind"]:checked') || {}).value || "person";
    try {
      await api("/api/masks/make", {folder: S.imageFolder, kind, subject_only: $("maskSubject").checked,
-@@ -6089,7 +6034,7 @@ function meShown() {
+@@ -6185,7 +6126,7 @@ function meShown() {
  }
  async function meOpen() {
    const m = meState();
@@ -121,7 +121,7 @@ index 7b1e0977..e512a7f8 100644
    try {
      const r = await api("/api/masks/edit/list?folder=" + encodeURIComponent(S.imageFolder));
      m.list = r.pictures; m.folder = S.imageFolder;
-@@ -6102,19 +6047,19 @@ async function meGo(i, force) {
+@@ -6198,19 +6139,19 @@ async function meGo(i, force) {
    const m = meState(), shown = meShown();
    if (!shown.length) {
      m.at = -1; m.name = ""; m.pic = null;
@@ -145,7 +145,7 @@ index 7b1e0977..e512a7f8 100644
    const k = Math.min(1, Math.sqrt(ME_MAX_PX / (pic.naturalWidth * pic.naturalHeight)));
    const w = Math.max(1, Math.round(pic.naturalWidth * k)), h = Math.max(1, Math.round(pic.naturalHeight * k));
    const mask = el("canvas", {width: w, height: h});
-@@ -6124,7 +6069,7 @@ async function meGo(i, force) {
+@@ -6220,7 +6161,7 @@ async function meGo(i, force) {
    }
    m.pic = pic; m.mask = mask; m.dirty = false; m.undo = []; m.redo = [];
    meStateLine();
@@ -154,7 +154,7 @@ index 7b1e0977..e512a7f8 100644
    meFit();
  }
  function meImage(src) {
-@@ -6262,8 +6207,8 @@ async function meSave() {
+@@ -6358,8 +6299,8 @@ async function meSave() {
      const item = m.list.find((p) => p.name === m.name);
      if (item) item.mask = !r.removed;
      meStateLine();
@@ -165,7 +165,7 @@ index 7b1e0977..e512a7f8 100644
      maskInfo();
      return true;
    } catch (e) { $("meState").textContent = e.message; return false; }
-@@ -6292,7 +6237,7 @@ const meSay = (v) => `${ME_TOOLS[v.tool]}, Size ${v.size}, Softness ${v.soft}, S
+@@ -6388,7 +6329,7 @@ const meSay = (v) => `${ME_TOOLS[v.tool]}, Size ${v.size}, Softness ${v.soft}, S
  const meShort = (v) => `${ME_TOOLS[v.tool]} ${v.size}/${v.soft}/${v.strength}`;
  function meKeepTips() {
    for (const b of $("meKeeps").querySelectorAll("button"))
@@ -174,7 +174,7 @@ index 7b1e0977..e512a7f8 100644
  }
  function meKeepFold() { $("meKeepRow").innerHTML = ""; }
  function meRecall(n) {
-@@ -6301,7 +6246,7 @@ function meRecall(n) {
+@@ -6397,7 +6338,7 @@ function meRecall(n) {
    meTool(v.tool);        // the mode first: it owns the cursor and its own button's highlight
    $("meSize").value = v.size; $("meSoft").value = v.soft; $("meStrength").value = v.strength;
    meDraw();              // the ring drawn under the cursor follows the new size
@@ -183,7 +183,7 @@ index 7b1e0977..e512a7f8 100644
  }
  function meKeepOpen() {
    const host = $("meKeepRow");
-@@ -6309,15 +6254,15 @@ function meKeepOpen() {
+@@ -6405,15 +6346,15 @@ function meKeepOpen() {
    const at = meGrab();
    // Prompt and slots on separate lines: a field-label is fixed at 175 px and will not wrap, so a whole sentence
    // of a prompt runs out from under the buttons beside it. Two me-bars break where they need to.
@@ -203,7 +203,7 @@ index 7b1e0977..e512a7f8 100644
  }
  
  function meWire() {
-@@ -6433,7 +6378,7 @@ async function meSamClick(p, takeAway) {
+@@ -6529,7 +6470,7 @@ async function meSamClick(p, takeAway) {
      c.drawImage(found, 0, 0);
      c.globalCompositeOperation = "source-over";
      m.dirty = true; m.samLoaded = true; meStateLine();
@@ -212,7 +212,7 @@ index 7b1e0977..e512a7f8 100644
    } catch (e) { $("meState").textContent = e.message; }
    finally { m.samBusy = false; meBusy(""); meDraw(); }
  }
-@@ -6468,8 +6413,8 @@ async function prepSummary() {
+@@ -6564,8 +6505,8 @@ async function prepSummary() {
    document.querySelectorAll(".prep-face").forEach((r) => { r.style.display = faceOn ? "" : "none"; });
    if (crops) $("prepNoFaces").style.display = "none";
    else $("prepNoFaces").style.display = S.prep.opts.face_tools ? "none" : "";
@@ -223,7 +223,7 @@ index 7b1e0977..e512a7f8 100644
    if (!S.imageFolder) { $("prepSummary").textContent = ""; return; }
    const r = await api(`/api/prep/summary?folder=${encodeURIComponent(S.imageFolder)}&mode=${encodeURIComponent(p.mode)}` +
      `&mp=${p.mp}&replace=${p.replace ? 1 : 0}&crops_only=${p.crops_only ? 1 : 0}&min_face=${encodeURIComponent(p.min_face)}` +
-@@ -6479,8 +6424,8 @@ async function prepSummary() {
+@@ -6575,8 +6516,8 @@ async function prepSummary() {
    $("prepMain").style.display = r.audio_only ? "none" : "";
    $("prepSummary").replaceChildren(...r.lines.map((t) => el("div", {text: t})));
    $("prepMpWarn").textContent = r.warn || "";
@@ -234,7 +234,7 @@ index 7b1e0977..e512a7f8 100644
  }
  
  async function pollPrep() {
-@@ -6494,12 +6439,12 @@ async function pollPrep() {
+@@ -6590,12 +6531,12 @@ async function pollPrep() {
      const was = S.prep.running;
      S.prep.running = r.state === "running";
      $("prepRun").disabled = S.prep.running;
@@ -252,7 +252,7 @@ index 7b1e0977..e512a7f8 100644
        $("maskRun").disabled = S.prep.running;
        $("maskStop").style.display = S.prep.running ? "" : "none";
        if (!S.prep.running) maskStopReset();
-@@ -6510,7 +6455,7 @@ async function pollPrep() {
+@@ -6606,7 +6547,7 @@ async function pollPrep() {
  }
  
  async function prepRun() {
@@ -261,7 +261,7 @@ index 7b1e0977..e512a7f8 100644
    const p = prepSettings();
    try {
      await api("/api/prep/run", {folder: S.imageFolder, ...p});
-@@ -6545,7 +6490,7 @@ function faceSettingsShow(f, msg) {
+@@ -6641,7 +6582,7 @@ function faceSettingsShow(f, msg) {
    $("prepYoloRow").style.display = f.detector === "insightface" ? "none" : "";
    $("prepDetectorHint").textContent = FACE_HINTS[f.detector] || "";
    $("prepIdentityHint").textContent = f.identity === "auto" && f.detector !== "auto" ?
@@ -270,7 +270,7 @@ index 7b1e0977..e512a7f8 100644
      LOOK_HINTS[f.identity] || "";
    $("prepYoloHint").textContent = `Blank: Fdetailer if it's saved as ${f.local_model}, otherwise a free anime head ` +
      "finder that downloads the first time it's used. docs/FACE_BACKENDS.md explains how to get Fdetailer.";
-@@ -6573,7 +6518,7 @@ function faceSettingsWire() {
+@@ -6669,7 +6610,7 @@ function faceSettingsWire() {
    const input = $("prepYolo"), set = (p) => faceSettingsSave({yolo_model: p});
    input.addEventListener("change", () => set(input.value.trim()));
    const row = $("prepYoloPick");
@@ -279,7 +279,7 @@ index 7b1e0977..e512a7f8 100644
      onclick: () => pick(input.value || ((S.prep.face || {}).local_model || "").replace(/[\\/][^\\/]*$/, ""), false,
        (p) => { input.value = p; set(p); })}));
    const up = uploadButton({kind: "path", key: "FACE_YOLO_MODEL", accept: ".onnx"}, input, set);
-@@ -6584,15 +6529,15 @@ function faceSettingsWire() {
+@@ -6680,15 +6621,15 @@ function faceSettingsWire() {
  function prepTest() {
    pick(S.imageFolder, false, async (path) => {
      const host = $("prepTestResult");
@@ -298,7 +298,7 @@ index 7b1e0977..e512a7f8 100644
      } catch (e) { host.replaceChildren(el("div", {class: "problems", text: e.message})); }
    });
  }
-@@ -6630,13 +6575,13 @@ function lookForget() {
+@@ -6726,13 +6667,13 @@ function lookForget() {
  async function lookPickOpen() {
    const host = $("lookPicker");
    if (S.prep.picking) { S.prep.picking = false; host.style.display = "none"; return; }
@@ -315,7 +315,7 @@ index 7b1e0977..e512a7f8 100644
      ...pics.map((it) => el("button", {class: "look-tile pick" + (S.prep.bases.includes(it.path) ? " chosen" : ""),
        title: it.name, onclick: (e) => {
          const i = S.prep.bases.indexOf(it.path);
-@@ -6650,7 +6595,7 @@ async function lookPickOpen() {
+@@ -6746,7 +6687,7 @@ async function lookPickOpen() {
  
  function lookBasesShow() {
    $("lookBases").replaceChildren(...S.prep.bases.map((p) => el("img", {src: thumbOf(p), title: p, alt: ""})),
@@ -324,7 +324,7 @@ index 7b1e0977..e512a7f8 100644
    $("lookScan").disabled = S.prep.bases.length !== 3 || !!S.prep.lookRunning;
  }
  
-@@ -6680,8 +6625,8 @@ async function lookPoll() {
+@@ -6776,8 +6717,8 @@ async function lookPoll() {
    $("lookPeak").textContent = r.state === "done" && r.rows && r.rows.length ? adaPeak(r.embedder) : "";
    const mine = r.folder === S.imageFolder;        // the last scan may be of another folder
    if (r.state === "running") {
@@ -335,7 +335,7 @@ index 7b1e0977..e512a7f8 100644
      S.prep.lookTimer = setTimeout(lookPoll, 1000);
    } else if (r.state === "failed") $("lookStatus").textContent = r.error;
    else if (r.state === "done" && r.rows.length && !mine) $("lookStatus").textContent = S.prep.intro;
-@@ -6706,9 +6651,9 @@ function lookRender() {
+@@ -6802,9 +6743,9 @@ function lookRender() {
    const pages = Math.max(1, Math.ceil(rows.length / LOOK_PAGE));
    S.prep.page = Math.min(S.prep.page, pages - 1);
    $("lookPages").style.display = pages > 1 ? "" : "none";
@@ -347,7 +347,7 @@ index 7b1e0977..e512a7f8 100644
    $("lookMove").disabled = !S.prep.marked.size;
    for (const x of rows.slice(S.prep.page * LOOK_PAGE, (S.prep.page + 1) * LOOK_PAGE)) {
      const marked = S.prep.marked.has(x.path);
-@@ -6718,14 +6663,14 @@ function lookRender() {
+@@ -6814,14 +6755,14 @@ function lookRender() {
        el("span", {class: "look-name", text: x.name}),
        el("span", {class: "look-verdict", text: (x.score != null ? `${Math.round(x.score * 100)}% · ` : "") + x.verdict.toUpperCase() +
          (x.baseline ? " · ★ baseline" : "")}),
@@ -364,7 +364,7 @@ index 7b1e0977..e512a7f8 100644
    const newly = r.rows.filter((x) => x.suggest && !S.prep.marked.has(x.path));
    newly.forEach((x) => S.prep.marked.add(x.path));
    $("lookStatus").textContent = `Auto-suggest marked ${newly.length} picture(s) (dataset median ${Math.round(r.median * 100)}%, ` +
-@@ -6741,7 +6686,7 @@ function lookMoveAsk() {
+@@ -6837,7 +6778,7 @@ function lookMoveAsk() {
      el("div", {class: "field-hint", text: `Move ${n} picture(s), with their captions, out of the dataset to ` +
        `${S.imageFolder}${sep}excluded_by_look? Nothing is deleted: move them back to put them in again.`}),
      el("div", {class: "field-row"},
@@ -373,7 +373,7 @@ index 7b1e0977..e512a7f8 100644
          ev.currentTarget.disabled = true;           // the confirm goes when it's done; on an error it says why
          try {
            const r = await api("/api/look/move", {folder: S.imageFolder, paths: [...S.prep.marked], ext: capExt()});
-@@ -6752,7 +6697,7 @@ function lookMoveAsk() {
+@@ -6848,7 +6789,7 @@ function lookMoveAsk() {
            await lookPoll(); loadDatasets();
          } catch (e) { $("lookConfirm").replaceChildren(el("div", {class: "problems", text: e.message})); }
        }}),
@@ -382,7 +382,7 @@ index 7b1e0977..e512a7f8 100644
  }
  
  // ---- Find duplicate pictures (web/duplicates.py, @Murf-Code's scan): groups, Keep / Move out, move aside ----
-@@ -6773,12 +6718,12 @@ function dupReset() {
+@@ -6869,12 +6810,12 @@ function dupReset() {
    $("dupConfirm").innerHTML = "";
  }
  async function dupScan() {
@@ -397,7 +397,7 @@ index 7b1e0977..e512a7f8 100644
      dupPoll();
    } catch (e) { $("dupStatus").textContent = e.message; $("dupScan").disabled = false; }
  }
-@@ -6786,12 +6731,12 @@ async function dupPoll() {
+@@ -6882,12 +6823,12 @@ async function dupPoll() {
    clearTimeout(S.dup.timer);
    const r = await api("/api/dupes/status", {folder: S.dup.folder, strictness: +$("dupStrict").value, offset: 0}).catch((e) => ({stage: "error", error: e.message}));
    if (r.stage === "scanning" || r.stage === "matching") {
@@ -412,7 +412,7 @@ index 7b1e0977..e512a7f8 100644
    dupShow(r);
  }
  async function dupLoad(offset) {
-@@ -6818,11 +6763,11 @@ function dupRender() {
+@@ -6914,11 +6855,11 @@ function dupRender() {
    host.innerHTML = "";
    $("dupTools").style.display = S.dup.count ? "" : "none";
    const n = dupMarkedAll().length;
@@ -426,7 +426,7 @@ index 7b1e0977..e512a7f8 100644
    $("dupPrev").disabled = S.dup.offset === 0; $("dupNext").disabled = S.dup.next == null;
    for (const g of S.dup.groups) {
      const grid = el("div", {class: "look-grid"});
-@@ -6834,7 +6779,7 @@ function dupRender() {
+@@ -6930,7 +6871,7 @@ function dupRender() {
          el("img", {loading: "lazy", src: thumbOf(it.path), alt: ""}),
          el("span", {class: "look-name", text: it.name}),
          el("span", {class: "look-verdict", text: `${it.width}×${it.height}` + (it.path === big.path ? " · largest" : "")}),
@@ -435,7 +435,7 @@ index 7b1e0977..e512a7f8 100644
      }
      host.append(el("div", {class: "field-hint", style: "margin-top:12px",
        text: `${g.count} pictures · ` + (g.identical ? "identical-looking" : `differ by up to ${g.distance} of 16`) +
-@@ -6849,7 +6794,7 @@ function dupMoveAsk() {
+@@ -6945,7 +6886,7 @@ function dupMoveAsk() {
      el("div", {class: "field-hint", text: `Move ${n} picture(s), with their captions and masks, out of the dataset to ` +
        `${S.dup.folder}${sep}excluded_duplicates? Nothing is deleted: move them back to put them in again.`}),
      el("div", {class: "field-row"},
@@ -444,7 +444,7 @@ index 7b1e0977..e512a7f8 100644
          ev.currentTarget.disabled = true;
          try {
            const r = await api("/api/dupes/move", {folder: S.dup.folder, paths: marked, ext: capExt(), strictness: +$("dupStrict").value});
-@@ -6860,7 +6805,7 @@ function dupMoveAsk() {
+@@ -6956,7 +6897,7 @@ function dupMoveAsk() {
            loadDatasets();
          } catch (e) { $("dupConfirm").replaceChildren(el("div", {class: "problems", text: e.message})); }
        }}),
@@ -453,7 +453,7 @@ index 7b1e0977..e512a7f8 100644
  }
  function dupWire() {
    dupStrictSay();
-@@ -6876,29 +6821,29 @@ function dupWire() {
+@@ -6972,29 +6913,29 @@ function dupWire() {
  function presetSaveOpen() {
    const host = $("presetSaveRow");
    if (host.childNodes.length) { host.innerHTML = ""; return; }
